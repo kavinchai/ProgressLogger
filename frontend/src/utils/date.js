@@ -38,6 +38,12 @@ export function formatDayLabel(iso) {
 	return `${day}, ${months[parseInt(m) - 1]} ${parseInt(d)}`;
 }
 
+// 'YYYY-MM-DD' moved by n days (negative = earlier)
+export function addDays(iso, n) {
+	const [y, m, d] = iso.split("-").map(Number);
+	return localDateStr(new Date(y, m - 1, d + n));
+}
+
 // 'YYYY-MM-DD' → 'Mon M/D'  (WeeklyStats chart labels and table)
 export function shortDate(iso) {
 	const [, m, d] = iso.split("-");

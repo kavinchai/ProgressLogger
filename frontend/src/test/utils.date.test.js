@@ -7,6 +7,7 @@ import {
 	shortDate,
 	avg,
 	getCurrentWeek,
+	addDays,
 } from "../utils/date";
 
 describe("localDateStr", () => {
@@ -163,5 +164,19 @@ describe("avg", () => {
 	it("rounds to one decimal place", () => {
 		expect(avg([1, 2])).toBe("1.5");
 		expect(avg([1, 1, 2])).toBe("1.3");
+	});
+});
+
+describe("addDays", () => {
+	it("moves a date back and forward across month and year ends", () => {
+		expect(addDays("2026-04-10", -1)).toBe("2026-04-09");
+		expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+		expect(addDays("2026-01-01", -1)).toBe("2025-12-31");
+		expect(addDays("2025-12-31", 1)).toBe("2026-01-01");
+	});
+
+	it("isn't thrown off by daylight saving changes", () => {
+		expect(addDays("2026-03-09", -1)).toBe("2026-03-08");
+		expect(addDays("2026-11-02", -1)).toBe("2026-11-01");
 	});
 });

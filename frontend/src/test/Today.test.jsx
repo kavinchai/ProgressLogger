@@ -8,6 +8,7 @@
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import {
+	act,
 	fireEvent,
 	render,
 	screen,
@@ -31,10 +32,15 @@ vi.mock("../components/Toast", () => ({
 }));
 
 // Fix the date so TODAY constant in Today.jsx is predictable
-vi.mock("../utils/date", () => ({
-	localDateStr: () => "2026-04-10",
-	formatDayLabel: () => "Fri, Apr 10",
-}));
+vi.mock("../utils/date", async (importOriginal) => {
+	const actual = await importOriginal();
+	return {
+		localDateStr: () => "2026-04-10",
+		// Real labels and date math, so earlier days show their own dates.
+		formatDayLabel: actual.formatDayLabel,
+		addDays: actual.addDays,
+	};
+});
 
 // Stub all modals — they have their own test files.
 // Each stub records which props it received so tests can inspect them.
@@ -641,7 +647,7 @@ describe("Today — nutrition display", () => {
 		expect(header).not.toHaveTextContent("kcal");
 	});
 
-	it("shows the day type as a menu in the nav bar", () => {
+	it("shows the day type as a switch in the nav bar", () => {
 		setup({ nutrition: [NUTRITION_ENTRY] });
 		render(<Today />);
 		expect(
@@ -655,19 +661,19 @@ describe("Today — nutrition display", () => {
 		expect(screen.queryByText("Day Type")).not.toBeInTheDocument();
 	});
 
-	it("offers Training day and Rest day in the day type menu", async () => {
+	it("the day type switch shows Training or Rest for the day", () => {
 		setup({ nutrition: [NUTRITION_ENTRY] });
-		render(<Today />);
-		await userEvent.click(
+		const { unmount } = render(<Today />);
+		expect(
 			screen.getByRole("button", { name: "Day type: Training day" }),
-		);
-		const menu = screen.getByRole("menu", { name: "Day type" });
+		).toHaveTextContent("Training");
+		unmount();
+
+		setup({ nutrition: [{ ...NUTRITION_ENTRY, dayType: "rest" }] });
+		render(<Today />);
 		expect(
-			within(menu).getByRole("menuitemradio", { name: "Training day" }),
-		).toHaveAttribute("aria-checked", "true");
-		expect(
-			within(menu).getByRole("menuitemradio", { name: "Rest day" }),
-		).toHaveAttribute("aria-checked", "false");
+			screen.getByRole("button", { name: "Day type: Rest day" }),
+		).toHaveTextContent("Rest");
 	});
 });
 
@@ -841,9 +847,6 @@ describe("Today — delete actions", () => {
 
 		await userEvent.click(
 			screen.getByRole("button", { name: "Day type: Training day" }),
-		);
-		await userEvent.click(
-			screen.getByRole("menuitemradio", { name: "Rest day" }),
 		);
 
 		await waitFor(() => {
@@ -1174,5 +1177,140 @@ describe("Today — swipe, exercise delete and Undo", () => {
 		expect(
 			screen.getByRole("menuitem", { name: "Delete workout" }),
 		).toBeInTheDocument();
+	});
+});
+
+// ── Earlier days: swipe right for the day before ──────────────────────────────
+
+describe("Today — earlier days", () => {
+	const YESTERDAY = "2026-04-09";
+
+	// Drags the day area; "right" goes back a day, "left" forward.
+	async function swipeDay(direction) {
+		const area = document.querySelector(".today-day");
+		const to = direction === "right" ? 320 : 80;
+		fireEvent.touchStart(area, { touches: [{ clientX: 200, clientY: 300 }] });
+		fireEvent.touchMove(area, { touches: [{ clientX: to, clientY: 302 }] });
+		fireEvent.touchEnd(area, {
+			changedTouches: [{ clientX: to, clientY: 302 }],
+		});
+		// The swipe slides the old day out before showing the new one.
+		await new Promise((r) => setTimeout(r, 250));
+	}
+
+	it("starts on today, with no link back to today", () => {
+		setup();
+		render(<Today />);
+		expect(
+			screen.getByRole("heading", { name: "Fri, Apr 10" }),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: /back to today/i }),
+		).not.toBeInTheDocument();
+	});
+
+	it("swiping right shows the day before, with its log", async () => {
+		setup({
+			weight: [WEIGHT_ENTRY, { id: 2, logDate: YESTERDAY, weightLbs: 183 }],
+		});
+		render(<Today />);
+		await swipeDay("right");
+
+		expect(
+			await screen.findByRole("heading", { name: "Thu, Apr 9" }),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("button", { name: "Edit weight" }),
+		).toHaveTextContent("183");
+		expect(
+			screen.getByRole("button", { name: /back to today/i }),
+		).toBeInTheDocument();
+	});
+
+	it("keeps going back a day at a time", async () => {
+		setup();
+		render(<Today />);
+		await swipeDay("right");
+		await swipeDay("right");
+
+		expect(
+			await screen.findByRole("heading", { name: "Wed, Apr 8" }),
+		).toBeInTheDocument();
+	});
+
+	it("doesn't go past today", async () => {
+		setup();
+		render(<Today />);
+		await swipeDay("left");
+
+		expect(
+			screen.getByRole("heading", { name: "Fri, Apr 10" }),
+		).toBeInTheDocument();
+	});
+
+	it("swiping left goes forward a day, and Today jumps back", async () => {
+		setup();
+		render(<Today />);
+		await swipeDay("right");
+		await swipeDay("right");
+		await swipeDay("left");
+		expect(
+			await screen.findByRole("heading", { name: "Thu, Apr 9" }),
+		).toBeInTheDocument();
+
+		await swipeDay("right");
+		await userEvent.click(
+			screen.getByRole("button", { name: /back to today/i }),
+		);
+		expect(
+			screen.getByRole("heading", { name: "Fri, Apr 10" }),
+		).toBeInTheDocument();
+	});
+
+	it("shows Back to today as a floating button only on earlier days", async () => {
+		setup();
+		render(<Today />);
+		expect(document.querySelector(".today-back-fab")).toBeNull();
+
+		await swipeDay("right");
+		const back = await screen.findByRole("button", { name: /back to today/i });
+		expect(back).toHaveClass("today-back-fab");
+		// The header keeps just the date and the day type switch.
+		expect(back.closest(".ios-header")).toBeNull();
+	});
+
+	it("tapping the Today tab again jumps back to today", async () => {
+		setup();
+		render(<Today />);
+		await swipeDay("right");
+		await screen.findByRole("heading", { name: "Thu, Apr 9" });
+
+		act(() => {
+			window.dispatchEvent(
+				new CustomEvent("tab-reselect", { detail: "/today" }),
+			);
+		});
+		expect(
+			screen.getByRole("heading", { name: "Fri, Apr 10" }),
+		).toBeInTheDocument();
+	});
+
+	it("saves changes to the day shown", async () => {
+		api.post.mockResolvedValue({});
+		setup();
+		render(<Today />);
+		await swipeDay("right");
+		await screen.findByRole("heading", { name: "Thu, Apr 9" });
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Day type: Training day" }),
+		);
+
+		await waitFor(() =>
+			expect(api.post).toHaveBeenCalledWith("/nutrition", {
+				logDate: YESTERDAY,
+				dayType: "rest",
+			}),
+		);
 	});
 });

@@ -154,3 +154,166 @@
 }
 
 /* ── Mobile ── */
+
+/* The date is the title; long dates cut off rather than wrap, so the Today
+   button and the day type switch always share its row. */
+.today-title {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+@media (max-width: 480px) {
+	.today-title {
+		font-size: 1.75rem;
+	}
+}
+
+/* Training / Rest switch: the circle (with the day's icon) slides left for
+   training, right for rest. One width for both. */
+.ios-header .ios-title-trailing .today-day-type {
+	position: relative;
+	flex: none;
+	width: 80px;
+	min-height: 0;
+	height: 26px;
+	padding: 0;
+	border: none;
+	border-radius: 999px;
+	background: var(--accent);
+	cursor: pointer;
+	transition: background 0.3s var(--ios-spring);
+}
+
+/* Looks small but takes a full 44px-tall tap. */
+.today-day-type::after {
+	content: "";
+	position: absolute;
+	inset: -9px -3px;
+}
+
+.ios-header .ios-title-trailing .today-day-type.is-rest {
+	background: var(--muted);
+}
+
+.today-day-type-knob {
+	position: absolute;
+	top: 2px;
+	left: 2px;
+	width: 22px;
+	height: 22px;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: #fff;
+	color: var(--accent);
+	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+	transition:
+		transform 0.3s var(--ios-spring),
+		color 0.3s;
+}
+
+.is-rest .today-day-type-knob {
+	transform: translateX(54px);
+	color: var(--muted);
+}
+
+.today-day-type-label {
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	right: 9px;
+	display: flex;
+	align-items: center;
+	font-size: 0.6875rem;
+	font-weight: var(--fw-semibold);
+	color: #fff;
+}
+
+.is-rest .today-day-type-label {
+	right: auto;
+	left: 10px;
+}
+
+.ios-header .ios-title-trailing .today-day-type:disabled {
+	opacity: 0.6;
+	cursor: default;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.today-day-type-knob,
+	.ios-header .ios-title-trailing .today-day-type {
+		transition: none;
+	}
+}
+
+/* "Back to today": floats just above the tab bar on earlier days. The Undo
+   bar moves up above it rather than covering it. */
+.today-back-fab {
+	position: fixed;
+	left: 50%;
+	bottom: calc(
+		var(--bottom-tab-height) + var(--space-md) +
+			env(safe-area-inset-bottom, 0px)
+	);
+	transform: translateX(-50%);
+	z-index: 900;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	height: 40px;
+	padding: 0 16px 0 14px;
+	font: inherit;
+	font-size: var(--fs-sm);
+	font-weight: var(--fw-semibold);
+	color: #fff;
+	background: #26215c;
+	border: none;
+	border-radius: 999px;
+	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+	cursor: pointer;
+	white-space: nowrap;
+	animation: today-fab-in 0.32s var(--ios-spring);
+}
+
+.today-back-fab:active {
+	transform: translateX(-50%) scale(0.96);
+}
+
+@keyframes today-fab-in {
+	from {
+		opacity: 0;
+		transform: translateX(-50%) translateY(12px);
+	}
+}
+
+/* Room at the bottom so the last row can scroll clear of the button. */
+.is-earlier-day .today-day {
+	padding-bottom: 56px;
+}
+
+body:has(.today-back-fab) .toast-viewport {
+	bottom: calc(
+		var(--bottom-tab-height) + var(--space-md) + 56px +
+			env(safe-area-inset-bottom, 0px)
+	);
+}
+
+@media (min-width: 641px) {
+	/* No tab bar: centred under the page, beside the sidebar. */
+	.today-back-fab {
+		left: calc(var(--sidebar-width) + (100vw - var(--sidebar-width)) / 2);
+		bottom: var(--space-lg);
+	}
+
+	body:has(.today-back-fab) .toast-viewport {
+		bottom: calc(var(--space-lg) + 56px);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.today-back-fab {
+		animation: none;
+	}
+}

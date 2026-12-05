@@ -40,6 +40,40 @@ public class TodayPage {
                 new Page.GetByRoleOptions().setName(item).setExact(true)).click();
     }
 
+    // ── Earlier days ─────────────────────────────────────────────────────────
+
+    /**
+     * Drags the day area with a finger: "right" shows the day before, "left" the
+     * day after (never past today). Starts on the day area itself, away from rows
+     * that swipe to delete. The browser has no finger, so it sends touch events.
+     */
+    public void swipeDay(String direction) {
+        page.evaluate("dir => {"
+                + "const start = document.querySelector('.today-day');"
+                + "const to = dir === 'right' ? 330 : 60;"
+                + "const touch = x => new Touch({identifier: 1, target: start, clientX: x, clientY: 200});"
+                + "const fire = (type, x) => start.dispatchEvent(new TouchEvent(type, {bubbles: true,"
+                + " cancelable: true, touches: type === 'touchend' ? [] : [touch(x)], changedTouches: [touch(x)]}));"
+                + "fire('touchstart', 200); fire('touchmove', 265); fire('touchmove', to); fire('touchend', to);"
+                + "}", direction);
+    }
+
+    /** Waits up to 5s for the large title, the day's date (e.g. "Sat, Dec 5"); false if it never shows. */
+    public boolean waitForTitle(String title) {
+        try {
+            page.getByRole(AriaRole.HEADING, new Page.GetByRoleOptions().setName(title).setExact(true))
+                    .waitFor(new Locator.WaitForOptions().setTimeout(5000));
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** Taps the Today button beside the title, shown while an earlier day is open. */
+    public void clickBackToToday() {
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Back to today")).click();
+    }
+
     // ── Weight ───────────────────────────────────────────────────────────────
 
     public void clickAddWeight() {
