@@ -1083,15 +1083,19 @@ body:has(.lb-public)::before {
 	}
 }
 
-/* Smallest phones: keep brand, view tabs and Sign in on one row. */
-@media (max-width: 400px) {
+/* Phones: brand and Sign in on the top row, the Leaderboard | Calendar tabs
+   full width underneath, so neither label gets squeezed. */
+@media (max-width: 480px) {
 	.lb-topbar {
-		padding: 0 12px;
-		gap: var(--space-xs);
+		flex-wrap: wrap;
+		height: auto;
+		row-gap: 10px;
+		padding: 10px var(--space-md) 12px;
 	}
 
-	.lb-topbar .btn-ghost {
-		padding: 10px 12px;
+	.lb-topbar .lb-view {
+		order: 1;
+		flex-basis: 100%;
 	}
 }
 
