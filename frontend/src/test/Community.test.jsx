@@ -1,5 +1,11 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+	fireEvent,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import Community from "../pages/Community";
@@ -232,6 +238,7 @@ describe("Community — lift board", () => {
 		signIn();
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
 		renderCommunity();
+		await showLeaderboard();
 		expect(await screen.findByText("Most active")).toBeInTheDocument();
 		expect(screen.getByText("19 sessions")).toBeInTheDocument();
 	});
@@ -255,10 +262,10 @@ describe("Community — lift board", () => {
 				},
 			],
 		};
-		mockApiGet.mockImplementation((url, { params }) =>
+		mockApiGet.mockImplementation((url, { params } = {}) =>
 			Promise.resolve({
 				data:
-					params.period === "all"
+					params?.period === "all"
 						? {
 								...allTime,
 								me: {
@@ -281,6 +288,7 @@ describe("Community — lift board", () => {
 			}),
 		);
 		renderCommunity();
+		await showLeaderboard();
 		await choosePeriod(user, "All time");
 		await user.click(
 			await screen.findByRole("button", { name: /overhead press.*#1/i }),
@@ -316,6 +324,12 @@ const ME_WITH_ZERCHER = {
 };
 
 // The board has loaded once its podium shows.
+// Signed in, Community opens on Calendar: tap Leaderboard to see the boards.
+async function showLeaderboard() {
+	const view = await screen.findByRole("group", { name: "View" });
+	fireEvent.click(within(view).getByRole("button", { name: "Leaderboard" }));
+}
+
 function boardLoaded() {
 	return screen.findByRole("list", { name: "Top three" });
 }
@@ -372,6 +386,7 @@ describe("Community — choose lifts", () => {
 		signIn();
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME_WITH_ZERCHER } });
 		renderCommunity();
+		await showLeaderboard();
 		await boardLoaded();
 		expect(await liftChips()).toEqual(["Bench Press", "Squats"]);
 		expect(
@@ -387,6 +402,7 @@ describe("Community — choose lifts", () => {
 		signIn();
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME_WITH_ZERCHER } });
 		renderCommunity();
+		await showLeaderboard();
 		await user.click(await screen.findByRole("button", { name: "Edit lifts" }));
 		const dialog = screen.getByRole("dialog", { name: "Choose lifts" });
 		await user.click(within(dialog).getByLabelText(/zercher squats/i));
@@ -421,6 +437,7 @@ describe("Community — choose lifts", () => {
 		);
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME_WITH_ZERCHER } });
 		renderCommunity();
+		await showLeaderboard();
 		await boardLoaded();
 		expect(await liftChips()).toEqual(["Zercher Squats"]);
 		expect(
@@ -444,6 +461,7 @@ describe("Community — choose lifts", () => {
 		signIn();
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
 		renderCommunity();
+		await showLeaderboard();
 		await user.click(await screen.findByRole("button", { name: "Edit lifts" }));
 		let dialog = screen.getByRole("dialog", { name: "Choose lifts" });
 		await user.click(within(dialog).getByLabelText(/^squats/i));
@@ -472,6 +490,7 @@ describe("Community — choose lifts", () => {
 		);
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
 		renderCommunity();
+		await showLeaderboard();
 		expect(
 			await screen.findByText(/none of your chosen lifts have been logged/i),
 		).toBeInTheDocument();
@@ -485,6 +504,7 @@ describe("Community — choose lifts", () => {
 		localStorage.setItem("community.chosenLifts", JSON.stringify([]));
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
 		renderCommunity();
+		await showLeaderboard();
 		expect(await screen.findByText(/no lifts chosen/i)).toBeInTheDocument();
 		expect(
 			screen.queryByRole("list", { name: "Top three" }),
@@ -546,6 +566,7 @@ describe("Community — signed in", () => {
 		signIn();
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
 		renderCommunity();
+		await showLeaderboard();
 		expect(await screen.findByText("Your standing")).toBeInTheDocument();
 		const bench = screen.getByRole("button", { name: /bench press.*#12/i });
 		expect(within(bench).getByText(/of 18/)).toBeInTheDocument();
@@ -562,6 +583,7 @@ describe("Community — signed in", () => {
 		signIn();
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
 		renderCommunity();
+		await showLeaderboard();
 		await boardLoaded();
 		const rest = screen.getByRole("list", { name: "Bench Press leaderboard" });
 		const mine = within(rest).getByText("kavin").closest("li");
@@ -576,6 +598,7 @@ describe("Community — signed in", () => {
 		signIn();
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
 		renderCommunity();
+		await showLeaderboard();
 		await user.click(
 			await screen.findByRole("button", { name: /squats.*#2/i }),
 		);
@@ -596,6 +619,7 @@ describe("Community — signed in", () => {
 			data: { ...DATA, me: { sharing: false, standings: [] } },
 		});
 		renderCommunity();
+		await showLeaderboard();
 		expect(
 			await screen.findByText(/turn on sharing to see where you rank/i),
 		).toBeInTheDocument();
@@ -627,6 +651,7 @@ describe("Community — signed in", () => {
 			},
 		});
 		renderCommunity();
+		await showLeaderboard();
 		expect(
 			await screen.findByText("2 reps to pass mira (#2)"),
 		).toBeInTheDocument();
@@ -638,6 +663,7 @@ describe("Community — signed in", () => {
 			data: { ...DATA, me: { sharing: true, standings: [] } },
 		});
 		renderCommunity();
+		await showLeaderboard();
 		expect(
 			await screen.findByText(/log a lift this period/i),
 		).toBeInTheDocument();
@@ -647,6 +673,7 @@ describe("Community — signed in", () => {
 		signIn();
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
 		renderCommunity();
+		await showLeaderboard();
 		await boardLoaded();
 		expect(
 			screen.queryByRole("link", { name: /create free account/i }),
@@ -669,21 +696,21 @@ describe("Community — header", () => {
 			}),
 		);
 		renderCommunity();
-		await boardLoaded();
+		await screen.findByRole("group", { name: /days/i });
 		expect(screen.queryByText(/lifters sharing/)).not.toBeInTheDocument();
 		await user.click(
 			within(screen.getByRole("group", { name: "View" })).getByRole("button", {
-				name: "Calendar",
+				name: "Leaderboard",
 			}),
 		);
-		await screen.findByRole("group", { name: /days/i });
+		await boardLoaded();
 		expect(screen.queryByText(/lifters sharing/)).not.toBeInTheDocument();
 	});
 });
 
 describe("Community — calendar view", () => {
-	it("switching to Calendar fetches /shared-calendar and shows entries", async () => {
-		const user = userEvent.setup();
+	it("signed in opens on Calendar, fetching /shared-calendar and showing entries", async () => {
+		signIn();
 		const today = localDateStr(new Date());
 		mockApiGet.mockImplementation((url) => {
 			if (url === "/shared-calendar") {
@@ -707,12 +734,11 @@ describe("Community — calendar view", () => {
 					},
 				});
 			}
-			return Promise.resolve({ data: DATA });
+			return Promise.resolve({ data: { ...DATA, me: ME } });
 		});
 
 		renderCommunity();
 		const view = await screen.findByRole("group", { name: "View" });
-		await user.click(within(view).getByRole("button", { name: "Calendar" }));
 
 		await waitFor(() => {
 			expect(mockApiGet).toHaveBeenCalledWith("/shared-calendar");
@@ -734,6 +760,7 @@ describe("Community — redesigned board", () => {
 		signIn();
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
 		renderCommunity();
+		await showLeaderboard();
 		const chips = await screen.findByRole("group", { name: "Lift" });
 		const names = within(chips)
 			.getAllByRole("button", { pressed: false })
@@ -811,6 +838,7 @@ describe("Community — redesigned board", () => {
 			},
 		});
 		renderCommunity();
+		await showLeaderboard();
 		const feed = await screen.findByRole("region", { name: "New bests" });
 		const items = within(feed).getAllByRole("listitem");
 		expect(items[0]).toHaveTextContent("You hit 275 lbs × 5");
@@ -823,6 +851,7 @@ describe("Community — redesigned board", () => {
 		signIn();
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
 		renderCommunity();
+		await showLeaderboard();
 		const active = await screen.findByRole("region", { name: "Most active" });
 		expect(within(active).getByText("Community sessions")).toBeInTheDocument();
 		expect(within(active).getByText("3")).toBeInTheDocument();
@@ -834,11 +863,70 @@ describe("Community — redesigned board", () => {
 		signIn();
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
 		renderCommunity();
+		await showLeaderboard();
 		const bench = await screen.findByRole("button", {
 			name: /bench press.*#12/i,
 		});
 		expect(within(bench).getByText("You 185")).toBeInTheDocument();
 		expect(within(bench).getByText("dana 195")).toBeInTheDocument();
 		expect(within(bench).getByText("▲ 1 this week")).toBeInTheDocument();
+	});
+});
+
+// ── View switch: signed in opens on Calendar, signed out has no switch ──────
+
+describe("Community — view switch", () => {
+	function mockBoardAndCalendar(data) {
+		mockApiGet.mockImplementation((url) =>
+			Promise.resolve({
+				data:
+					url === "/shared-calendar" ? { totalUsers: 1, entries: [] } : data,
+			}),
+		);
+	}
+
+	it("signed out shows only the leaderboard, with no Leaderboard | Calendar switch", async () => {
+		mockBoardAndCalendar(DATA);
+		renderCommunity();
+		await boardLoaded();
+		expect(screen.getByText("Progress Logger")).toBeInTheDocument();
+		expect(
+			screen.queryByRole("group", { name: "View" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Calendar" }),
+		).not.toBeInTheDocument();
+		expect(mockApiGet).not.toHaveBeenCalledWith("/shared-calendar");
+	});
+
+	it("signed in lists Calendar first and opens on it", async () => {
+		signIn();
+		mockBoardAndCalendar({ ...DATA, me: ME });
+		renderCommunity();
+		const view = await screen.findByRole("group", { name: "View" });
+		expect(
+			within(view)
+				.getAllByRole("button")
+				.map((b) => b.textContent),
+		).toEqual(["Calendar", "Leaderboard"]);
+		expect(
+			within(view).getByRole("button", { name: "Calendar" }),
+		).toHaveAttribute("aria-pressed", "true");
+		await screen.findByRole("group", { name: /days/i });
+		expect(mockApiGet).toHaveBeenCalledWith("/shared-calendar");
+		expect(
+			screen.queryByRole("list", { name: "Top three" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("signed in, tapping Leaderboard shows the boards", async () => {
+		const user = userEvent.setup();
+		signIn();
+		mockBoardAndCalendar({ ...DATA, me: ME });
+		renderCommunity();
+		const view = await screen.findByRole("group", { name: "View" });
+		await user.click(within(view).getByRole("button", { name: "Leaderboard" }));
+		await boardLoaded();
+		expect(screen.getByText("Your standing")).toBeInTheDocument();
 	});
 });

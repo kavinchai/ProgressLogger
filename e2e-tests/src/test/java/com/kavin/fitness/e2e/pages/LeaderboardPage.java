@@ -17,6 +17,9 @@ public class LeaderboardPage {
     // "This month ⌄" menu; its accessible name is "Period: This month".
     private static final String PERIOD = "button.lb-period";
     private static final String EMPTY = ".lb-empty";
+    // Signed in, Community opens on Calendar; this tab shows the boards.
+    private static final String VIEW_LEADERBOARD =
+            "[role='group'][aria-label='View'] button:text-is(\"Leaderboard\")";
 
     public LeaderboardPage(Page page) {
         this.page = page;
@@ -34,12 +37,17 @@ public class LeaderboardPage {
 
     public void open(String baseUrl) {
         page.navigate(baseUrl + "/community");
-        page.locator(PAGE).waitFor();
         waitForLoaded();
     }
 
-    /** Waits for the board (or an empty / error message) instead of the loading text. */
+    /**
+     * Shows the Leaderboard (signed in, the page opens on Calendar; signed out
+     * there's no switch) and waits for the board or an empty / error message.
+     */
     public void waitForLoaded() {
+        page.locator(PAGE).waitFor();
+        Locator tab = page.locator(VIEW_LEADERBOARD);
+        if (tab.count() > 0) tab.click();
         page.locator(LOADED).first().waitFor();
     }
 

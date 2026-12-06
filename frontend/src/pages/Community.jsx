@@ -72,8 +72,8 @@ function noChoiceMessage(signedIn, chosen) {
 // ── Small controls ──────────────────────────────────────────────────────────
 
 const VIEW_OPTIONS = [
-	{ value: "leaderboard", label: "Leaderboard" },
 	{ value: "calendar", label: "Calendar" },
+	{ value: "leaderboard", label: "Leaderboard" },
 ];
 const PERIOD_OPTIONS = [
 	{ value: "month", label: "This month" },
@@ -689,21 +689,11 @@ function statusMessage(data, error, authenticated) {
 }
 
 /** The page for visitors who aren't signed in: a pitch, then the boards. */
-function PublicCommunity({
-	viewSwitch,
-	view,
-	preview,
-	status,
-	data,
-	period,
-	board,
-	setLabel,
-}) {
+function PublicCommunity({ preview, status, data, period, board, setLabel }) {
 	return (
 		<div className="lb-page lb-public">
 			<header className="lb-topbar">
 				<span className="lb-brand">Progress Logger</span>
-				{viewSwitch}
 				<span className="lb-spacer" />
 				<Link to="/login" className="btn btn-ghost">
 					Sign in
@@ -713,18 +703,12 @@ function PublicCommunity({
 				</Link>
 			</header>
 			<div className="lb-wrap">
-				{view === "calendar" ? (
-					<SharedCalendar />
-				) : (
+				<Hero board={preview} setLabel={setLabel} />
+				{status ?? (
 					<>
-						<Hero board={preview} setLabel={setLabel} />
-						{status ?? (
-							<>
-								<Stats data={data} period={period} />
-								<Steps />
-								{board}
-							</>
-						)}
+						<Stats data={data} period={period} />
+						<Steps />
+						{board}
 					</>
 				)}
 			</div>
@@ -760,7 +744,7 @@ export default function Community() {
 	const username = useAuthStore((s) => s.username);
 	const { unit, toDisplay } = useWeightUnit();
 
-	const [view, setView] = useState("leaderboard");
+	const [view, setView] = useState("calendar");
 	const [period, setPeriod] = useState("month");
 	const [lift, setLift] = useState(null);
 	const [choosing, setChoosing] = useState(false);
@@ -806,8 +790,6 @@ export default function Community() {
 	if (!authenticated) {
 		return (
 			<PublicCommunity
-				viewSwitch={viewSwitch}
-				view={view}
 				preview={boards.find((b) => b.exerciseName === selected)}
 				status={content}
 				data={data}

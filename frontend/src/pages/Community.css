@@ -811,6 +811,8 @@ body:has(.lb-public)::before {
 }
 
 .lb-brand {
+	font-size: 22px;
+	letter-spacing: -0.01em;
 	font-weight: var(--fw-bold);
 	color: var(--accent);
 	white-space: nowrap;
@@ -818,14 +820,6 @@ body:has(.lb-public)::before {
 
 .lb-spacer {
 	flex: 1;
-}
-
-/* In the top bar the view tabs sit level with the brand, and both tabs take
-   the wider one's width so the sliding highlight fits each label. */
-.lb-topbar .lb-view {
-	margin-bottom: 0;
-	display: grid;
-	grid-template-columns: repeat(var(--seg-n), 1fr);
 }
 
 .lb-wrap {
@@ -1074,23 +1068,7 @@ body:has(.lb-public)::before {
 	}
 }
 
-/* Phones: brand and Sign in on the top row, the Leaderboard | Calendar tabs
-   full width underneath, so neither label gets squeezed. */
-@media (max-width: 480px) {
-	.lb-topbar {
-		flex-wrap: wrap;
-		height: auto;
-		row-gap: 10px;
-		padding: 10px var(--space-md) 12px;
-	}
-
-	.lb-topbar .lb-view {
-		order: 1;
-		flex-basis: 100%;
-	}
-}
-
-/* Full-width Leaderboard | Calendar switch under the large title. */
+/* Full-width Calendar | Leaderboard switch under the large title. */
 .lb-view {
 	margin-bottom: var(--space-md);
 }
