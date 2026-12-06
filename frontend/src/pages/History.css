@@ -329,7 +329,11 @@
 .hcal-day:disabled {
 	cursor: default;
 }
+/* Days of the month before or after: faded, without their labels. */
 .hcal-day.is-outside {
+	opacity: 0.35;
+}
+.hcal-day.is-outside .hcal-meta {
 	visibility: hidden;
 }
 .hcal-day-face {

@@ -21,7 +21,7 @@ public class HistoryPage {
     private static final String CHIPS = "[role='group'][aria-label='Show on calendar']";
     private static final String WEEK_CHART = "[role='group'][aria-label='Week chart']";
     private static final String DAY_CARD = "section[aria-label='Selected day']";
-    // Days of the shown month (days of the next/previous month are hidden).
+    // Days of the shown month (days of the months around it are faded, .is-outside).
     private static final String MONTH_DAYS = ".hcal-day:not(.is-outside)";
 
     public HistoryPage(Page page) {

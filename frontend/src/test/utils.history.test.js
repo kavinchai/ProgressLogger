@@ -5,6 +5,7 @@ import {
 	weeklyAverages,
 	workoutCountsByDate,
 	monthWeeks,
+	calendarWeeks,
 	ringProgress,
 } from "../utils/history";
 
@@ -136,6 +137,19 @@ describe("monthWeeks", () => {
 	it("uses six weeks when the month needs them", () => {
 		// August 2026 starts on a Saturday and ends on a Monday.
 		expect(monthWeeks("2026-08")).toHaveLength(6);
+	});
+});
+
+describe("calendarWeeks", () => {
+	it("always gives six weeks, adding the following weeks when needed", () => {
+		const april = calendarWeeks("2026-04");
+		expect(april).toHaveLength(6);
+		expect(april[5][0]).toBe("2026-05-03");
+		expect(april[5][6]).toBe("2026-05-09");
+		expect(calendarWeeks("2026-08")).toEqual(monthWeeks("2026-08"));
+		const feb = calendarWeeks("2026-02");
+		expect(feb).toHaveLength(6);
+		expect(feb[5][6]).toBe("2026-03-14");
 	});
 });
 

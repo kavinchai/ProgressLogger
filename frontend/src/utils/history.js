@@ -1,4 +1,4 @@
-import { localDateStr, avg } from "./date";
+import { localDateStr, avg, addDays } from "./date";
 
 // Pure helpers for the History pages (Weekly / Total).
 
@@ -52,6 +52,17 @@ export function workoutCountsByDate(workoutData) {
 		counts.set(s.sessionDate, (counts.get(s.sessionDate) ?? 0) + 1);
 	}
 	return counts;
+}
+
+// monthWeeks padded with the weeks after it to always six, so every month's
+// calendar is the same height.
+export function calendarWeeks(ym) {
+	const weeks = monthWeeks(ym);
+	while (weeks.length < 6) {
+		const last = weeks.at(-1)[6];
+		weeks.push(Array.from({ length: 7 }, (_, i) => addDays(last, i + 1)));
+	}
+	return weeks;
 }
 
 // The Sunday-start weeks ('YYYY-MM-DD' × 7) covering month 'YYYY-MM'.

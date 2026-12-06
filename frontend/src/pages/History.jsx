@@ -27,7 +27,7 @@ import { buildDayRows } from "../utils/stats";
 import { RANGE_OPTIONS, rangeDaysFor } from "../utils/dateRange";
 import {
 	datesBetween,
-	monthWeeks,
+	calendarWeeks,
 	ringProgress,
 	weeklyAverages,
 	workoutCountsByDate,
@@ -174,7 +174,7 @@ export default function History() {
 	const goalKeys = GOAL_METRICS.filter((k) => show[k]);
 
 	// ── Calendar ────────────────────────────────────────────────────────────
-	const weeks = monthWeeks(month);
+	const weeks = calendarWeeks(month);
 	const selectedWeek = weeks.findIndex((w) => w.includes(selected));
 	const weekDays = weeks[Math.max(0, selectedWeek)];
 	const [year, monthNum] = month.split("-");
@@ -201,9 +201,10 @@ export default function History() {
 		setView(week ? "month" : "week");
 	}
 
+	// A faded day from the month before or after jumps to its month.
 	function pick(date) {
 		setSelected(date);
-		if (week) setMonth(date.slice(0, 7));
+		setMonth(date.slice(0, 7));
 	}
 
 	const swipe = useSwipe({
@@ -323,7 +324,7 @@ export default function History() {
 							{days.map((date) => {
 								const row = rowFor(date);
 								const outside = date.slice(0, 7) !== month;
-								const hidden = outside && !(week && i === selectedWeek);
+								const faded = outside && !(week && i === selectedWeek);
 								const future = date > today;
 								const parts = [];
 								if (row.calories != null)
@@ -341,15 +342,13 @@ export default function History() {
 										data-testid={`calendar-day-${date}`}
 										className={
 											"hcal-day" +
-											(hidden ? " is-outside" : "") +
+											(faded ? " is-outside" : "") +
 											(date === today ? " is-today" : "") +
 											(date === selected ? " is-picked" : "")
 										}
 										aria-label={label}
 										aria-pressed={date === selected}
 										aria-current={date === today ? "date" : undefined}
-										aria-hidden={hidden || undefined}
-										tabIndex={hidden ? -1 : undefined}
 										disabled={future}
 										onClick={() => pick(date)}
 									>

@@ -315,3 +315,41 @@ describe("History — day card and sheet", () => {
 		expect(screen.getAllByTestId("trend-chart")).toHaveLength(3);
 	});
 });
+
+describe("History — always six weeks", () => {
+	const monthDays = () =>
+		screen
+			.getAllByTestId(/^calendar-day-/)
+			.filter((b) => !b.closest(".is-folded"));
+
+	it("draws six weeks every month, fading the days around it", () => {
+		renderHistory();
+		// April 2026 needs five weeks; a sixth is added so every month is the same height.
+		expect(monthDays()).toHaveLength(42);
+		expect(day("2026-03-29")).toHaveClass("is-outside");
+		expect(day("2026-03-29")).not.toHaveAttribute("aria-hidden");
+		expect(day("2026-03-29")).toBeEnabled();
+		expect(day("2026-05-09")).toHaveClass("is-outside");
+		expect(day("2026-05-09")).toBeDisabled(); // still in the future
+		expect(day("2026-04-01")).not.toHaveClass("is-outside");
+	});
+
+	it("tapping a faded day jumps to its month and selects it", async () => {
+		renderHistory();
+		await userEvent.click(day("2026-03-31"));
+		expect(heading()).toHaveTextContent("March 2026");
+		expect(day("2026-03-31")).toHaveAttribute("aria-pressed", "true");
+		expect(day("2026-03-31")).not.toHaveClass("is-outside");
+		expect(within(card()).getByText(/Tuesday, March 31/)).toBeInTheDocument();
+	});
+
+	it("doesn't add a week to a month that already needs six", () => {
+		renderHistory();
+		// Back to November 2025: Saturday the 1st, 30 days, six weeks.
+		for (let i = 0; i < 5; i++) act(() => swipe.current.onRight());
+		expect(heading()).toHaveTextContent("November 2025");
+		expect(monthDays()).toHaveLength(42);
+		expect(day("2025-12-06")).toHaveClass("is-outside");
+		expect(screen.queryByTestId("calendar-day-2025-12-07")).toBeNull();
+	});
+});
