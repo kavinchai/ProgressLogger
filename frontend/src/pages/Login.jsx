@@ -14,7 +14,7 @@ function suggestUsername(givenName) {
 }
 
 export default function Login() {
-	const login = useAuthStore((state) => state.login);
+	const signIn = useAuthStore((state) => state.signIn);
 	const [searchParams] = useSearchParams();
 	// After a password reset: a notice and the username to sign in with.
 	const resetState = useLocation().state;
@@ -55,7 +55,7 @@ export default function Login() {
 				setAppleSignup(creds);
 				setAppleUsername(suggestUsername(creds.givenName));
 			} else {
-				login(res.data.username);
+				signIn(res.data.username);
 			}
 		} catch (err) {
 			setError(err.response?.data?.message ?? APPLE_FAILED);
@@ -76,7 +76,7 @@ export default function Login() {
 				username: appleUsername.trim(),
 				rememberMe,
 			});
-			login(res.data.username);
+			signIn(res.data.username);
 		} catch (err) {
 			setError(err.response?.data?.message ?? APPLE_FAILED);
 			setLoading(false);
@@ -99,7 +99,7 @@ export default function Login() {
 				? { username, password, email, rememberMe }
 				: { username, password, rememberMe };
 			const res = await api.post(endpoint, body);
-			login(res.data.username);
+			signIn(res.data.username);
 		} catch (err) {
 			const status = err.response?.status;
 			const msg = err.response?.data?.message;

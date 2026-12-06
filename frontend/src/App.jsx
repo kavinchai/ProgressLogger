@@ -5,11 +5,11 @@ import {
 	Navigate,
 	useLocation,
 } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import useAuthStore from "./store/authStore";
 import useTheme from "./hooks/useTheme";
 import useWidgetSync from "./hooks/useWidgetSync";
-import { refreshAll } from "./hooks/useFetch";
+import { prefetchAll, refreshAll } from "./hooks/useFetch";
 import {
 	isAutoStepsOn,
 	isHealthConnected,
@@ -20,6 +20,7 @@ import Sidebar from "./components/layout/Sidebar";
 import BottomTabBar from "./components/layout/BottomTabBar";
 import PullToRefresh from "./components/PullToRefresh";
 import AppLock from "./components/AppLock";
+import DataLoadingScreen from "./components/DataLoadingScreen";
 import SplashPage from "./pages/SplashPage";
 import Community from "./pages/Community";
 import Login from "./pages/Login";
@@ -65,6 +66,18 @@ function AppLayout({ children }) {
 	// iOS widget: kept in sync from every page, not just Today.
 	useWidgetSync();
 
+	// Signed in (or the app opened signed in): save everything for offline.
+	// Right after signing in, a loading screen shows until it's done.
+	const username = useAuthStore((state) => state.username);
+	const justSignedIn = useAuthStore((state) => state.justSignedIn);
+	const [saved, setSaved] = useState(() => new Set());
+	useEffect(() => {
+		setSaved(new Set());
+		prefetchAll((piece) => setSaved((s) => new Set(s).add(piece))).then(() =>
+			useAuthStore.getState().finishSignIn(),
+		);
+	}, [username]);
+
 	// Update steps when the app opens and each time it comes back to the
 	// foreground.
 	useEffect(() => {
@@ -84,6 +97,7 @@ function AppLayout({ children }) {
 			</div>
 			<BottomTabBar />
 			<AchievementCelebration />
+			{justSignedIn && <DataLoadingScreen done={saved} />}
 		</div>
 	);
 }

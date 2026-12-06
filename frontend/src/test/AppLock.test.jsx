@@ -10,8 +10,13 @@ vi.mock("../native/biometricLock", () => ({
 	syncPrivacyCover: vi.fn(),
 }));
 vi.mock("../components/AppLock.css", () => ({}));
+vi.mock("../hooks/useFetch", async (importOriginal) => ({
+	...(await importOriginal()),
+	prefetchAll: vi.fn(() => Promise.resolve()),
+}));
 
 import AppLock from "../components/AppLock";
+import { prefetchAll } from "../hooks/useFetch";
 import {
 	syncPrivacyCover,
 	unlockWithBiometrics,
@@ -123,5 +128,21 @@ describe("AppLock", () => {
 		renderApp();
 		expect(syncPrivacyCover).toHaveBeenCalled();
 		await waitFor(() => expect(lockScreen()).toBeNull());
+	});
+});
+
+describe("AppLock — offline copy", () => {
+	it("downloads all the data again after a Face ID unlock", async () => {
+		unlockWithBiometrics.mockResolvedValue(true);
+		renderApp();
+		await waitFor(() => expect(lockScreen()).toBeNull());
+		expect(prefetchAll).toHaveBeenCalledTimes(1);
+	});
+
+	it("doesn't download while Face ID hasn't unlocked", async () => {
+		unlockWithBiometrics.mockResolvedValue(false);
+		renderApp();
+		await screen.findByRole("button", { name: /unlock with face id/i });
+		expect(prefetchAll).not.toHaveBeenCalled();
 	});
 });

@@ -523,3 +523,55 @@ describe("Login — Sign in with Apple", () => {
 		).toBeInTheDocument();
 	});
 });
+
+describe("Login — fresh sign-in shows the data loading screen", () => {
+	beforeEach(() => {
+		useAuthStore.setState({ justSignedIn: false });
+	});
+
+	it("signing in with a password marks a fresh sign-in", async () => {
+		api.post.mockResolvedValue({ data: { username: "alice" } });
+		renderLogin();
+		await userEvent.type(screen.getByLabelText(/username/i), "alice");
+		await userEvent.type(screen.getByLabelText(/password/i), "secret");
+		await userEvent.click(screen.getByRole("button", { name: /sign in/i }));
+		await waitFor(() =>
+			expect(useAuthStore.getState().justSignedIn).toBe(true),
+		);
+	});
+
+	it("creating an account marks a fresh sign-in", async () => {
+		api.post.mockResolvedValue({ data: { username: "newbie" } });
+		renderLogin("/login?mode=signup");
+		await userEvent.type(screen.getByLabelText(/username/i), "newbie");
+		await userEvent.type(screen.getByLabelText(/email/i), "n@example.com");
+		await userEvent.type(screen.getByLabelText(/password/i), "secret123");
+		await userEvent.click(
+			screen.getByRole("button", { name: /create account/i }),
+		);
+		await waitFor(() =>
+			expect(useAuthStore.getState().justSignedIn).toBe(true),
+		);
+	});
+
+	it("signing in with Apple marks a fresh sign-in", async () => {
+		apple.available = true;
+		signInWithApple.mockResolvedValue({
+			identityToken: "id-token",
+			authorizationCode: "auth-code",
+			givenName: "Kav",
+			email: "",
+		});
+		api.post.mockResolvedValue({
+			data: { username: "kav", needsUsername: false },
+		});
+		renderLogin();
+		await userEvent.click(
+			screen.getByRole("button", { name: /sign in with apple/i }),
+		);
+		await waitFor(() =>
+			expect(useAuthStore.getState().justSignedIn).toBe(true),
+		);
+		apple.available = false;
+	});
+});

@@ -13,6 +13,15 @@ const DEFAULT_GOALS = {
 // (the widget sync in the app layout) without a reload.
 const goalListeners = new Set();
 
+/** Loads the goals, saves them for offline and updates every screen showing them. */
+export function fetchGoals() {
+	return api.get("/profile/goals").then((res) => {
+		save(useAuthStore.getState().username, "goals", res.data);
+		goalListeners.forEach((set) => set(res.data));
+		return res.data;
+	});
+}
+
 export default function useUserProfile() {
 	// The last goals loaded are kept on the phone for when it's offline.
 	const [goals, setGoals] = useState(
@@ -31,12 +40,7 @@ export default function useUserProfile() {
 		let cancelled = false;
 		setLoading(true);
 
-		api
-			.get("/profile/goals")
-			.then((res) => {
-				save(useAuthStore.getState().username, "goals", res.data);
-				if (!cancelled) setGoals(res.data);
-			})
+		fetchGoals()
 			.catch(() => {
 				/* keep defaults silently */
 			})

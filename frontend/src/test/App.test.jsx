@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { act, render, screen } from "@testing-library/react";
+import { act, render, screen, within } from "@testing-library/react";
 import App from "../App";
 import useAuthStore from "../store/authStore";
 import useNetworkStore from "../store/networkStore";
@@ -50,11 +50,12 @@ vi.mock("../components/PullToRefresh", () => ({
 vi.mock("../hooks/useFetch", async (importOriginal) => ({
 	...(await importOriginal()),
 	refreshAll: vi.fn(() => Promise.resolve()),
+	prefetchAll: vi.fn(() => Promise.resolve()),
 }));
 
 import * as health from "../native/health";
 import useWidgetSync from "../hooks/useWidgetSync";
-import { refreshAll } from "../hooks/useFetch";
+import { prefetchAll, refreshAll } from "../hooks/useFetch";
 
 beforeEach(() => {
 	useAuthStore.setState({ authenticated: false, username: null });
@@ -363,5 +364,77 @@ describe("App — pull to refresh", () => {
 		render(<App />);
 		await act(() => pullToRefresh.onRefresh());
 		expect(health.syncHealth).not.toHaveBeenCalled();
+	});
+});
+
+describe("App — offline copy of everything", () => {
+	it("downloads all the user's data once signed in", () => {
+		prefetchAll.mockClear();
+		useAuthStore.setState({ authenticated: true, username: "kavin" });
+		window.history.pushState({}, "", "/today");
+		render(<App />);
+		expect(prefetchAll).toHaveBeenCalledTimes(1);
+	});
+
+	it("doesn't download anything when signed out", () => {
+		prefetchAll.mockClear();
+		window.history.pushState({}, "", "/");
+		render(<App />);
+		expect(prefetchAll).not.toHaveBeenCalled();
+	});
+});
+
+describe("App — loading screen right after signing in", () => {
+	afterEach(() => {
+		prefetchAll.mockImplementation(() => Promise.resolve());
+		useAuthStore.setState({ justSignedIn: false });
+	});
+
+	it("shows each piece being saved, then lets you into the app", async () => {
+		let finish;
+		prefetchAll.mockImplementation((onProgress) => {
+			onProgress("/workouts");
+			return new Promise((resolve) => {
+				finish = resolve;
+			});
+		});
+		useAuthStore.setState({
+			authenticated: true,
+			username: "kavin",
+			justSignedIn: true,
+		});
+		window.history.pushState({}, "", "/today");
+		render(<App />);
+
+		const screenEl = screen.getByRole("dialog", {
+			name: "Getting your data ready",
+		});
+		expect(within(screenEl).getByRole("progressbar")).toHaveAttribute(
+			"aria-valuenow",
+			"1",
+		);
+		expect(within(screenEl).getByText("1 of 7")).toBeInTheDocument();
+		expect(within(screenEl).getByText("Workouts").closest("li")).toHaveClass(
+			"is-done",
+		);
+		expect(within(screenEl).getByText("Goals").closest("li")).not.toHaveClass(
+			"is-done",
+		);
+
+		await act(async () => finish());
+		expect(
+			screen.queryByRole("dialog", { name: "Getting your data ready" }),
+		).not.toBeInTheDocument();
+		expect(useAuthStore.getState().justSignedIn).toBe(false);
+		expect(screen.getByText("Today Page")).toBeInTheDocument();
+	});
+
+	it("doesn't show it when the app opens already signed in", () => {
+		useAuthStore.setState({ authenticated: true, username: "kavin" });
+		window.history.pushState({}, "", "/today");
+		render(<App />);
+		expect(
+			screen.queryByRole("dialog", { name: "Getting your data ready" }),
+		).not.toBeInTheDocument();
 	});
 });

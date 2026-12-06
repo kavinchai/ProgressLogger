@@ -27,3 +27,33 @@ describe("authStore", () => {
 		expect(username).toBeNull();
 	});
 });
+
+describe("authStore — fresh sign-in", () => {
+	beforeEach(() => {
+		useAuthStore.setState({ justSignedIn: false });
+		localStorage.clear();
+	});
+
+	it("signIn signs in and marks it as a fresh sign-in until finishSignIn", () => {
+		useAuthStore.getState().signIn("alice");
+		expect(useAuthStore.getState()).toMatchObject({
+			authenticated: true,
+			username: "alice",
+			justSignedIn: true,
+		});
+		useAuthStore.getState().finishSignIn();
+		expect(useAuthStore.getState().justSignedIn).toBe(false);
+		expect(useAuthStore.getState().authenticated).toBe(true);
+	});
+
+	it("doesn't save the fresh sign-in, so reopening the app skips the loading screen", () => {
+		useAuthStore.getState().signIn("alice");
+		const saved = JSON.parse(localStorage.getItem("progresslog-auth")).state;
+		expect(saved).toEqual({ authenticated: true, username: "alice" });
+	});
+
+	it("login (e.g. after a username change) isn't a fresh sign-in", () => {
+		useAuthStore.getState().login("alice");
+		expect(useAuthStore.getState().justSignedIn).toBe(false);
+	});
+});

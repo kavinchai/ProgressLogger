@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";
-import useFetch, { refreshAll } from "../hooks/useFetch";
+import useFetch, { prefetchAll, refreshAll } from "../hooks/useFetch";
 import useAuthStore from "../store/authStore";
 import useNetworkStore from "../store/networkStore";
 
@@ -291,5 +291,61 @@ describe("useFetch — offline", () => {
 		act(() => useNetworkStore.setState({ offline: false }));
 		await waitFor(() => expect(result.current.data).toEqual([{ id: 2 }]));
 		expect(api.get).toHaveBeenCalledWith("/weight");
+	});
+});
+
+describe("prefetchAll — everything saved for offline at sign-in", () => {
+	const NETWORK_ERROR = Object.assign(new Error("Network Error"), {
+		code: "ERR_NETWORK",
+	});
+	const ENDPOINTS = [
+		"/workouts",
+		"/nutrition",
+		"/weight",
+		"/steps",
+		"/progress/prs",
+		"/progress/strength",
+		"/profile/goals",
+	];
+	const saved = (name) =>
+		JSON.parse(localStorage.getItem(`progresslog-cache:alice:${name}`));
+
+	beforeEach(() => {
+		act(() => useAuthStore.getState().login("alice"));
+		api.get.mockImplementation((url) => Promise.resolve({ data: { url } }));
+	});
+
+	it("downloads every screen's data and saves it on the phone", async () => {
+		await prefetchAll();
+		for (const endpoint of ENDPOINTS) {
+			expect(api.get).toHaveBeenCalledWith(endpoint);
+		}
+		expect(saved("/workouts")).toEqual({ url: "/workouts" });
+		expect(saved("/progress/strength")).toEqual({ url: "/progress/strength" });
+		expect(saved("goals")).toEqual({ url: "/profile/goals" });
+	});
+
+	it("lets a screen never opened before show its data offline", async () => {
+		await prefetchAll();
+		api.get.mockRejectedValue(NETWORK_ERROR);
+		const { result } = renderHook(() => useFetch("/progress/prs"));
+		expect(result.current.loading).toBe(false);
+		expect(result.current.data).toEqual({ url: "/progress/prs" });
+		await act(async () => {});
+		expect(result.current.error).toBeNull();
+	});
+
+	it("reports each piece as it's saved", async () => {
+		const onProgress = vi.fn();
+		await prefetchAll(onProgress);
+		expect(onProgress).toHaveBeenCalledTimes(ENDPOINTS.length);
+		for (const endpoint of ENDPOINTS) {
+			expect(onProgress).toHaveBeenCalledWith(endpoint);
+		}
+	});
+
+	it("still finishes when offline", async () => {
+		api.get.mockRejectedValue(NETWORK_ERROR);
+		await expect(prefetchAll()).resolves.toBeDefined();
 	});
 });

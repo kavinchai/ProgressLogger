@@ -6,6 +6,7 @@ import {
 	syncPrivacyCover,
 	unlockWithBiometrics,
 } from "../native/biometricLock";
+import { prefetchAll } from "../hooks/useFetch";
 import "./AppLock.css";
 
 const RELOCK_AFTER_MS = 60_000;
@@ -29,7 +30,10 @@ export default function AppLock({ children }) {
 		const ok = await unlockWithBiometrics("Unlock Progress Logger");
 		askingRef.current = false;
 		setAsking(false);
-		if (ok) setLocked(false);
+		if (ok) {
+			setLocked(false);
+			prefetchAll();
+		}
 	}, []);
 
 	useEffect(() => {

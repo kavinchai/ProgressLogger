@@ -4,6 +4,7 @@ import useAuthStore from "../store/authStore";
 import useNetworkStore from "../store/networkStore";
 import { isNetworkError } from "../utils/errors";
 import { clearSavedData, loadSaved, save } from "../utils/offlineCache";
+import { fetchGoals } from "./useUserProfile";
 
 // One cache shared by every useFetch caller, keyed by endpoint. A page shows
 // cached data instantly and revalidates in the background (data can change
@@ -80,6 +81,33 @@ export function refreshEndpoint(endpoint) {
 export function refreshAll() {
 	const shown = [...listeners].filter(([, fns]) => fns.size > 0);
 	return Promise.all(shown.map(([endpoint]) => refreshEndpoint(endpoint)));
+}
+
+// Every endpoint the signed-in screens load.
+const ALL_DATA = [
+	"/workouts",
+	"/nutrition",
+	"/weight",
+	"/steps",
+	"/progress/prs",
+	"/progress/strength",
+];
+
+/**
+ * Downloads all of the user's data (and goals) and saves it on the phone, so
+ * every screen works offline, not just the ones already opened. Run at
+ * sign-in and after a Face ID unlock. Calls onProgress(endpoint) as each
+ * piece finishes (saved or not). Never rejects.
+ */
+export function prefetchAll(onProgress = () => {}) {
+	return Promise.all([
+		...ALL_DATA.map((endpoint) =>
+			revalidate(endpoint).then(() => onProgress(endpoint)),
+		),
+		fetchGoals()
+			.catch(() => {})
+			.then(() => onProgress("/profile/goals")),
+	]);
 }
 
 function initialState(endpoint) {
