@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import App from "../App";
 import useAuthStore from "../store/authStore";
 import useNetworkStore from "../store/networkStore";
@@ -13,11 +13,8 @@ vi.mock("../pages/SplashPage", () => ({
 }));
 vi.mock("../pages/Login", () => ({ default: () => <div>Login Page</div> }));
 vi.mock("../pages/Today", () => ({ default: () => <div>Today Page</div> }));
-vi.mock("../pages/WeeklyStats", () => ({
-	default: () => <div>Weekly Stats Page</div>,
-}));
-vi.mock("../pages/TotalStats", () => ({
-	default: () => <div>Total Stats Page</div>,
+vi.mock("../pages/History", () => ({
+	default: () => <div>History Page</div>,
 }));
 vi.mock("../pages/Strength", () => ({
 	default: () => <div>Strength Page</div>,
@@ -123,24 +120,24 @@ describe("App routing — authenticated", () => {
 		expect(screen.getByText("Today Page")).toBeInTheDocument();
 	});
 
-	it("routes History to weekly stats by default", async () => {
+	it("routes History to the calendar page", async () => {
 		window.history.pushState({}, "", "/history");
 		render(<App />);
-		expect(await screen.findByText("Weekly Stats Page")).toBeInTheDocument();
-		const views = screen.getByRole("group", { name: "History views" });
-		expect(within(views).getByRole("button", { name: "Week" })).toHaveAttribute(
-			"aria-pressed",
-			"true",
-		);
-		expect(
-			within(views).getByRole("button", { name: "Month" }),
-		).toHaveAttribute("aria-pressed", "false");
+		expect(await screen.findByText("History Page")).toBeInTheDocument();
+		expect(window.location.pathname).toBe("/history");
 	});
 
-	it("routes History total tab to total stats", async () => {
-		window.history.pushState({}, "", "/history/total");
+	it("old /weekly and /total links open History", async () => {
+		window.history.pushState({}, "", "/weekly");
+		const { unmount } = render(<App />);
+		expect(await screen.findByText("History Page")).toBeInTheDocument();
+		expect(window.location.pathname).toBe("/history/weekly");
+		unmount();
+
+		window.history.pushState({}, "", "/total");
 		render(<App />);
-		expect(await screen.findByText("Total Stats Page")).toBeInTheDocument();
+		expect(await screen.findByText("History Page")).toBeInTheDocument();
+		expect(window.location.pathname).toBe("/history/total");
 	});
 
 	it("routes Progress to strength by default", async () => {

@@ -7,21 +7,22 @@ import com.microsoft.playwright.Page;
 import com.microsoft.playwright.options.AriaRole;
 import com.microsoft.playwright.options.WaitForSelectorState;
 
+/**
+ * The History calendar: chips pick what shows on each date, one round button
+ * folds Month into Week, swiping moves a month (or week), and the card below
+ * opens the selected day in a sheet.
+ */
 public class HistoryPage {
     private final Page page;
 
-    // Week | Month segmented control under the large title.
-    private static final String PAGE_TABS = "[role='group'][aria-label='History views'] button";
-    private static final String ACTIVE_TAB = PAGE_TABS + "[aria-pressed='true']";
-    // The date range above the tiles ("Nov 15 – 21"), which every Weekly layout renders.
-    private static final String WEEKLY_TITLE = ".weekly-page .ios-period-title";
-    // The month title button ("November 2026").
-    private static final String TOTAL_TITLE = ".total-page .history-title-btn";
-    private static final String DAY_CARDS = ".week-strip .week-day";
-    private static final String DAY_PANEL = "section[aria-label='Selected day']";
-    private static final String CALENDAR_CELLS = "[data-testid^='calendar-day-']";
-    private static final String MONTH_NAV = ".total-page .ios-period-nav";
-    private static final String MONTH_PICKER = ".month-picker";
+    private static final String TITLE = "h1.hcal-title";
+    private static final String WEEK_VIEW = ".hcal-page.is-week";
+    private static final String MONTH_VIEW = ".hcal-page:not(.is-week)";
+    private static final String CHIPS = "[role='group'][aria-label='Show on calendar']";
+    private static final String WEEK_CHART = "[role='group'][aria-label='Week chart']";
+    private static final String DAY_CARD = "section[aria-label='Selected day']";
+    // Days of the shown month (days of the next/previous month are hidden).
+    private static final String MONTH_DAYS = ".hcal-day:not(.is-outside)";
 
     public HistoryPage(Page page) {
         this.page = page;
@@ -40,29 +41,201 @@ public class HistoryPage {
         }
     }
 
-    public void openWeekly(String baseUrl) {
-        page.navigate(baseUrl + "/history/weekly");
-        page.locator(WEEKLY_TITLE).waitFor();
+    private Locator button(String name) {
+        return page.getByRole(AriaRole.BUTTON,
+                new Page.GetByRoleOptions().setName(name).setExact(true));
     }
 
-    /** The week's date range title ("Nov 15 – 21"), or "" if it isn't shown. */
-    public String getWeeklyHeading() {
-        Locator title = page.locator(WEEKLY_TITLE);
+    private Locator day(String isoDate) {
+        return page.locator("[data-testid='calendar-day-" + isoDate + "']");
+    }
+
+    // ── Opening and switching views ─────────────────────────────────────────
+
+    /** The old Week link: opens History in Week view. */
+    public void openWeekly(String baseUrl) {
+        page.navigate(baseUrl + "/history/weekly");
+        page.locator(WEEK_VIEW).waitFor();
+    }
+
+    /** The old Month link: opens History in Month view. */
+    public void openTotal(String baseUrl) {
+        page.navigate(baseUrl + "/history/total");
+        page.locator(MONTH_VIEW).waitFor();
+    }
+
+    /** The large title: "December 2026" or "Dec 6 – 12"; "" if it isn't shown. */
+    public String getTitle() {
+        Locator title = page.locator(TITLE);
         return awaitVisible(title) ? title.innerText() : "";
     }
 
+    /** Waits (retrying) until the large title reads exactly {@code text}. */
+    public void waitForTitle(String text) {
+        assertThat(page.locator(TITLE)).hasText(text);
+    }
+
+    /** Waits (retrying) until the large title no longer reads {@code text}. */
+    public void waitForTitleNot(String text) {
+        assertThat(page.locator(TITLE)).not().hasText(text);
+    }
+
     /** True when the title's full text fits (not cut off with an ellipsis). */
-    public boolean isWeeklyHeadingUntruncated() {
-        return (Boolean) page.locator(WEEKLY_TITLE)
-                .evaluate("el => el.scrollWidth <= el.clientWidth");
+    public boolean isTitleUntruncated() {
+        return (Boolean) page.locator(TITLE).evaluate("el => el.scrollWidth <= el.clientWidth");
+    }
+
+    /** Taps the round button beside the title: Month folds into Week. */
+    public void showWeek() {
+        button("Show week").click();
+        page.locator(WEEK_VIEW).waitFor();
+    }
+
+    /** Taps the round button again: Week unfolds into Month. */
+    public void showMonth() {
+        button("Show month").click();
+        page.locator(MONTH_VIEW).waitFor();
+    }
+
+    public boolean isSwitchButtonVisible(String label) {
+        return awaitVisible(button(label));
+    }
+
+    /** Swipes the calendar like a finger ("right" = earlier, "left" = later). */
+    public void swipeCalendar(String direction) {
+        page.evaluate("dir => {"
+                + "const el = document.querySelector('.hcal-body');"
+                + "const y = el.getBoundingClientRect().top + 120;"
+                + "const to = dir === 'right' ? 330 : 60;"
+                + "const touch = x => new Touch({identifier: 1, target: el, clientX: x, clientY: y});"
+                + "const fire = (type, x) => el.dispatchEvent(new TouchEvent(type, {bubbles: true,"
+                + " cancelable: true, touches: type === 'touchend' ? [] : [touch(x)], changedTouches: [touch(x)]}));"
+                + "fire('touchstart', 200); fire('touchmove', 265); fire('touchmove', to); fire('touchend', to);"
+                + "}", direction);
+    }
+
+    /** The Today button beside the title, shown while another day is selected. */
+    public void clickToday() {
+        button("Today").click();
+    }
+
+    // ── Chips ───────────────────────────────────────────────────────────────
+
+    private Locator chip(String label) {
+        return page.locator(CHIPS).getByRole(AriaRole.BUTTON,
+                new Locator.GetByRoleOptions().setName(label).setExact(true));
+    }
+
+    public void toggleChip(String label) {
+        chip(label).click();
+    }
+
+    public boolean isChipPressed(String label) {
+        return "true".equals(chip(label).getAttribute("aria-pressed"));
+    }
+
+    // ── Month calendar ──────────────────────────────────────────────────────
+
+    public boolean isCalendarVisible() {
+        return awaitVisible(MONTH_DAYS);
+    }
+
+    public int getMonthDayCount() {
+        return page.locator(MONTH_DAYS).count();
+    }
+
+    public void clickCalendarDay(String isoDate) {
+        day(isoDate).click();
+    }
+
+    /** Waits until a calendar day's accessible label contains {@code text}. */
+    public void waitForCalendarDayLabel(String isoDate, String text) {
+        page.locator("[data-testid='calendar-day-" + isoDate + "'][aria-label*='" + text + "']")
+                .waitFor();
+    }
+
+    public boolean isTodayMarked() {
+        return awaitVisible(".hcal-day[aria-current='date']");
+    }
+
+    public void waitForDaySelected(String isoDate) {
+        assertThat(day(isoDate)).hasAttribute("aria-pressed", "true");
+    }
+
+    /** Waits for a goal ring ("calories", "protein", "steps") on a day. */
+    public void waitForRing(String isoDate, String metric) {
+        day(isoDate).locator("[data-ring='" + metric + "']").waitFor(
+                new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
+    }
+
+    public void waitForNoRing(String isoDate, String metric) {
+        day(isoDate).locator("[data-ring='" + metric + "']").waitFor(
+                new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
+    }
+
+    public boolean hasWorkoutDot(String isoDate) {
+        return awaitVisible(day(isoDate).locator(".hcal-dot"));
+    }
+
+    // ── Week chart ──────────────────────────────────────────────────────────
+
+    public int getWeekChartColumnCount() {
+        return page.locator(WEEK_CHART + " button.hcal-col").count();
+    }
+
+    /** One day's column, by its label (e.g. "Sun, Dec 6"). */
+    private Locator weekColumn(String dayLabel) {
+        return page.locator(WEEK_CHART + " button.hcal-col[aria-label='" + dayLabel + "']");
+    }
+
+    public void clickWeekColumn(String dayLabel) {
+        weekColumn(dayLabel).click();
+    }
+
+    /** Height in px of a day's bar for a measure, or -1 when there's no such bar. */
+    public double weekBarHeight(String dayLabel, String metric) {
+        Locator bar = weekColumn(dayLabel).locator("[data-bar='" + metric + "']");
+        if (bar.count() == 0) return -1;
+        return ((Number) bar.evaluate("el => el.getBoundingClientRect().height")).doubleValue();
+    }
+
+    public void waitForWeekBar(String dayLabel, String metric, boolean shown) {
+        weekColumn(dayLabel).locator("[data-bar='" + metric + "']").waitFor(
+                new Locator.WaitForOptions().setState(
+                        shown ? WaitForSelectorState.ATTACHED : WaitForSelectorState.DETACHED));
+    }
+
+    // ── Day card and sheet ──────────────────────────────────────────────────
+
+    /** Waits until the card's title contains e.g. "Sunday, December 6". */
+    public void waitForDayCardTitle(String text) {
+        assertThat(page.locator(DAY_CARD + " .hcal-card-title")).containsText(text);
+    }
+
+    public boolean dayCardContains(String text) {
+        return awaitVisible(page.locator(DAY_CARD).getByText(text).first());
+    }
+
+    /** Taps the card: the editable day opens in a sheet titled e.g. "Sun, Dec 6". */
+    public void openDaySheet(String title) {
+        page.locator(DAY_CARD + " button.hcal-card").click();
+        waitForDaySheet(title);
+    }
+
+    public void clickAddExerciseInDaySheet() {
+        page.locator(".modal-box .status-add-chip:text-is(\"Add exercise\")").click();
+    }
+
+    public boolean isChartVisible(String title) {
+        return awaitVisible("section.history-chart-card[aria-label='" + title + "']");
     }
 
     /**
-     * True when the Total trend charts sit in one column, each below the last,
-     * with no sideways scrolling.
+     * True when the trend charts sit in one column, each below the last, with
+     * no sideways scrolling.
      */
-    public boolean areTotalTrendChartsStacked() {
-        Locator charts = page.locator(".total-page .history-charts");
+    public boolean areTrendChartsStacked() {
+        Locator charts = page.locator(".hcal-page .history-charts");
         charts.locator(".history-chart-card").first().waitFor();
         return (Boolean) charts.evaluate(
                 "el => {"
@@ -75,162 +248,6 @@ public class HistoryPage {
                         + " }");
     }
 
-    public void openTotal(String baseUrl) {
-        page.navigate(baseUrl + "/history/total");
-        page.locator(TOTAL_TITLE).waitFor();
-    }
-
-    public java.util.List<String> getTabLabels() {
-        return page.locator(PAGE_TABS).allInnerTexts();
-    }
-
-    public String getActiveTabLabel() {
-        Locator el = page.locator(ACTIVE_TAB);
-        return el.count() == 0 ? "" : el.first().innerText();
-    }
-
-    public void clickTab(String label) {
-        page.locator(PAGE_TABS, new Page.LocatorOptions().setHasText(label)).click();
-    }
-
-    private Locator button(String name) {
-        return page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName(name));
-    }
-
-    // ── Weekly ───────────────────────────────────────────────────────────────
-
-    public boolean isWeekStripVisible() {
-        return awaitVisible(DAY_CARDS);
-    }
-
-    public int getDayCardCount() {
-        return page.locator(DAY_CARDS).count();
-    }
-
-    /** Today's card is outlined and selected by default. */
-    public boolean isTodaySelected() {
-        Locator today = page.locator(".week-strip .week-day--today");
-        return awaitVisible(today) && "true".equals(today.getAttribute("aria-pressed"));
-    }
-
-    public void clickFirstDayCard() {
-        page.locator(DAY_CARDS).first().click();
-    }
-
-    public void clickTodayCard() {
-        page.locator(".week-strip .week-day--today").click();
-    }
-
-    public void clickAddExerciseInDayPanel() {
-        page.locator(DAY_PANEL + " .status-add-chip:text-is(\"Add exercise\")").click();
-    }
-
-    public boolean dayPanelContains(String text) {
-        return awaitVisible(DAY_PANEL + " :text(\"" + text + "\")");
-    }
-
-    /** Waits until the selected-day panel's header reads e.g. "Wed 10/28". */
-    public void waitForDayPanelTitle(String title) {
-        // Weekly: the day's header above its card; Total: the panel's own title.
-        assertThat(page.locator(DAY_PANEL + " .ios-section-header > span:first-child, "
-                + DAY_PANEL + " .history-day-panel-title").first()).hasText(title);
-    }
-
-    public boolean isChartVisible(String title) {
-        return awaitVisible("section.history-chart-card[aria-label='" + title + "']");
-    }
-
-    public void clickPreviousWeek() {
-        button("Previous week").click();
-    }
-
-    public void clickNextWeek() {
-        button("Next week").click();
-    }
-
-    /** Waits (retrying) until the Next week button is enabled or disabled. */
-    public void waitForNextWeekEnabled(boolean enabled) {
-        if (enabled) {
-            assertThat(button("Next week")).isEnabled();
-        } else {
-            assertThat(button("Next week")).isDisabled();
-        }
-    }
-
-    /** "This week · …" under the date range, shown only on the current week. */
-    private Locator thisWeekPill() {
-        return page.locator(".weekly-page .ios-period-sub",
-                new Page.LocatorOptions().setHasText("This week"));
-    }
-
-    public void waitForThisWeekPill() {
-        thisWeekPill().waitFor();
-    }
-
-    public void waitForThisWeekPillHidden() {
-        thisWeekPill().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
-    }
-
-    // ── Total ────────────────────────────────────────────────────────────────
-
-    public boolean isCalendarVisible() {
-        return awaitVisible(CALENDAR_CELLS);
-    }
-
-    public int getCalendarCellCount() {
-        return page.locator(CALENDAR_CELLS).count();
-    }
-
-    public boolean isMonthNavVisible() {
-        return awaitVisible(MONTH_NAV);
-    }
-
-    public void clickCalendarDay(String isoDate) {
-        page.locator("[data-testid='calendar-day-" + isoDate + "']").click();
-    }
-
-    public String calendarDayLabel(String isoDate) {
-        return page.locator("[data-testid='calendar-day-" + isoDate + "']").getAttribute("aria-label");
-    }
-
-    /** Waits until a calendar day's accessible label contains {@code text}. */
-    public void waitForCalendarDayLabel(String isoDate, String text) {
-        page.locator("[data-testid='calendar-day-" + isoDate + "'][aria-label*='" + text + "']")
-                .waitFor();
-    }
-
-    /** Total: the stat tiles pick what colors the calendar ("Steps", "Workouts", …). */
-    public void selectHeatmapMetric(String metric) {
-        page.locator("[role='group'][aria-label='Color days by'] button[aria-label='" + metric + "']")
-                .click();
-    }
-
-    public void closeDayPanel() {
-        button("Close day").click();
-    }
-
-    // ── Phone layout (≤640px) ───────────────────────────────────────────────
-
-    public void clickDayCard(String shortDate) {
-        page.locator(DAY_CARDS + "[aria-label='" + shortDate + "']").click();
-    }
-
-    /** Weekly shows one chart at a time, picked by tapping a stat tile. */
-    public void selectWeeklyChart(String label) {
-        page.locator("[role='group'][aria-label='Chart'] button[aria-label='" + label + "']")
-                .click();
-    }
-
-    public void waitForChartShown(String title) {
-        assertThat(page.locator("section.history-chart-card[aria-label='" + title + "']"))
-                .isVisible();
-    }
-
-    public void waitForChartHidden(String title) {
-        assertThat(page.locator("section.history-chart-card[aria-label='" + title + "']"))
-                .isHidden();
-    }
-
     private Locator daySheet(String title) {
         return page.getByRole(AriaRole.DIALOG, new Page.GetByRoleOptions().setName(title));
     }
@@ -241,14 +258,6 @@ public class HistoryPage {
 
     public boolean daySheetContains(String title, String text) {
         return awaitVisible(daySheet(title).getByText(text).first());
-    }
-
-    public void clickPreviousDay() {
-        button("Previous day").click();
-    }
-
-    public void waitForNextDayDisabled() {
-        assertThat(button("Next day")).isDisabled();
     }
 
     public void closeDaySheet() {
@@ -281,13 +290,5 @@ public class HistoryPage {
     public void waitForDaySheetClosed() {
         page.locator(".modal-box").waitFor(
                 new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
-    }
-
-    public void clickMonthPickerToggle() {
-        page.locator("button.history-title-btn").click();
-    }
-
-    public boolean isMonthPickerVisible() {
-        return awaitVisible(MONTH_PICKER);
     }
 }

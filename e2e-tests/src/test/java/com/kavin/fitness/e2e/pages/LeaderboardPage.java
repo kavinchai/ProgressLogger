@@ -171,15 +171,4 @@ public class LeaderboardPage {
         }
         return false;
     }
-
-    /** Returns the total lifter count shown in the stats banner, or 0 if not present. */
-    public int getTotalUsersCount() {
-        Locator stats = page.locator(".lb-stat-value");
-        if (stats.count() == 0) return 0;
-        try {
-            return Integer.parseInt(stats.first().innerText().replace(",", ""));
-        } catch (NumberFormatException e) {
-            return 0;
-        }
-    }
 }

@@ -1,39 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { getWeek, getCurrentWeek } from "../utils/date";
 import {
 	datesBetween,
 	summarize,
 	weeklyAverages,
 	workoutCountsByDate,
-	shadeAlpha,
+	monthWeeks,
+	ringProgress,
 } from "../utils/history";
-
-// Wed Oct 28 2026
-const WED = new Date(2026, 9, 28, 12);
-
-describe("getWeek", () => {
-	it("returns Sunday → Saturday of the current week for offset 0", () => {
-		expect(getWeek(0, WED)).toEqual([
-			"2026-10-25",
-			"2026-10-26",
-			"2026-10-27",
-			"2026-10-28",
-			"2026-10-29",
-			"2026-10-30",
-			"2026-10-31",
-		]);
-	});
-
-	it("steps back a whole week per negative offset, across month boundaries", () => {
-		const w = getWeek(-4, WED);
-		expect(w[0]).toBe("2026-09-27");
-		expect(w[6]).toBe("2026-10-03");
-	});
-
-	it("getCurrentWeek is week offset 0", () => {
-		expect(getCurrentWeek()).toEqual(getWeek(0));
-	});
-});
 
 describe("datesBetween", () => {
 	it("lists every date inclusive, ascending", () => {
@@ -144,15 +117,36 @@ describe("workoutCountsByDate", () => {
 	});
 });
 
-describe("shadeAlpha", () => {
-	it("scales from a faint tint to strong as the value approaches the goal", () => {
-		expect(shadeAlpha(0, 2000)).toBeCloseTo(0.12);
-		expect(shadeAlpha(1000, 2000)).toBeCloseTo(0.51);
-		expect(shadeAlpha(2000, 2000)).toBeCloseTo(0.9);
+describe("monthWeeks", () => {
+	it("lists the Sunday-start weeks that cover the month", () => {
+		const weeks = monthWeeks("2026-04");
+		expect(weeks).toHaveLength(5);
+		expect(weeks[0]).toEqual([
+			"2026-03-29",
+			"2026-03-30",
+			"2026-03-31",
+			"2026-04-01",
+			"2026-04-02",
+			"2026-04-03",
+			"2026-04-04",
+		]);
+		expect(weeks[4][6]).toBe("2026-05-02");
 	});
 
-	it("caps above the goal and returns null when there is no value", () => {
-		expect(shadeAlpha(5000, 2000)).toBeCloseTo(0.9);
-		expect(shadeAlpha(null, 2000)).toBeNull();
+	it("uses six weeks when the month needs them", () => {
+		// August 2026 starts on a Saturday and ends on a Monday.
+		expect(monthWeeks("2026-08")).toHaveLength(6);
+	});
+});
+
+describe("ringProgress", () => {
+	it("is the share of the goal, capped at 1", () => {
+		expect(ringProgress(900, 1800)).toBe(0.5);
+		expect(ringProgress(2500, 1800)).toBe(1);
+	});
+
+	it("is null with nothing logged or no goal", () => {
+		expect(ringProgress(null, 1800)).toBeNull();
+		expect(ringProgress(500, 0)).toBeNull();
 	});
 });

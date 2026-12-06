@@ -12,10 +12,10 @@ import java.time.format.TextStyle;
 import java.util.Locale;
 
 /**
- * The History pages at phone width (390×844): Weekly shows compact day
- * buttons and one chart at a time, picked from the stat tiles; Total picks its
- * heatmap metric from the tiles too, opens the selected day in a bottom sheet
- * (dragged down to close), and stacks its trend charts in one column.
+ * The History calendar at phone width (390×844): the titles fit on one line,
+ * the week chart can be swiped and tapped, the card opens the selected day in
+ * a bottom sheet (dragged down to close), and the trend charts stack in one
+ * column.
  */
 public class HistoryMobileTest extends BaseTest {
     private HistoryPage history;
@@ -50,91 +50,97 @@ public class HistoryMobileTest extends BaseTest {
         } catch (Exception ignored) {}
     }
 
-    /** Matches the app's shortDate(): "Wed 10/28". */
-    private static String shortDate(LocalDate d) {
-        return d.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.US)
-                + " " + d.getMonthValue() + "/" + d.getDayOfMonth();
+    /** The card's title, e.g. "Sunday, December 6". */
+    private static String longDay(LocalDate d) {
+        return d.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.US) + ", "
+                + d.getMonth().getDisplayName(TextStyle.FULL, Locale.US) + " " + d.getDayOfMonth();
+    }
+
+    /** The sheet's title and the week column labels, e.g. "Sun, Dec 6". */
+    private static String dayLabel(LocalDate d) {
+        return d.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.US) + ", "
+                + d.getMonth().getDisplayName(TextStyle.SHORT, Locale.US) + " " + d.getDayOfMonth();
     }
 
     @Test(priority = 0)
-    public void weeklyHeaderShowsDateRangeTitle() {
+    public void weekTitleFitsOnOneLine() {
         step("open /history/weekly at phone width");
         history.openWeekly(baseUrl);
 
         step("the week's full date range is shown as the title");
-        String heading = history.getWeeklyHeading();
-        if (!heading.matches("[A-Z][a-z]{2} \\d{1,2} – .+")) {
-            throw new AssertionError("Expected a date range title like 'Nov 15 – 21', got: '" + heading + "'");
+        String title = history.getTitle();
+        if (!title.matches("[A-Z][a-z]{2} \\d{1,2} – .+")) {
+            throw new AssertionError("Expected a date range title like 'Nov 15 – 21', got: '" + title + "'");
         }
-        if (!history.isWeeklyHeadingUntruncated()) {
+        if (!history.isTitleUntruncated()) {
             throw new AssertionError("Expected the date range title to fit without an ellipsis");
         }
     }
 
     @Test(priority = 1)
-    public void weeklyShowsOneChartAtATime() {
-        step("open /history/weekly at phone width");
-        history.openWeekly(baseUrl);
+    public void monthTitleFitsBesideTheTodayButton() {
+        step("open /history/total at phone width and pick a day other than today");
+        history.openTotal(baseUrl);
+        LocalDate now = LocalDate.now();
+        LocalDate other = now.getDayOfMonth() > 1 ? now.minusDays(1) : now;
+        history.clickCalendarDay(other.toString());
 
-        step("calories chart shows by default, steps chart is hidden");
-        history.waitForChartShown("Calories per day");
-        history.waitForChartHidden("Steps per day");
-
-        step("tap the Steps tile");
-        history.selectWeeklyChart("Steps");
-        history.waitForChartShown("Steps per day");
-        history.waitForChartHidden("Calories per day");
+        step("the month and year still fit on one line");
+        if (!history.isTitleUntruncated()) {
+            throw new AssertionError("Expected '" + history.getTitle() + "' to fit without an ellipsis");
+        }
     }
 
-    @Test(priority = 2, dependsOnMethods = "weeklyShowsOneChartAtATime")
-    public void weeklyTapADayShowsIt() {
+    @Test(priority = 2)
+    public void swipeToLastWeekAndTapADay() {
         LocalDate now = LocalDate.now();
-        LocalDate sunday = now.minusDays(now.getDayOfWeek().getValue() % 7);
+        LocalDate lastSaturday = now.minusDays(now.getDayOfWeek().getValue() % 7 + 1);
 
-        step("tap Sunday's compact day button");
-        history.clickDayCard(shortDate(sunday));
+        step("open /history/weekly and swipe right to last week");
+        history.openWeekly(baseUrl);
+        String thisWeek = history.getTitle();
+        history.swipeCalendar("right");
+        history.waitForTitleNot(thisWeek);
 
-        step("the day panel switches to Sunday");
-        history.waitForDayPanelTitle(shortDate(sunday));
+        step("tap last Saturday's column: the card shows it");
+        history.clickWeekColumn(dayLabel(lastSaturday));
+        history.waitForDayCardTitle(longDay(lastSaturday));
     }
 
     @Test(priority = 3)
-    public void totalOpensDayInBottomSheet() {
-        step("open /history/total at phone width");
+    public void cardOpensDayInBottomSheet() {
+        String sheet = dayLabel(LocalDate.now());
+
+        step("open /history/total at phone width and turn on Steps");
         history.openTotal(baseUrl);
+        history.toggleChip("Steps");
+        history.waitForRing(todayDate, "steps");
 
-        step("color days by Steps using its tile");
-        history.selectHeatmapMetric("Steps");
-        history.waitForCalendarDayLabel(todayDate, "Steps 8,500");
-
-        step("tap today: it opens in a bottom sheet");
+        step("tap today, then the card: it opens in a bottom sheet");
         history.clickCalendarDay(todayDate);
-        String today = shortDate(LocalDate.now());
-        history.waitForDaySheet(today);
-        if (!history.daySheetContains(today, "180 lbs")) {
+        history.openDaySheet(sheet);
+        if (!history.daySheetContains(sheet, "180 lbs")) {
             throw new AssertionError("Expected today's sheet to show the seeded 180 lbs weight");
         }
-        history.waitForNextDayDisabled();
 
-        step("previous day moves the sheet to yesterday");
-        history.clickPreviousDay();
-        history.waitForDaySheet(shortDate(LocalDate.now().minusDays(1)));
-
-        step("close the sheet");
+        step("close the sheet and turn Steps back off");
         history.closeDaySheet();
+        history.toggleChip("Steps");
+        history.waitForNoRing(todayDate, "steps");
     }
 
     @Test(priority = 4)
     public void dragDaySheetDownToClose() {
+        String sheet = dayLabel(LocalDate.now());
+
         step("open today's day sheet from /history/total at phone width");
         history.openTotal(baseUrl);
         history.clickCalendarDay(todayDate);
-        String today = shortDate(LocalDate.now());
-        history.waitForDaySheet(today);
+        history.openDaySheet(sheet);
 
         step("a short drag springs back and the sheet stays open");
         history.dragDaySheetDown(40);
-        history.waitForDaySheet(today);
+        history.waitForDaySheet(sheet);
 
         step("dragging far enough closes the sheet");
         history.dragDaySheetDown(200);
@@ -142,12 +148,12 @@ public class HistoryMobileTest extends BaseTest {
     }
 
     @Test(priority = 5)
-    public void totalTrendChartsStackVertically() {
+    public void trendChartsStackVertically() {
         step("open /history/total at phone width");
         history.openTotal(baseUrl);
 
         step("verify the three trend charts stack in one column with no sideways scroll");
-        if (!history.areTotalTrendChartsStacked()) {
+        if (!history.areTrendChartsStacked()) {
             throw new AssertionError(
                     "Expected Weight trend, Avg calories per week and Workout consistency"
                             + " to stack vertically at phone width");

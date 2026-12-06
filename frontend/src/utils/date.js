@@ -10,7 +10,7 @@ export function formatDate(iso) {
 	return `${parseInt(m)}/${parseInt(d)}`;
 }
 
-// 'YYYY-MM-DD' → 'M/D/YY'  (TotalStats)
+// 'YYYY-MM-DD' → 'M/D/YY'  (Settings export)
 export function formatDateShort(iso) {
 	const [y, m, d] = iso.split("-");
 	return `${parseInt(m)}/${parseInt(d)}/${y.slice(2)}`;
@@ -44,7 +44,7 @@ export function addDays(iso, n) {
 	return localDateStr(new Date(y, m - 1, d + n));
 }
 
-// 'YYYY-MM-DD' → 'Mon M/D'  (WeeklyStats chart labels and table)
+// 'YYYY-MM-DD' → 'Mon M/D'  (History day labels, offline banner)
 export function shortDate(iso) {
 	const [, m, d] = iso.split("-");
 	const names = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -57,22 +57,4 @@ export function avg(nums) {
 	const valid = nums.filter((n) => n != null);
 	if (!valid.length) return null;
 	return (valid.reduce((a, b) => a + b, 0) / valid.length).toFixed(1);
-}
-
-// Returns the 7 dates of the current calendar week (Sunday → Saturday) as 'YYYY-MM-DD' strings.
-export function getCurrentWeek() {
-	return getWeek(0);
-}
-
-// Same as getCurrentWeek, shifted by `offset` weeks (-1 = last week).
-export function getWeek(offset = 0, today = new Date()) {
-	const sunday = new Date(today);
-	sunday.setDate(today.getDate() - today.getDay() + offset * 7);
-	const days = [];
-	for (let i = 0; i < 7; i++) {
-		const d = new Date(sunday);
-		d.setDate(sunday.getDate() + i);
-		days.push(localDateStr(d));
-	}
-	return days;
 }

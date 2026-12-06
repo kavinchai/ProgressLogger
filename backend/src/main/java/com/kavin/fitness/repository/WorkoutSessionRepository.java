@@ -12,10 +12,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, Long> {
 
-    List<WorkoutSession> findByUserIdOrderBySessionDateAsc(Long userId);
-
-    boolean existsByUserIdAndSessionDate(Long userId, LocalDate sessionDate);
-
     List<WorkoutSession> findByUserIdAndSessionDate(Long userId, LocalDate sessionDate);
 
     @Modifying

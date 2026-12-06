@@ -44,10 +44,6 @@ public class SharedCalendarPage {
         page.locator(SUBNAV_CALENDAR).click();
     }
 
-    public void clickLeaderboardTab() {
-        page.locator(SUBNAV_LEADERBOARD).click();
-    }
-
     /** Picks a people chip: "Everyone", "You" or a username. */
     public void choosePerson(String label) {
         Locator chip = page.locator(PEOPLE).getByRole(AriaRole.BUTTON,
@@ -127,13 +123,5 @@ public class SharedCalendarPage {
         } catch (Exception e) {
             return false;
         }
-    }
-
-    public int dayEntryCount() {
-        return page.locator(DAY_ROW).count();
-    }
-
-    public boolean isEmptyStateVisible() {
-        return awaitVisible(EMPTY);
     }
 }

@@ -230,26 +230,6 @@ export function PullDownMenu({ label, buttonLabel, icon, sections, className = "
 	);
 }
 
-/** A stat tile that also picks what the chart below shows. */
-export function StatTile({ label, value, unit, sub, selected, onSelect }) {
-	return (
-		<button
-			type="button"
-			className="ios-tile"
-			aria-pressed={selected}
-			aria-label={label}
-			onClick={onSelect}
-		>
-			<span className="ios-tile-label">{label}</span>
-			<span className="ios-tile-value">
-				{value}
-				{unit && <small> {unit}</small>}
-			</span>
-			{sub && <span className="ios-tile-sub">{sub}</span>}
-		</button>
-	);
-}
-
 /** Period title with previous/next chevrons (History). */
 export function PeriodNav({
 	title,

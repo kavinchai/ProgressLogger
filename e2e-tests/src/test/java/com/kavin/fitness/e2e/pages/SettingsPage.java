@@ -235,21 +235,8 @@ public class SettingsPage {
     private static final String SHARE_DATA_TOGGLE = "button.settings-switch[aria-label='Toggle data sharing']";
     private static final String PRIVACY_SAVING = ".settings-saved:has-text(\"Saving\")";
 
-    public boolean isPrivacySectionVisible() {
-        return awaitVisible(groupTitle("Privacy"));
-    }
-
-    private static String switchState(Locator toggle) {
-        if (toggle.count() == 0) return "";
-        return "true".equals(toggle.first().getAttribute("aria-pressed")) ? "On" : "Off";
-    }
-
     private static String switchWithState(String toggle, String expectedLabel) {
         return toggle + "[aria-pressed='" + ("On".equals(expectedLabel) ? "true" : "false") + "']";
-    }
-
-    public String getShareDataState() {
-        return switchState(page.locator(SHARE_DATA_TOGGLE));
     }
 
     public void clickShareDataToggle() {
@@ -273,10 +260,6 @@ public class SettingsPage {
     // ── Share-calendar switch ───────────────────────────────────────────────
 
     private static final String CALENDAR_TOGGLE = "button.settings-switch[aria-label='Toggle calendar sharing']";
-
-    public String getShareCalendarState() {
-        return switchState(page.locator(CALENDAR_TOGGLE));
-    }
 
     public void clickShareCalendarToggle() {
         page.locator(CALENDAR_TOGGLE).click();

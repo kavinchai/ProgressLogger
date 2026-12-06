@@ -19,9 +19,14 @@ public class WorkoutBuilderModal {
         this.page = page;
     }
 
+    // The topmost modal's title: on History the editor opens over the day sheet.
+    private Locator titleLocator() {
+        return page.locator(TITLE).last();
+    }
+
     public WorkoutBuilderModal waitUntilVisible() {
-        page.locator(TITLE).waitFor();
-        String actual = page.locator(TITLE).innerText();
+        titleLocator().waitFor();
+        String actual = titleLocator().innerText();
         if (!actual.contains("Log Workout") && !actual.contains("Edit Workout")) {
             throw new AssertionError("Expected 'Log Workout' or 'Edit Workout' modal but got: " + actual);
         }
@@ -29,7 +34,7 @@ public class WorkoutBuilderModal {
     }
 
     public String title() {
-        return page.locator(TITLE).innerText();
+        return titleLocator().innerText();
     }
 
     public String exerciseNameValue(int idx) {

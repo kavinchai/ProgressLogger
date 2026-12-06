@@ -104,12 +104,6 @@
 	gap: 14px;
 }
 
-.modal-form-row {
-	display: grid;
-	grid-template-columns: 1fr 1fr;
-	gap: 12px;
-}
-
 .modal-field {
 	display: flex;
 	flex-direction: column;
@@ -124,8 +118,7 @@
 	letter-spacing: 0.02em;
 }
 
-.modal-input,
-.modal-select {
+.modal-input {
 	font-family: var(--font);
 	font-size: var(--fs);
 	background: var(--bg);
@@ -140,14 +133,9 @@
 		box-shadow var(--transition-fast);
 }
 
-.modal-input:focus,
-.modal-select:focus {
+.modal-input:focus {
 	border-color: var(--accent);
 	box-shadow: 0 0 0 3px var(--accent-light);
-}
-
-.modal-select option {
-	background: var(--bg-card);
 }
 
 .modal-error {
@@ -158,15 +146,6 @@
 	margin-bottom: 6px;
 	color: var(--danger);
 	background: var(--danger-light);
-}
-
-.modal-actions {
-	display: flex;
-	gap: 8px;
-	justify-content: flex-end;
-	margin-top: 16px;
-	padding-top: 16px;
-	border-top: 1px solid var(--border-dim);
 }
 
 /* Form sheets: Cancel · title · Save across the top (Modal's `form` prop) */
@@ -324,22 +303,6 @@ fieldset.sheet-group:disabled {
 		border-radius: 2px;
 		margin: 10px auto 4px;
 		flex-shrink: 0;
-	}
-
-	.modal-form-row {
-		grid-template-columns: 1fr;
-	}
-
-	.modal-actions {
-		gap: 10px;
-		flex-wrap: wrap;
-	}
-
-	.modal-actions > .btn,
-	.modal-actions > .btn-primary,
-	.modal-actions > .btn-ghost {
-		flex: 1 1 auto;
-		justify-content: center;
 	}
 }
 

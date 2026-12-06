@@ -14,10 +14,11 @@ import java.util.List;
 import java.util.Locale;
 
 /**
- * Covers the /history routes (Week and Month views). These pages had zero
- * E2E coverage. Seeds known data via the API before driving the UI so the
- * page shows something to assert against — otherwise a freshly created test
- * user shows only empty states.
+ * Covers the History calendar: Week and Month views (opened by the old
+ * /history/weekly and /history/total links), the chips, swiping, the day card
+ * and its sheet, and the trend charts. Seeds known data via the API before
+ * driving the UI so the page shows something to assert against — otherwise a
+ * freshly created test user shows only empty states.
  *
  * Seeding fails loudly (see TestApiClient) so a backend issue produces an
  * actionable error rather than a misleading "X not visible" assertion.
@@ -85,112 +86,120 @@ public class HistoryPageTest extends BaseTest {
         } catch (Exception ignored) {}
     }
 
-    /** Matches the app's shortDate(): "Wed 10/28". */
-    private static String shortDate(LocalDate d) {
-        return d.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.US)
-                + " " + d.getMonthValue() + "/" + d.getDayOfMonth();
+    /** The card's title, e.g. "Sunday, December 6". */
+    private static String longDay(LocalDate d) {
+        return d.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.US) + ", "
+                + d.getMonth().getDisplayName(TextStyle.FULL, Locale.US) + " " + d.getDayOfMonth();
     }
 
-    // ── Weekly ───────────────────────────────────────────────────────────────
+    /** The sheet's title and the week column labels, e.g. "Sun, Dec 6". */
+    private static String dayLabel(LocalDate d) {
+        return d.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.US) + ", "
+                + d.getMonth().getDisplayName(TextStyle.SHORT, Locale.US) + " " + d.getDayOfMonth();
+    }
+
+    /** The month title, e.g. "December 2026". */
+    private static String monthTitle(LocalDate d) {
+        return d.getMonth().getDisplayName(TextStyle.FULL, Locale.US) + " " + d.getYear();
+    }
+
+    // ── Week ─────────────────────────────────────────────────────────────────
 
     @Test(priority = 1)
-    public void weeklyPageLoadsWithTitleAndTabs() {
+    public void weekViewOpensFromTheOldWeeklyLink() {
         step("open /history/weekly");
         history.openWeekly(baseUrl);
 
-        step("verify the 'Week' and 'Month' segments are present, 'Week' selected");
-        List<String> tabs = history.getTabLabels();
-        if (!tabs.contains("Week") || !tabs.contains("Month")) {
-            throw new AssertionError("Expected Week/Month segments, got: " + tabs);
+        step("the title is the week's date range and the round button offers Month");
+        String title = history.getTitle();
+        if (!title.matches("[A-Z][a-z]{2} \\d{1,2} – .+")) {
+            throw new AssertionError("Expected a date range title like 'Dec 6 – 12', got: '" + title + "'");
         }
-        if (!"Week".equals(history.getActiveTabLabel())) {
-            throw new AssertionError("Expected Week selected");
-        }
-    }
-
-    @Test(priority = 2, dependsOnMethods = "weeklyPageLoadsWithTitleAndTabs")
-    public void weeklyShowsOneCardPerDayOfTheWeek() {
-        step("verify the week strip has 7 day cards");
-        if (!history.isWeekStripVisible()) {
-            throw new AssertionError("Expected the week strip to be visible");
-        }
-        int cards = history.getDayCardCount();
-        if (cards != 7) {
-            throw new AssertionError("Expected 7 day cards, got: " + cards);
+        if (!history.isSwitchButtonVisible("Show month")) {
+            throw new AssertionError("Expected the 'Show month' button in Week view");
         }
     }
 
-    @Test(priority = 3, dependsOnMethods = "weeklyShowsOneCardPerDayOfTheWeek")
-    public void weeklySelectsTodayByDefault() {
-        step("verify today's card is selected and its day panel is shown");
-        if (!history.isTodaySelected()) {
-            throw new AssertionError("Expected today's card to be selected by default");
-        }
-        history.waitForDayPanelTitle(shortDate(LocalDate.now()));
-
-        step("verify the panel shows today's seeded workout");
-        if (!history.dayPanelContains("History E2E Bench")) {
-            throw new AssertionError("Expected today's panel to show the seeded 'History E2E Bench'");
+    @Test(priority = 2, dependsOnMethods = "weekViewOpensFromTheOldWeeklyLink")
+    public void weekChartHasOneColumnPerDay() {
+        step("verify the week chart has 7 day columns");
+        int columns = history.getWeekChartColumnCount();
+        if (columns != 7) {
+            throw new AssertionError("Expected 7 week chart columns, got: " + columns);
         }
     }
 
-    @Test(priority = 4, dependsOnMethods = "weeklyShowsOneCardPerDayOfTheWeek")
-    public void selectingADayShowsItInTheDayPanel() {
-        step("click the first (Sunday) card");
-        history.clickFirstDayCard();
+    @Test(priority = 3, dependsOnMethods = "weekViewOpensFromTheOldWeeklyLink")
+    public void weekSelectsTodayByDefault() {
+        step("today is marked and selected, and the card shows it");
+        if (!history.isTodayMarked()) {
+            throw new AssertionError("Expected today to be marked in the calendar");
+        }
+        history.waitForDaySelected(todayDate);
+        history.waitForDayCardTitle(longDay(LocalDate.now()));
 
-        step("verify the day panel switched to Sunday");
-        LocalDate now = LocalDate.now();
-        history.waitForDayPanelTitle(shortDate(now.minusDays(now.getDayOfWeek().getValue() % 7)));
+        step("the card names today's seeded workout");
+        if (!history.dayCardContains("History E2E Today")) {
+            throw new AssertionError("Expected the card to show the seeded 'History E2E Today' workout");
+        }
     }
 
-    @Test(priority = 5, dependsOnMethods = "weeklyShowsOneCardPerDayOfTheWeek")
-    public void weeklyShowsCaloriesAndStepsCharts() {
-        step("verify the calories chart shows by default");
-        if (!history.isChartVisible("Calories per day")) {
-            throw new AssertionError("Expected 'Calories per day' chart");
+    @Test(priority = 4, dependsOnMethods = "weekViewOpensFromTheOldWeeklyLink")
+    public void chipsChangeTheWeekBars() {
+        String today = dayLabel(LocalDate.now());
+
+        step("Steps is off by default: no steps bar");
+        if (history.isChipPressed("Steps")) {
+            throw new AssertionError("Expected the Steps chip to be off by default");
+        }
+        history.waitForWeekBar(today, "steps", false);
+
+        step("turn Steps on: today's 8,500 steps get a bar");
+        history.toggleChip("Steps");
+        history.waitForWeekBar(today, "steps", true);
+        page.waitForTimeout(700); // the bar grows into place
+        if (history.weekBarHeight(today, "steps") <= 0) {
+            throw new AssertionError("Expected today's steps bar to have a height");
         }
 
-        step("tap the Steps tile: the steps chart replaces it");
-        history.selectWeeklyChart("Steps");
-        if (!history.isChartVisible("Steps per day")) {
-            throw new AssertionError("Expected 'Steps per day' chart");
-        }
-
-        step("back to Calories for the tests that follow");
-        history.selectWeeklyChart("Calories");
+        step("turn Steps back off for the tests that follow");
+        history.toggleChip("Steps");
+        history.waitForWeekBar(today, "steps", false);
     }
 
-    @Test(priority = 6, dependsOnMethods = "weeklyShowsOneCardPerDayOfTheWeek")
-    public void weeklyNavigatesToPreviousWeekAndBack() {
-        step("on the current week Next is disabled");
-        history.waitForThisWeekPill();
-        history.waitForNextWeekEnabled(false);
-
-        step("go back one week: Next becomes enabled and the 'This week' pill goes away");
-        history.clickPreviousWeek();
-        history.waitForNextWeekEnabled(true);
-        history.waitForThisWeekPillHidden();
-
-        step("come back to the current week");
-        history.clickNextWeek();
-        history.waitForThisWeekPill();
-        history.waitForNextWeekEnabled(false);
-    }
-
-    @Test(priority = 12, dependsOnMethods = "weeklyShowsOneCardPerDayOfTheWeek")
-    public void weeklyAddExerciseAppendsToExistingSession() {
-        step("open /history/weekly");
+    @Test(priority = 5, dependsOnMethods = "weekViewOpensFromTheOldWeeklyLink")
+    public void weekSwipesAWeekAtATime() {
         history.openWeekly(baseUrl);
+        String thisWeek = history.getTitle();
 
-        step("select today's card (has a single seeded workout session)");
-        history.clickTodayCard();
-        if (!history.dayPanelContains("History E2E Bench")) {
-            throw new AssertionError("Expected today's day panel to show the seeded workout");
+        step("swiping left on the current week stays put");
+        history.swipeCalendar("left");
+        page.waitForTimeout(600);
+        history.waitForTitle(thisWeek);
+
+        step("swiping right shows last week");
+        history.swipeCalendar("right");
+        history.waitForTitleNot(thisWeek);
+
+        step("swiping left comes back to this week");
+        history.swipeCalendar("left");
+        history.waitForTitle(thisWeek);
+    }
+
+    @Test(priority = 6, dependsOnMethods = "weekViewOpensFromTheOldWeeklyLink")
+    public void weekAddExerciseAppendsToExistingSession() {
+        String sheet = dayLabel(LocalDate.now());
+
+        step("open /history/weekly and today's day sheet");
+        history.openWeekly(baseUrl);
+        history.clickCalendarDay(todayDate);
+        history.openDaySheet(sheet);
+        if (!history.daySheetContains(sheet, "History E2E Bench")) {
+            throw new AssertionError("Expected today's sheet to show the seeded workout");
         }
 
-        step("click the workout '+ Add exercise' button in the day panel");
-        history.clickAddExerciseInDayPanel();
+        step("click the workout '+ Add exercise' button in the sheet");
+        history.clickAddExerciseInDaySheet();
 
         step("verify it opens the existing session for editing, not a brand-new workout");
         WorkoutBuilderModal modal = new WorkoutBuilderModal(page).waitUntilVisible();
@@ -208,107 +217,119 @@ public class HistoryPageTest extends BaseTest {
         }
     }
 
-    // ── Total ────────────────────────────────────────────────────────────────
+    // ── Month ────────────────────────────────────────────────────────────────
 
     @Test(priority = 7)
-    public void totalPageLoadsAndShowsCalendar() {
+    public void monthViewOpensFromTheOldTotalLink() {
         step("open /history/total");
         history.openTotal(baseUrl);
 
-        step("verify 'Month' is selected");
-        if (!"Month".equals(history.getActiveTabLabel())) {
-            throw new AssertionError("Expected Month to be selected");
+        step("the title is this month and the round button offers Week");
+        history.waitForTitle(monthTitle(LocalDate.now()));
+        if (!history.isSwitchButtonVisible("Show week")) {
+            throw new AssertionError("Expected the 'Show week' button in Month view");
         }
-
-        step("verify the heatmap calendar is visible");
         if (!history.isCalendarVisible()) {
-            throw new AssertionError("Expected heatmap calendar to be visible");
-        }
-
-        step("verify month navigation is visible (we have seeded data)");
-        if (!history.isMonthNavVisible()) {
-            throw new AssertionError("Expected month navigation to render when data exists");
+            throw new AssertionError("Expected the month calendar to be visible");
         }
     }
 
-    @Test(priority = 8, dependsOnMethods = "totalPageLoadsAndShowsCalendar")
-    public void totalCalendarHasCellsForCurrentMonth() {
-        step("verify calendar has at least 28 day cells");
-        int cells = history.getCalendarCellCount();
-        if (cells < 28) {
-            throw new AssertionError("Expected at least 28 calendar cells, got: " + cells);
+    @Test(priority = 8, dependsOnMethods = "monthViewOpensFromTheOldTotalLink")
+    public void monthHasADayForEachDateOfTheMonth() {
+        step("count the days of this month in the calendar");
+        int days = history.getMonthDayCount();
+        int expected = LocalDate.now().lengthOfMonth();
+        if (days != expected) {
+            throw new AssertionError("Expected " + expected + " days in the calendar, got: " + days);
         }
     }
 
-    @Test(priority = 9, dependsOnMethods = "totalCalendarHasCellsForCurrentMonth")
-    public void clickingTodayShowsItInTheDayPanel() {
-        step("click today's cell in calendar");
-        history.clickCalendarDay(todayDate);
+    @Test(priority = 9, dependsOnMethods = "monthViewOpensFromTheOldTotalLink")
+    public void selectingADayShowsItInTheCard() {
+        LocalDate now = LocalDate.now();
+        LocalDate yesterday = now.minusDays(1);
 
-        step("verify the day panel below the calendar shows today with its seeded workout");
-        history.waitForDayPanelTitle(shortDate(LocalDate.now()));
-        if (!history.dayPanelContains("History E2E Bench")) {
-            throw new AssertionError("Expected the day panel to show the seeded 'History E2E Bench'");
+        if (yesterday.getMonthValue() != now.getMonthValue()) {
+            step("on the 1st, swipe back to last month first");
+            history.swipeCalendar("right");
+            history.waitForTitle(monthTitle(yesterday));
         }
 
-        step("close the day panel");
-        history.closeDayPanel();
+        step("tap yesterday: the card shows it");
+        history.clickCalendarDay(yesterday.toString());
+        history.waitForDaySelected(yesterday.toString());
+        history.waitForDayCardTitle(longDay(yesterday));
+
+        step("Today brings the card back to today");
+        history.clickToday();
+        history.waitForDayCardTitle(longDay(now));
     }
 
-    @Test(priority = 10, dependsOnMethods = "totalCalendarHasCellsForCurrentMonth")
-    public void heatmapMetricSwitchRelabelsDays() {
-        step("color days by Steps");
-        history.selectHeatmapMetric("Steps");
+    @Test(priority = 10, dependsOnMethods = "monthViewOpensFromTheOldTotalLink")
+    public void cardOpensTheEditableDay() {
+        String sheet = dayLabel(LocalDate.now());
 
-        step("today's cell reports the seeded 8,500 steps");
-        history.waitForCalendarDayLabel(todayDate, "Steps 8,500");
-    }
-
-    @Test(priority = 14, dependsOnMethods = "totalCalendarHasCellsForCurrentMonth")
-    public void workoutMetricShowsTheSessionAndAWorkoutOnlyPanel() {
-        step("open /history/total and color days by Workout");
+        step("tap today, then the card: the day opens in a sheet");
         history.openTotal(baseUrl);
-        history.selectHeatmapMetric("Workouts");
-
-        step("today's cell is labelled with the seeded session name");
-        history.waitForCalendarDayLabel(todayDate, "Workout History E2E Today");
-
-        step("click today and verify the panel shows the workout with its summary");
         history.clickCalendarDay(todayDate);
-        history.waitForDayPanelTitle(shortDate(LocalDate.now()));
-        if (!history.dayPanelContains("History E2E Bench")) {
-            throw new AssertionError("Expected the workout panel to list the seeded 'History E2E Bench'");
-        }
-        // One seeded set: 135 lbs x 8 reps.
-        if (!history.dayPanelContains("1 exercise · 1 set · 1,080 lbs volume")) {
-            throw new AssertionError("Expected the workout panel to show the session summary");
+        history.openDaySheet(sheet);
+        if (!history.daySheetContains(sheet, "History E2E Bench")) {
+            throw new AssertionError("Expected the sheet to show the seeded 'History E2E Bench'");
         }
 
-        step("close the day panel");
-        history.closeDayPanel();
+        step("close the sheet");
+        history.closeDaySheet();
     }
 
-    @Test(priority = 11, dependsOnMethods = "totalPageLoadsAndShowsCalendar")
+    @Test(priority = 11, dependsOnMethods = "monthViewOpensFromTheOldTotalLink")
+    public void stepsChipAddsAStepsRing() {
+        step("turn Steps on: today gets a steps ring");
+        history.openTotal(baseUrl);
+        history.toggleChip("Steps");
+        if (!history.isChipPressed("Steps")) {
+            throw new AssertionError("Expected the Steps chip to be on");
+        }
+        history.waitForRing(todayDate, "steps");
+        if (!history.dayCardContains("8,500")) {
+            throw new AssertionError("Expected the card to show today's 8,500 steps");
+        }
+
+        step("turn Steps back off: the ring goes away");
+        history.toggleChip("Steps");
+        history.waitForNoRing(todayDate, "steps");
+    }
+
+    @Test(priority = 12, dependsOnMethods = "monthViewOpensFromTheOldTotalLink")
+    public void workoutDaysHaveADotAndTheSessionName() {
+        step("today's cell is labelled with the seeded session and has a workout dot");
+        history.waitForCalendarDayLabel(todayDate, "workout: History E2E Today");
+        if (!history.hasWorkoutDot(todayDate)) {
+            throw new AssertionError("Expected a workout dot under today's date");
+        }
+    }
+
+    @Test(priority = 13, dependsOnMethods = "monthViewOpensFromTheOldTotalLink")
+    public void roundButtonFoldsMonthIntoWeekAndBack() {
+        history.openTotal(baseUrl);
+
+        step("tap the round button: the month folds into this week");
+        history.showWeek();
+        if (!history.getTitle().matches("[A-Z][a-z]{2} \\d{1,2} – .+")) {
+            throw new AssertionError("Expected a week title, got: '" + history.getTitle() + "'");
+        }
+
+        step("tap it again: back to the month");
+        history.showMonth();
+        history.waitForTitle(monthTitle(LocalDate.now()));
+    }
+
+    @Test(priority = 14, dependsOnMethods = "monthViewOpensFromTheOldTotalLink")
     public void trendChartsRender() {
         step("verify weight trend, avg calories per week and workout consistency render");
         for (String title : List.of("Weight trend", "Avg calories per week", "Workout consistency")) {
             if (!history.isChartVisible(title)) {
-                throw new AssertionError("Expected '" + title + "' chart on the Total page");
+                throw new AssertionError("Expected '" + title + "' chart on the History page");
             }
-        }
-    }
-
-    @Test(priority = 13, dependsOnMethods = "totalPageLoadsAndShowsCalendar")
-    public void monthPickerOpensWhenLabelClicked() {
-        step("open /history/total");
-        history.openTotal(baseUrl);
-
-        step("click month label to open picker");
-        history.clickMonthPickerToggle();
-
-        step("verify month picker is shown");
-        if (!history.isMonthPickerVisible()) {
-            throw new AssertionError("Expected month picker to be visible after click");
         }
     }
 }

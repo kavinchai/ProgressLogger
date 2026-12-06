@@ -29,12 +29,25 @@ export function buildDayRows(
 	workoutData,
 	stepData = [],
 ) {
+	// Index each list by date once (first entry per date wins, like .find).
+	const firstByDate = (list) => {
+		const map = new Map();
+		for (const x of list) if (!map.has(x.logDate)) map.set(x.logDate, x);
+		return map;
+	};
+	const weights = firstByDate(weightData);
+	const nutrition = firstByDate(nutritionData);
+	const steps = firstByDate(stepData);
+	const sessions = new Map();
+	for (const x of workoutData) {
+		if (!sessions.has(x.sessionDate)) sessions.set(x.sessionDate, []);
+		sessions.get(x.sessionDate).push(x);
+	}
 	return dates.map((date) => {
-		const weightEntry = weightData.find((x) => x.logDate === date);
-		const nutritionEntry = nutritionData.find((x) => x.logDate === date);
-		const daySessions = workoutData.filter((x) => x.sessionDate === date);
-		const workoutEntry = mergeWorkoutSessions(daySessions);
-		const stepEntry = stepData.find((x) => x.logDate === date);
+		const weightEntry = weights.get(date);
+		const nutritionEntry = nutrition.get(date);
+		const workoutEntry = mergeWorkoutSessions(sessions.get(date) ?? []);
+		const stepEntry = steps.get(date);
 		const hasMeals = nutritionEntry && (nutritionEntry.meals?.length ?? 0) > 0;
 		return {
 			date,

@@ -54,8 +54,26 @@ export function workoutCountsByDate(workoutData) {
 	return counts;
 }
 
-// Opacity for a calendar heat cell: faint at 0, strongest at/above the goal.
-export function shadeAlpha(value, goal) {
+// The Sunday-start weeks ('YYYY-MM-DD' × 7) covering month 'YYYY-MM'.
+export function monthWeeks(ym) {
+	const [y, m] = ym.split("-").map(Number);
+	const first = new Date(y, m - 1, 1);
+	const last = localDateStr(new Date(y, m, 0));
+	const weeks = [];
+	const d = new Date(y, m - 1, 1 - first.getDay());
+	while (localDateStr(d) <= last) {
+		const week = [];
+		for (let i = 0; i < 7; i++) {
+			week.push(localDateStr(d));
+			d.setDate(d.getDate() + 1);
+		}
+		weeks.push(week);
+	}
+	return weeks;
+}
+
+// How far round a goal ring is: 0–1, or null with nothing logged or no goal.
+export function ringProgress(value, goal) {
 	if (value == null || !goal) return null;
-	return 0.12 + Math.min(1, Math.max(0, value / goal)) * 0.78;
+	return Math.min(1, Math.max(0, value / goal));
 }

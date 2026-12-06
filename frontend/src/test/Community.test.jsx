@@ -8,7 +8,6 @@ import { localDateStr } from "../utils/date";
 
 vi.mock("../pages/Community.css", () => ({}));
 vi.mock("../pages/SharedCalendar.css", () => ({}));
-vi.mock("../pages/TotalStats.css", () => ({}));
 
 vi.mock("recharts", () => ({
 	ResponsiveContainer: ({ children }) => <div>{children}</div>,

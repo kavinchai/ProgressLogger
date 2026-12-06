@@ -29,7 +29,6 @@ export default function DayDetail({
 	onRefetchWo,
 	onRefetchS,
 	showDelete = true,
-	workoutOnly = false,
 }) {
 	const { unit, toDisplay } = useWeightUnit();
 	const [modal, setModal] = useState(null);
@@ -64,19 +63,7 @@ export default function DayDetail({
 
 	const meals = nutritionEntry?.meals ?? [];
 
-	// Session summary for the workout-only view: exercises · sets · volume.
 	const workoutSets = workoutEntry?.exerciseSets ?? [];
-	const workoutSummary = (() => {
-		if (workoutSets.length === 0) return null;
-		const volume = workoutSets.reduce(
-			(sum, s) => sum + (Number(s.weightLbs) || 0) * (Number(s.reps) || 0),
-			0,
-		);
-		return (
-			`${exerciseSummary(workoutSets)} · ` +
-			`${Math.round(Number(toDisplay(volume))).toLocaleString()} ${unit} volume`
-		);
-	})();
 
 	function close() {
 		setModal(null);
@@ -95,109 +82,105 @@ export default function DayDetail({
 
 	return (
 		<div className="day-detail">
-			{!workoutOnly && (
-				<>
-					{/* Weight */}
-					<div className="day-detail-section">
-						{weightEntry ? (
-							<SwipeRow
-								label="Weight"
-								openLabel="Edit weight"
-								className="day-detail-row"
-								onOpen={() => setModal("weight-edit")}
-								onDelete={deleter(
-									() => api.delete(`/weight/${weightEntry.id}`),
-									"Weight deleted",
-									onRefetchW,
-								)}
-							>
-								<StatusRow
-									status="done"
-									title="Weight"
-									detail={toDisplay(weightEntry.weightLbs) + " " + unit}
-								/>
-							</SwipeRow>
-						) : (
-							<AddRow
-								title="Weight"
-								label="+ Add weight"
-								className="day-detail-row"
-								onClick={() => setModal("weight-add")}
-							/>
+			{/* Weight */}
+			<div className="day-detail-section">
+				{weightEntry ? (
+					<SwipeRow
+						label="Weight"
+						openLabel="Edit weight"
+						className="day-detail-row"
+						onOpen={() => setModal("weight-edit")}
+						onDelete={deleter(
+							() => api.delete(`/weight/${weightEntry.id}`),
+							"Weight deleted",
+							onRefetchW,
 						)}
-					</div>
-					{/* Nutrition */}
-					<div className="day-detail-section">
-						<div
-							className="day-detail-section-head"
-							{...(nutritionEntry && nutritionLongPress)}
-						>
-							<span className="day-detail-label">Nutrition</span>
-							{meals.length > 0 && (
-								<span className="day-detail-meta">
-									{(nutritionEntry.totalCalories ?? 0).toLocaleString()} kcal ·{" "}
-									{nutritionEntry.totalProtein ?? 0} g
-								</span>
-							)}
-							{nutritionEntry && (
-								<MoreMenu
-									label="More actions for nutrition"
-									open={nutritionMenuOpen}
-									onOpenChange={setNutritionMenuOpen}
-									items={[
-										{ label: "Edit day", onSelect: () => setModal("dayinfo") },
-										{
-											label: "Delete nutrition log",
-											destructive: true,
-											hidden: !showDelete,
-											onSelect: deleter(
-												() => api.delete(`/nutrition/${nutritionEntry.id}`),
-												"Nutrition log deleted",
-												onRefetchN,
-											),
-										},
-									]}
-								/>
-							)}
-						</div>
-						<MealCards
-							nutritionEntry={nutritionEntry ?? null}
-							nutritionData={nutritionData}
-							getOrCreateNutritionLogId={getOrCreateNutritionLogId}
-							onSaved={onRefetchN}
+					>
+						<StatusRow
+							status="done"
+							title="Weight"
+							detail={toDisplay(weightEntry.weightLbs) + " " + unit}
 						/>
-					</div>
-					{/* Steps */}
-					<div className="day-detail-section">
-						{stepEntry ? (
-							<SwipeRow
-								label="Steps"
-								openLabel="Edit steps"
-								className="day-detail-row"
-								onOpen={() => setModal("steps-edit")}
-								onDelete={deleter(
-									() => api.delete(`/steps/${stepEntry.id}`),
-									"Steps deleted",
-									onRefetchS,
-								)}
-							>
-								<StatusRow
-									status="done"
-									title="Steps"
-									detail={stepEntry.steps.toLocaleString() + " steps"}
-								/>
-							</SwipeRow>
-						) : (
-							<AddRow
-								title="Steps"
-								label="+ Add steps"
-								className="day-detail-row"
-								onClick={() => setModal("steps-add")}
-							/>
+					</SwipeRow>
+				) : (
+					<AddRow
+						title="Weight"
+						label="+ Add weight"
+						className="day-detail-row"
+						onClick={() => setModal("weight-add")}
+					/>
+				)}
+			</div>
+			{/* Nutrition */}
+			<div className="day-detail-section">
+				<div
+					className="day-detail-section-head"
+					{...(nutritionEntry && nutritionLongPress)}
+				>
+					<span className="day-detail-label">Nutrition</span>
+					{meals.length > 0 && (
+						<span className="day-detail-meta">
+							{(nutritionEntry.totalCalories ?? 0).toLocaleString()} kcal ·{" "}
+							{nutritionEntry.totalProtein ?? 0} g
+						</span>
+					)}
+					{nutritionEntry && (
+						<MoreMenu
+							label="More actions for nutrition"
+							open={nutritionMenuOpen}
+							onOpenChange={setNutritionMenuOpen}
+							items={[
+								{ label: "Edit day", onSelect: () => setModal("dayinfo") },
+								{
+									label: "Delete nutrition log",
+									destructive: true,
+									hidden: !showDelete,
+									onSelect: deleter(
+										() => api.delete(`/nutrition/${nutritionEntry.id}`),
+										"Nutrition log deleted",
+										onRefetchN,
+									),
+								},
+							]}
+						/>
+					)}
+				</div>
+				<MealCards
+					nutritionEntry={nutritionEntry ?? null}
+					nutritionData={nutritionData}
+					getOrCreateNutritionLogId={getOrCreateNutritionLogId}
+					onSaved={onRefetchN}
+				/>
+			</div>
+			{/* Steps */}
+			<div className="day-detail-section">
+				{stepEntry ? (
+					<SwipeRow
+						label="Steps"
+						openLabel="Edit steps"
+						className="day-detail-row"
+						onOpen={() => setModal("steps-edit")}
+						onDelete={deleter(
+							() => api.delete(`/steps/${stepEntry.id}`),
+							"Steps deleted",
+							onRefetchS,
 						)}
-					</div>
-				</>
-			)}
+					>
+						<StatusRow
+							status="done"
+							title="Steps"
+							detail={stepEntry.steps.toLocaleString() + " steps"}
+						/>
+					</SwipeRow>
+				) : (
+					<AddRow
+						title="Steps"
+						label="+ Add steps"
+						className="day-detail-row"
+						onClick={() => setModal("steps-add")}
+					/>
+				)}
+			</div>
 			{/* Workout */}
 			<div className="day-detail-section">
 				<div
@@ -247,7 +230,7 @@ export default function DayDetail({
 							</>
 						) : workoutEntry ? (
 							<>
-								{!workoutOnly && workoutSets.length > 0 && (
+								{workoutSets.length > 0 && (
 									<span className="day-detail-meta">
 										{exerciseSummary(workoutSets)}
 									</span>
@@ -280,9 +263,6 @@ export default function DayDetail({
 						) : null}
 					</div>
 				</div>
-				{workoutOnly && workoutSummary && (
-					<div className="day-detail-value muted">{workoutSummary}</div>
-				)}
 				{workoutEntry ? (
 					<div className="status-rows">
 						{exerciseGroups.length === 0 && (

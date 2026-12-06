@@ -2,12 +2,9 @@ package com.kavin.fitness.service;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.kavin.fitness.dto.UndoActionDTO;
 import com.kavin.fitness.model.DeletionJournalEntry;
 import com.kavin.fitness.model.User;
 import com.kavin.fitness.repository.DeletionJournalRepository;
-import java.util.List;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,18 +43,5 @@ public class DeletionJournalService {
         entry.setSummary(summary);
         entry.setSnapshot(json);
         return repository.save(entry);
-    }
-
-    @Transactional(readOnly = true)
-    public List<UndoActionDTO> getRecent(Long userId) {
-        return repository.findTop20ByUserIdAndRestoredAtIsNullOrderByCreatedAtDesc(userId).stream()
-                .map(
-                        entry ->
-                                new UndoActionDTO(
-                                        entry.getId(),
-                                        entry.getEntityType(),
-                                        entry.getSummary(),
-                                        entry.getCreatedAt()))
-                .collect(Collectors.toList());
     }
 }

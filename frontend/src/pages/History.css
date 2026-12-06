@@ -1,205 +1,4 @@
-/* History (Weekly / Total) — week strip, heatmap calendar, trend charts */
-
-/* Total tab: the month title opens the year/month picker */
-.history-title-btn {
-	display: inline-flex;
-	align-items: center;
-	gap: 4px;
-	min-width: 0;
-	padding: 0;
-	font-family: var(--font);
-	font-size: 1.25rem;
-	font-weight: var(--fw-bold);
-	color: var(--accent);
-	background: none;
-	border: none;
-	cursor: pointer;
-}
-
-.history-title-btn svg {
-	flex: none;
-}
-
-.history-title-text {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
 /* KPI tiles */
-
-.history-good {
-	color: var(--success);
-	font-weight: var(--fw-semibold);
-}
-
-.history-bad {
-	color: var(--danger);
-	font-weight: var(--fw-semibold);
-}
-
-/* Week strip */
-.week-strip {
-	display: grid;
-	grid-template-columns: repeat(7, minmax(0, 1fr));
-	gap: 10px;
-	margin: 0 0 var(--space-lg);
-	padding: 0;
-	list-style: none;
-}
-
-.week-day {
-	width: 100%;
-	height: 100%;
-	min-height: 168px;
-	display: flex;
-	flex-direction: column;
-	gap: 8px;
-	padding: 12px;
-	font-family: var(--font);
-	text-align: left;
-	color: var(--fg);
-	background: var(--bg-card);
-	border: 1px solid var(--border);
-	border-radius: var(--radius-lg);
-	cursor: pointer;
-	transition:
-		border-color var(--transition-fast),
-		box-shadow var(--transition-fast);
-}
-
-.week-day:hover:not(:disabled) {
-	border-color: var(--muted);
-}
-
-.week-day--today {
-	border-color: var(--accent);
-}
-
-.week-day[aria-pressed="true"] {
-	border-color: var(--accent);
-	box-shadow: 0 0 0 3px var(--accent-light);
-}
-
-.week-day:disabled {
-	color: var(--muted);
-	background: transparent;
-	border-style: dashed;
-	cursor: default;
-}
-
-.week-day-top {
-	display: flex;
-	justify-content: space-between;
-	align-items: baseline;
-}
-
-.week-day-dow {
-	font-size: 11px;
-	font-weight: var(--fw-bold);
-	letter-spacing: 0.06em;
-	text-transform: uppercase;
-	color: var(--muted);
-}
-
-.week-day-date {
-	font-size: var(--fs-xl);
-	font-weight: var(--fw-bold);
-}
-
-.week-day-chip {
-	align-self: flex-start;
-	max-width: 100%;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	font-size: 11px;
-	font-weight: var(--fw-semibold);
-	color: var(--accent);
-	background: var(--accent-light);
-	border-radius: var(--radius-sm);
-	padding: 2px 8px;
-}
-
-.week-day-chip--rest {
-	color: var(--muted);
-	background: var(--bg);
-}
-
-.week-day-metric {
-	display: flex;
-	flex-direction: column;
-	gap: 3px;
-}
-
-.week-day-metric-row {
-	display: flex;
-	justify-content: space-between;
-	gap: 4px;
-	font-size: 10px;
-	color: var(--muted);
-}
-
-.week-day-metric-row b {
-	color: var(--fg);
-	font-weight: var(--fw-semibold);
-}
-
-.week-day-track {
-	height: 5px;
-	background: var(--border-dim);
-	border-radius: var(--radius-full);
-	overflow: hidden;
-}
-
-.week-day-fill {
-	height: 100%;
-	border-radius: var(--radius-full);
-}
-
-.week-day-fill--calories {
-	background: #d4934e;
-}
-
-.week-day-fill--protein {
-	background: #4faa78;
-}
-
-.week-day-fill--steps {
-	background: #8a7ec8;
-}
-
-/* Selected-day panel */
-.history-day-panel {
-	margin-bottom: 22px;
-	background: var(--bg-card);
-	border-radius: 12px;
-	overflow: hidden;
-}
-
-/* Weekly: the day's header sits above its card, iOS style. */
-.weekly-page .history-day-panel {
-	background: none;
-	overflow: visible;
-}
-
-.history-day-panel-head {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	flex-wrap: wrap;
-	gap: 4px var(--space-sm);
-	padding: 12px 16px 4px;
-}
-
-.history-day-panel-title {
-	font-size: var(--fs);
-	font-weight: var(--fw-bold);
-}
-
-.history-day-panel-body {
-	padding: var(--space-md);
-}
 
 /* Charts */
 .history-charts {
@@ -321,255 +120,11 @@
 	color: var(--muted);
 }
 
-/* Month heatmap (the selected day opens full width below it) */
-.history-calendar-hint {
-	margin: var(--space-sm) 0 0;
-	font-size: var(--fs-sm);
-}
-
-.heatmap {
-	display: grid;
-	grid-template-columns: repeat(7, minmax(0, 1fr));
-	gap: 6px;
-}
-
-.heatmap-dow {
-	text-align: center;
-	font-size: 11px;
-	font-weight: var(--fw-semibold);
-	color: var(--muted);
-}
-
-.heatmap-cell {
-	aspect-ratio: 1.25;
-	display: flex;
-	flex-direction: column;
-	justify-content: space-between;
-	align-items: flex-start;
-	min-width: 0;
-	padding: 6px 8px;
-	font-family: var(--font);
-	font-size: var(--fs-sm);
-	text-align: left;
-	color: var(--fg);
-	background: var(--bg-card);
-	border: 1px solid var(--border);
-	border-radius: var(--radius-md);
-	cursor: pointer;
-}
-
-.heatmap-cell--pad {
-	visibility: hidden;
-}
-
-.heatmap-cell:disabled {
-	opacity: 0.4;
-	cursor: default;
-}
-
-.heatmap-cell--today {
-	border: 2px solid var(--accent);
-}
-
-.heatmap-cell[aria-pressed="true"] {
-	outline: 2px solid var(--fg);
-	outline-offset: 1px;
-}
-
-.heatmap-cell-top {
-	display: flex;
-	justify-content: space-between;
-	align-items: center;
-	width: 100%;
-	font-weight: var(--fw-bold);
-}
-
-.heatmap-dot {
-	width: 7px;
-	height: 7px;
-	border-radius: 50%;
-	background: var(--fg);
-}
-
-.heatmap-value {
-	max-width: 100%;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	font-size: 10px;
-	font-weight: var(--fw-semibold);
-}
-
-/* Second line under the value (Workout metric: set count). */
-.heatmap-sub {
-	font-size: 10px;
-	opacity: 0.75;
-}
-
-.heatmap-legend {
-	display: flex;
-	align-items: center;
-	flex-wrap: wrap;
-	gap: 6px;
-	font-size: 11px;
-	color: var(--muted);
-}
-
-.heatmap-legend i {
-	display: inline-block;
-	width: 16px;
-	height: 12px;
-	border: 1px solid var(--border);
-	border-radius: 3px;
-}
-
 /* ── Tablet ── */
 @media (max-width: 960px) {
 	.history-charts {
 		grid-template-columns: minmax(0, 1fr);
 	}
-}
-
-/* Workouts tile: one dot per day of the week */
-
-/* Phone-only pieces, hidden on wider screens */
-.week-day-dot {
-	display: none;
-}
-
-/* ── Mobile ── */
-@media (max-width: 640px) {
-	/* Weekly and Total headers stay on one line for every period: the
-	   title already names the week or month, so the nav drops its label
-	   and keeps just the arrows. */
-
-	/* Summary: four stats 2×2, Workouts (with its day dots) full width */
-
-	/* Week strip: 7 compact day buttons (day, date, workout dot) across the width */
-	.week-strip {
-		grid-template-columns: repeat(7, minmax(0, 1fr));
-		gap: 4px;
-	}
-
-	.week-day {
-		min-height: 64px;
-		padding: 6px 0;
-		align-items: center;
-		justify-content: center;
-		gap: 2px;
-		border-radius: var(--radius-lg);
-	}
-
-	.week-day-top {
-		flex-direction: column;
-		align-items: center;
-		gap: 0;
-	}
-
-	.week-day-dow {
-		font-size: 10px;
-		letter-spacing: 0;
-	}
-
-	.week-day-date {
-		font-size: var(--fs-lg);
-	}
-
-	.week-day-chip,
-	.week-day-metric,
-	.week-day-metric-row {
-		display: none;
-	}
-
-	.week-day-dot {
-		display: block;
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-	}
-
-	.week-day-dot.on {
-		background: var(--accent);
-	}
-
-	.week-day[aria-pressed="true"] {
-		color: var(--accent-fg);
-		background: var(--accent);
-		box-shadow: none;
-	}
-
-	.week-day[aria-pressed="true"] .week-day-dow {
-		color: var(--accent-fg);
-	}
-
-	.week-day[aria-pressed="true"] .week-day-dot.on {
-		background: var(--accent-fg);
-	}
-
-	/* One chart at a time, picked with the Calories / Steps switch */
-
-	.history-charts[data-show="calories"] [data-chart="steps"],
-	.history-charts[data-show="steps"] [data-chart="calories"] {
-		display: none;
-	}
-
-	/* Total: compact heatmap cells (date, color, workout dot) */
-	.heatmap {
-		gap: 4px;
-	}
-
-	.heatmap-cell {
-		aspect-ratio: 1;
-		padding: 4px;
-		align-items: center;
-		justify-content: center;
-		font-size: var(--fs-xs);
-	}
-
-	.heatmap-cell {
-		position: relative;
-	}
-
-	.heatmap-cell-top {
-		flex-direction: column;
-		justify-content: center;
-		gap: 2px;
-	}
-
-	/* The dot sits under the date without taking up space, so the date stays
-	   centered whether or not the day has a workout. */
-	.heatmap-cell-top .heatmap-dot {
-		position: absolute;
-		top: calc(50% + 9px);
-		left: 50%;
-		transform: translateX(-50%);
-	}
-
-	.heatmap-value,
-	.heatmap-sub {
-		display: none;
-	}
-
-	/* Day sheet: prev / next day controls */
-	.history-sheet-nav {
-		display: flex;
-		justify-content: space-between;
-		gap: var(--space-sm);
-		margin-bottom: var(--space-sm);
-	}
-
-	.history-day-panel-body {
-		padding: 12px;
-	}
-}
-
-.weekly-page .history-day-panel-body {
-	padding: 0;
-}
-
-/* Weekly shows one chart at a time, at full width. */
-.weekly-page .history-charts {
-	grid-template-columns: minmax(0, 1fr);
 }
 
 /* Trends: section header, then the range control above the charts. */
@@ -580,4 +135,489 @@
 
 .history-trends-range {
 	margin: 0 0 var(--space-md);
+}
+
+/* ── History calendar: chips, rings, Month ↔ Week fold, day card ── */
+.hcal-page {
+	width: 100%;
+	max-width: 640px;
+	margin-inline: auto;
+	--c-calories: #1d9e75;
+	--c-protein: #7f77dd;
+	--c-workout: #534ab7;
+	--c-weight: #8e8e93;
+	--c-steps: #d85a30;
+	--hcal-ease: cubic-bezier(0.32, 0.72, 0, 1);
+}
+.hcal-chip--calories,
+.hcal-ring--calories,
+.hcal-bar--calories,
+.hcal-tile--calories {
+	--c: var(--c-calories);
+}
+.hcal-chip--protein,
+.hcal-ring--protein,
+.hcal-bar--protein,
+.hcal-tile--protein {
+	--c: var(--c-protein);
+}
+.hcal-chip--workout,
+.hcal-tile--workout {
+	--c: var(--c-workout);
+}
+.hcal-chip--weight,
+.hcal-tile--weight {
+	--c: var(--c-weight);
+}
+.hcal-chip--steps,
+.hcal-ring--steps,
+.hcal-bar--steps,
+.hcal-tile--steps {
+	--c: var(--c-steps);
+}
+
+.hcal-title {
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+.hcal-year {
+	font-size: 0.8em;
+	font-weight: var(--fw-semibold);
+	color: var(--text-muted);
+}
+.hcal-page .ios-title-trailing {
+	gap: 8px;
+}
+.ios-header .ios-title-trailing .hcal-today {
+	min-height: 0;
+	height: 34px;
+	padding: 0 14px;
+	border-radius: 999px;
+	background: var(--accent-light);
+	color: var(--accent-deep);
+	font-size: 15px;
+	font-weight: var(--fw-semibold);
+}
+.ios-header .ios-title-trailing .hcal-switch {
+	position: relative;
+	min-height: 0;
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	border-radius: 999px;
+	background: var(--bg-card);
+	color: var(--text);
+	box-shadow: var(--shadow-sm);
+}
+.hcal-switch svg {
+	position: absolute;
+	left: 10px;
+	top: 10px;
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 2.1;
+	stroke-linecap: round;
+	transition:
+		opacity 250ms ease,
+		transform 380ms var(--hcal-ease);
+}
+.hcal-icon-grid,
+.is-week .hcal-icon-bars {
+	opacity: 0;
+	transform: scale(0.5) rotate(45deg);
+}
+.is-week .hcal-icon-grid {
+	opacity: 1;
+	transform: none;
+}
+
+.hcal-chips {
+	display: flex;
+	gap: 8px;
+	overflow-x: auto;
+	padding: 2px 0 12px;
+}
+.hcal-chip {
+	flex-shrink: 0;
+	display: flex;
+	align-items: center;
+	gap: 7px;
+	height: 34px;
+	padding: 0 13px 0 11px;
+	border-radius: 999px;
+	border: 1px solid var(--border);
+	background: var(--bg-card);
+	color: var(--text-muted);
+	font: inherit;
+	font-size: 14px;
+	font-weight: var(--fw-semibold);
+	cursor: pointer;
+	transition:
+		background 200ms ease,
+		color 200ms ease,
+		border-color 200ms ease;
+}
+.hcal-chip-dot {
+	width: 9px;
+	height: 9px;
+	border-radius: 999px;
+	box-shadow: inset 0 0 0 1.5px var(--text-subtle);
+	transition: background 200ms ease;
+}
+.hcal-chip[aria-pressed="true"] {
+	border-color: transparent;
+	background: color-mix(in srgb, var(--c) 16%, var(--bg-card));
+	color: color-mix(in srgb, var(--c) 70%, var(--text));
+}
+.hcal-chip[aria-pressed="true"] .hcal-chip-dot {
+	background: var(--c);
+	box-shadow: none;
+}
+
+.hcal-panel {
+	background: var(--bg-card);
+	border-radius: 22px;
+	overflow: hidden;
+}
+.hcal-body {
+	padding: 10px 8px 8px;
+}
+.hcal-dows,
+.hcal-week,
+.hcal-chart {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.hcal-dows {
+	height: 20px;
+	line-height: 20px;
+	text-align: center;
+	font-size: 11px;
+	font-weight: var(--fw-semibold);
+	color: var(--text-muted);
+}
+.hcal-week {
+	height: 60px;
+	overflow: hidden;
+	transition:
+		height 380ms var(--hcal-ease),
+		opacity 240ms ease;
+}
+.is-week .hcal-week.is-selected {
+	height: 52px;
+}
+.hcal-week.is-folded {
+	height: 0;
+	opacity: 0;
+}
+.hcal-day {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	min-width: 0;
+	height: 60px;
+	padding: 4px 0 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+.hcal-day:disabled {
+	cursor: default;
+}
+.hcal-day.is-outside {
+	visibility: hidden;
+}
+.hcal-day-face {
+	position: relative;
+	display: block;
+	width: 44px;
+	height: 44px;
+	flex-shrink: 0;
+}
+.hcal-day-face::before {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	border-radius: 50%;
+	transition: background 200ms ease;
+}
+.hcal-page:not(.is-week) .is-picked .hcal-day-face::before {
+	background: var(--hover-bg);
+}
+.hcal-rings {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	transform: rotate(-90deg);
+	transition: opacity 250ms ease;
+}
+.hcal-track,
+.hcal-fill {
+	fill: none;
+	stroke-width: 3.5;
+}
+.hcal-track {
+	stroke: color-mix(in srgb, var(--c) 18%, transparent);
+}
+.hcal-fill {
+	stroke: var(--c);
+	stroke-linecap: round;
+	transition: stroke-dasharray 450ms var(--hcal-ease);
+}
+.hcal-num {
+	position: absolute;
+	left: 6px;
+	top: 6px;
+	width: 32px;
+	height: 32px;
+	border-radius: 50%;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 14px;
+	font-weight: var(--fw-medium);
+	color: var(--text);
+	transition:
+		background 220ms ease,
+		color 220ms ease;
+}
+.hcal-day:disabled .hcal-num {
+	color: var(--text-subtle);
+}
+.is-picked .hcal-num {
+	font-weight: var(--fw-bold);
+}
+.is-today .hcal-num {
+	color: var(--accent);
+	font-weight: var(--fw-bold);
+}
+.is-week .is-picked .hcal-num {
+	background: var(--text);
+	color: var(--bg-card);
+}
+.is-week .is-today.is-picked .hcal-num {
+	background: var(--accent);
+	color: var(--accent-fg);
+}
+.hcal-meta {
+	display: flex;
+	align-items: center;
+	gap: 3px;
+	height: 12px;
+	margin-top: 1px;
+	font-size: 10px;
+	font-weight: var(--fw-medium);
+	color: var(--text-muted);
+	transition: opacity 200ms ease;
+}
+.hcal-dot {
+	width: 5px;
+	height: 5px;
+	border-radius: 50%;
+	background: var(--c-workout);
+}
+.is-week .hcal-rings,
+.is-week .hcal-meta {
+	opacity: 0;
+}
+
+.hcal-chart {
+	position: relative;
+	gap: 2px;
+	height: 0;
+	opacity: 0;
+	overflow: hidden;
+	transition:
+		height 380ms var(--hcal-ease),
+		opacity 320ms ease,
+		margin 380ms var(--hcal-ease);
+}
+.is-week .hcal-chart {
+	height: 200px;
+	margin-top: 8px;
+	opacity: 1;
+}
+.hcal-goal {
+	position: absolute;
+	left: 4px;
+	right: 6px;
+	top: 14px;
+	height: 16px;
+	border-bottom: 1.5px dashed var(--border-strong);
+	text-align: right;
+	font-size: 10px;
+	line-height: 14px;
+	font-weight: var(--fw-semibold);
+	color: var(--text-muted);
+	pointer-events: none;
+}
+.hcal-col {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 4px;
+	height: 200px;
+	min-width: 0;
+	padding: 0 0 6px;
+	border: 0;
+	border-radius: 14px;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+	transition: background 200ms ease;
+}
+.hcal-col:disabled {
+	cursor: default;
+}
+.hcal-col.is-picked {
+	background: var(--hover-bg);
+}
+.hcal-bars {
+	display: flex;
+	align-items: flex-end;
+	gap: 3px;
+	height: 150px;
+}
+.hcal-bar {
+	display: block;
+	width: 10px;
+	height: calc(var(--h) * 150px);
+	border-radius: 999px;
+	background: var(--c);
+	transition: height 500ms var(--hcal-ease);
+}
+.hcal-bar:only-child {
+	width: 14px;
+}
+.hcal-bars:has(> :nth-child(3)) .hcal-bar {
+	width: 7px;
+}
+.hcal-page:not(.is-week) .hcal-bar {
+	height: 0;
+}
+.hcal-badge {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: color-mix(in srgb, var(--c-workout) 14%, transparent);
+	color: var(--c-workout);
+	opacity: 0;
+}
+.hcal-badge.on {
+	opacity: 1;
+}
+.hcal-col-weight {
+	height: 10px;
+	line-height: 10px;
+	font-size: 10px;
+	font-weight: var(--fw-medium);
+	color: var(--text-muted);
+}
+
+.hcal-card-wrap {
+	margin-top: 14px;
+}
+.hcal-card {
+	display: block;
+	width: 100%;
+	padding: 16px;
+	border: 0;
+	border-radius: 22px;
+	background: var(--bg-card);
+	color: var(--text);
+	font: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+.hcal-card:disabled {
+	cursor: default;
+}
+.hcal-card-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+}
+.hcal-card-title {
+	font-size: 17px;
+	font-weight: var(--fw-bold);
+	letter-spacing: -0.2px;
+}
+.hcal-card-more {
+	display: flex;
+	align-items: center;
+	gap: 2px;
+	flex-shrink: 0;
+	font-size: 14px;
+	color: var(--text-muted);
+}
+.hcal-tiles {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 14px 12px;
+	margin-top: 14px;
+}
+.hcal-tile {
+	display: block;
+	min-width: 0;
+}
+.hcal-tile-label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	font-weight: var(--fw-semibold);
+	color: var(--text-muted);
+}
+.hcal-tile-dot {
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: var(--c);
+}
+.hcal-tile-value {
+	display: block;
+	margin-top: 3px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: 20px;
+	font-weight: var(--fw-bold);
+	letter-spacing: -0.3px;
+}
+.hcal-tile-value small {
+	font-size: 13px;
+	font-weight: var(--fw-medium);
+	letter-spacing: 0;
+	color: var(--text-muted);
+}
+.hcal-card-empty {
+	display: block;
+	margin-top: 8px;
+	font-size: 15px;
+	color: var(--text-muted);
+}
+
+@media (max-width: 480px) {
+	.hcal-title {
+		font-size: 1.75rem;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.hcal-page *,
+	.hcal-page *::before {
+		transition: none !important;
+	}
 }

@@ -42,15 +42,6 @@
 	margin-bottom: 8px;
 }
 
-.claude-setup-step-badge {
-	font-size: var(--fs-xs);
-	font-weight: var(--fw-semibold);
-	text-transform: capitalize;
-	letter-spacing: 0.02em;
-	color: var(--muted);
-	margin-bottom: 8px;
-}
-
 .claude-setup-section-title {
 	font-size: var(--fs-lg);
 	font-weight: var(--fw-semibold);
@@ -88,11 +79,6 @@
 	word-break: break-all;
 	white-space: pre-wrap;
 	color: var(--fg);
-}
-
-.claude-setup-placeholder {
-	color: var(--accent);
-	font-style: italic;
 }
 
 .claude-setup-comment {
