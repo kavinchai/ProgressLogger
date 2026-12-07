@@ -103,3 +103,29 @@ describe("PullToRefresh outside the iOS app", () => {
 		expect(screen.getByText("Today")).toBeInTheDocument();
 	});
 });
+
+describe("PullToRefresh and sideways swipes", () => {
+	it("doesn't move the page while you swipe sideways, even if your finger drifts down", () => {
+		const onRefresh = vi.fn(() => Promise.resolve());
+		const { container } = renderPage(onRefresh);
+		fireEvent.touchStart(window, { touches: [{ clientX: 300, clientY: 0 }] });
+		fireEvent.touchMove(window, { touches: [{ clientX: 260, clientY: 6 }] });
+		fireEvent.touchMove(window, { touches: [{ clientX: 150, clientY: 25 }] });
+		expect(container.querySelector(".ptr")).toBeNull();
+		fireEvent.touchMove(window, { touches: [{ clientX: 0, clientY: 130 }] });
+		expect(container.querySelector(".ptr")).toBeNull();
+		fireEvent.touchEnd(window, { touches: [] });
+		expect(onRefresh).not.toHaveBeenCalled();
+		expect(tapLight).not.toHaveBeenCalled();
+	});
+
+	it("waits for a clear downward pull before moving the page", () => {
+		const { container } = renderPage(vi.fn(() => Promise.resolve()));
+		fireEvent.touchStart(window, { touches: [{ clientX: 100, clientY: 0 }] });
+		fireEvent.touchMove(window, { touches: [{ clientX: 104, clientY: 6 }] });
+		expect(container.querySelector(".ptr")).toBeNull();
+		fireEvent.touchMove(window, { touches: [{ clientX: 106, clientY: 60 }] });
+		expect(container.querySelector(".ptr")).not.toBeNull();
+		fireEvent.touchEnd(window, { touches: [] });
+	});
+});

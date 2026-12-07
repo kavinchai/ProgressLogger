@@ -16,7 +16,7 @@ const SPINNER_HEIGHT = 44;
 export default function PullToRefresh({ onRefresh, children }) {
 	const [pull, setPull] = useState(0);
 	const [refreshing, setRefreshing] = useState(false);
-	const gesture = useRef(null); // { startY, pull } while a finger is down
+	const gesture = useRef(null); // { startX, startY, axis, pull } while a finger is down
 	const onRefreshRef = useRef(onRefresh);
 	onRefreshRef.current = onRefresh;
 
@@ -28,13 +28,29 @@ export default function PullToRefresh({ onRefresh, children }) {
 			if (window.scrollY > 0 || document.body.style.overflow === "hidden") {
 				return;
 			}
-			gesture.current = { startY: e.touches[0].clientY, pull: 0 };
+			const t = e.touches[0];
+			gesture.current = {
+				startX: t.clientX,
+				startY: t.clientY,
+				axis: null,
+				pull: 0,
+			};
 		}
 
 		function onMove(e) {
 			const g = gesture.current;
 			if (!g) return;
-			const dy = e.touches[0].clientY - g.startY;
+			const t = e.touches[0];
+			const dx = t.clientX - g.startX;
+			const dy = t.clientY - g.startY;
+			// Decide once the finger has moved a little: a sideways swipe (a
+			// day or month changing) never pulls the page down, even when the
+			// finger drifts downward.
+			if (!g.axis) {
+				if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+				g.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+			}
+			if (g.axis === "x") return;
 			const next = Math.min(Math.max(dy * RESISTANCE, 0), MAX_PULL);
 			if (g.pull < TRIGGER && next >= TRIGGER) tapLight();
 			g.pull = next;
