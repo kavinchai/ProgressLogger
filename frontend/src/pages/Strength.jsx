@@ -447,25 +447,14 @@ export default function Strength({ above = null }) {
 		<div className="strength-page">
 			<PageHeader
 				title="Progress"
-				subtitle={`Best set per session · ${RANGE_WORDS[rangeKey]}`}
-				below={
+				subtitle={
 					<>
-						<button type="button" onClick={() => setChoosing(true)}>
-							Edit
-						</button>
+						Best set per session ·{" "}
 						<PullDownMenu
-							label="Sort and range"
-							buttonLabel=""
-							icon={<ListFilter size={22} aria-hidden="true" />}
+							label="Range"
+							buttonLabel={RANGE_WORDS[rangeKey]}
 							sections={[
 								{
-									title: "Sort by",
-									options: SORTS.map((o) => ({ value: o.key, label: o.label })),
-									value: sortKey,
-									onChange: setSortKey,
-								},
-								{
-									title: "Range",
 									options: RANGE_OPTIONS.map((r) => ({
 										value: r.key,
 										label: RANGE_MENU_LABELS[r.key],
@@ -477,6 +466,15 @@ export default function Strength({ above = null }) {
 						/>
 					</>
 				}
+				trailing={
+					<button
+						type="button"
+						aria-label="Choose lifts"
+						onClick={() => setChoosing(true)}
+					>
+						<ListFilter size={22} aria-hidden="true" />
+					</button>
+				}
 			/>
 
 			{above}
@@ -485,13 +483,31 @@ export default function Strength({ above = null }) {
 				<div className="strength-empty">
 					<p>No lifts chosen.</p>
 					<p className="strength-empty-hint">
-						Tap Edit to pick the exercises to track here.
+						Tap the filter button to pick the exercises to track here.
 					</p>
 				</div>
 			) : (
 				<ListGroup
-					header="Lifts"
-					footer={`${cards.length} of ${lifts.length} lifts shown. Tap Edit to choose which appear.`}
+					header={
+						<>
+							<span>Lifts</span>
+							<PullDownMenu
+								label="Sort by"
+								buttonLabel={SORTS.find((o) => o.key === sortKey).label}
+								sections={[
+									{
+										options: SORTS.map((o) => ({
+											value: o.key,
+											label: o.label,
+										})),
+										value: sortKey,
+										onChange: setSortKey,
+									},
+								]}
+							/>
+						</>
+					}
+					footer={`${cards.length} of ${lifts.length} lifts shown. Tap the filter button to choose which appear.`}
 				>
 					<div className="lift-list" data-testid="lift-grid">
 						{cards.map((lift) => (

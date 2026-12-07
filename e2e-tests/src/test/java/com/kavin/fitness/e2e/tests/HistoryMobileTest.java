@@ -159,4 +159,29 @@ public class HistoryMobileTest extends BaseTest {
                             + " without scrolling");
         }
     }
+
+    @Test(priority = 6)
+    public void dateSitsInTheMiddleOfItsRing() {
+        step("open /history/total at phone width");
+        history.openTotal(baseUrl);
+
+        step("verify today's number is centered in its ring");
+        double off = history.dayNumberOffCenter(todayDate);
+        if (off > 0.5) {
+            throw new AssertionError("Expected today's number centered in its ring, but it is "
+                    + off + "px off");
+        }
+    }
+
+    @Test(priority = 7)
+    public void weightSharesTheFirstRowOfTheDayCard() {
+        step("open /history/total at phone width");
+        history.openTotal(baseUrl);
+
+        step("verify Calories, Steps and Weight sit on the day card's first row");
+        if (!history.areTilesOnFirstRow("Calories", "Steps", "Weight")) {
+            throw new AssertionError(
+                    "Expected Calories, Steps and Weight on the first row of the day card");
+        }
+    }
 }

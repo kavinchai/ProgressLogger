@@ -11,6 +11,25 @@
 	--c-weight: #8e8e93;
 	--c-steps: #d85a30;
 	--hcal-ease: cubic-bezier(0.32, 0.72, 0, 1);
+	--hcal-row: 60px;
+}
+/* Phones: the six calendar rows share whatever height the screen has left
+   after the title, chips, day card and tab bar (424px of page plus the
+   status bar and home indicator), so a month always fits without
+   scrolling, between 52px and 64px a row. */
+@media (max-width: 640px) {
+	.hcal-page {
+		--hcal-row: clamp(
+			52px,
+			calc(
+				(
+						100dvh - 424px - env(safe-area-inset-top, 0px) -
+							env(safe-area-inset-bottom, 0px)
+					) / 6
+			),
+			64px
+		);
+	}
 }
 .hcal-chip--calories,
 .hcal-ring--calories,
@@ -162,10 +181,8 @@
 	font-weight: var(--fw-semibold);
 	color: var(--text-muted);
 }
-/* Rows, rings and the day card are sized so a whole month and the day's
-   tiles fit on a phone screen without scrolling. */
 .hcal-week {
-	height: 52px;
+	height: var(--hcal-row);
 	overflow: hidden;
 	transition:
 		height 380ms var(--hcal-ease),
@@ -183,8 +200,8 @@
 	flex-direction: column;
 	align-items: center;
 	min-width: 0;
-	height: 52px;
-	padding: 2px 0 0;
+	height: var(--hcal-row);
+	padding: 4px 0 0;
 	border: 0;
 	background: none;
 	color: inherit;
@@ -204,8 +221,9 @@
 .hcal-day-face {
 	position: relative;
 	display: block;
-	width: 40px;
-	height: 40px;
+	/* The ring grows with the row, leaving room for the label under it. */
+	width: clamp(40px, calc(var(--hcal-row) - 14px), 46px);
+	height: clamp(40px, calc(var(--hcal-row) - 14px), 46px);
 	flex-shrink: 0;
 }
 .hcal-day-face::before {
@@ -240,9 +258,10 @@
 	transition: stroke-dasharray 450ms var(--hcal-ease);
 }
 .hcal-num {
+	/* Centered in the ring whatever its size. */
 	position: absolute;
-	left: 6px;
-	top: 6px;
+	inset: 0;
+	margin: auto;
 	width: 32px;
 	height: 32px;
 	border-radius: 50%;
@@ -433,20 +452,28 @@
 }
 .hcal-tiles {
 	display: grid;
-	grid-template-columns: repeat(6, minmax(0, 1fr));
+	/* Widths to fit "2,450 / 2,600 kcal", "12,345 / 10,000" and "182.4 lbs". */
+	grid-template-columns: minmax(0, 1.25fr) minmax(0, 1.1fr) minmax(0, 0.75fr);
 	gap: 12px 8px;
 	margin-top: 14px;
 }
-/* Two rows: Calories and Steps (the long "value / goal" ones) share the top
-   row, Protein, Workout and Weight the second. */
-.hcal-tiles > .hcal-tile {
-	grid-column: span 2;
+/* Two rows: Calories, Steps and Weight on top, then Protein (under
+   Calories) and Workout. */
+.hcal-tiles > .hcal-tile--calories {
+	order: 1;
+}
+.hcal-tiles > .hcal-tile--steps {
 	order: 2;
 }
-.hcal-tiles > .hcal-tile--calories,
-.hcal-tiles > .hcal-tile--steps {
-	grid-column: span 3;
-	order: 1;
+.hcal-tiles > .hcal-tile--weight {
+	order: 3;
+}
+.hcal-tiles > .hcal-tile--protein {
+	order: 4;
+}
+.hcal-tiles > .hcal-tile--workout {
+	grid-column: span 2;
+	order: 5;
 }
 .hcal-tile {
 	display: block;
@@ -481,6 +508,15 @@
 	font-weight: var(--fw-medium);
 	letter-spacing: 0;
 	color: var(--text-muted);
+}
+/* Phones under 400pt wide: slightly smaller numbers so they still fit. */
+@media (max-width: 400px) {
+	.hcal-tile-value {
+		font-size: 16px;
+	}
+	.hcal-tile-value small {
+		font-size: 12px;
+	}
 }
 .hcal-card-empty {
 	display: block;

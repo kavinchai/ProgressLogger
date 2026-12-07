@@ -226,6 +226,37 @@ public class HistoryPage {
         page.locator(".modal-box .status-add-chip:text-is(\"Add exercise\")").click();
     }
 
+    /**
+     * How far the day number sits from the middle of its ring, in pixels
+     * (the larger of the sideways and up-down distances).
+     */
+    public double dayNumberOffCenter(String isoDate) {
+        Locator day = day(isoDate);
+        day.waitFor();
+        return ((Number) day.evaluate(
+                "el => {"
+                        + " const f = el.querySelector('.hcal-day-face').getBoundingClientRect();"
+                        + " const n = el.querySelector('.hcal-num').getBoundingClientRect();"
+                        + " return Math.max("
+                        + "   Math.abs((f.left + f.width / 2) - (n.left + n.width / 2)),"
+                        + "   Math.abs((f.top + f.height / 2) - (n.top + n.height / 2)));"
+                        + " }")).doubleValue();
+    }
+
+    /** True when the day card's tiles named here all sit on its first row. */
+    public boolean areTilesOnFirstRow(String... labels) {
+        page.locator(".hcal-card .hcal-tile").first().waitFor();
+        return (Boolean) page.locator(".hcal-card .hcal-tiles").evaluate(
+                "(el, labels) => {"
+                        + " const tiles = [...el.querySelectorAll('.hcal-tile')];"
+                        + " const top = Math.min(...tiles.map(t => t.getBoundingClientRect().top));"
+                        + " return labels.every(l => tiles.some(t =>"
+                        + "   t.querySelector('.hcal-tile-label').textContent.trim() === l"
+                        + "   && Math.abs(t.getBoundingClientRect().top - top) < 1));"
+                        + " }",
+                labels);
+    }
+
     /** True when the page is taller than the screen, so it has to scroll. */
     public boolean pageScrolls() {
         page.locator(".hcal-card").waitFor();

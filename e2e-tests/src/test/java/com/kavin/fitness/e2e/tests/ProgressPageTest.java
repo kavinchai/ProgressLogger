@@ -108,7 +108,7 @@ public class ProgressPageTest extends BaseTest {
 
     @Test(priority = 3, dependsOnMethods = "strengthPageLoadsWithoutCardioTabs")
     public void chooseLiftsAddsSeededLiftCard() {
-        step("tap Edit to open Choose lifts and search for the seeded lift");
+        step("tap the filter icon to open Choose lifts and search for the seeded lift");
         progress.openStrength(baseUrl);
         progress.openChooser();
         progress.searchChooser(STRENGTH_NAME);
@@ -188,6 +188,31 @@ public class ProgressPageTest extends BaseTest {
         progress.clickStrengthRange("All");
         if (!progress.isStrengthRangeActive("All")) {
             throw new AssertionError("Expected 'All' to be active after click");
+        }
+    }
+
+    @Test(priority = 7, dependsOnMethods = "chooseLiftsAddsSeededLiftCard")
+    public void sortSitsOnTheListAndRangeOnTheSubtitle() {
+        progress.openStrength(baseUrl);
+
+        step("verify the Lifts header shows the sort, Recent by default");
+        if (!progress.isSortOnLiftsHeader("Recent")) {
+            throw new AssertionError("Expected 'Sort by: Recent' on the Lifts header");
+        }
+
+        step("sort by name from the header");
+        progress.sortLiftsBy("Name");
+        if (!progress.isSortOnLiftsHeader("Name")) {
+            throw new AssertionError("Expected the header to read 'Sort by: Name'");
+        }
+
+        step("verify the subtitle shows the range and changes it");
+        if (!progress.isListRange("last 3 months")) {
+            throw new AssertionError("Expected the subtitle to offer 'last 3 months'");
+        }
+        progress.setListRange("6 months");
+        if (!progress.isListRange("last 6 months")) {
+            throw new AssertionError("Expected the subtitle to read 'last 6 months'");
         }
     }
 }

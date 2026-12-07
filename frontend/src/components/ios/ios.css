@@ -396,15 +396,19 @@
 	animation-name: ios-nav-over;
 	box-shadow: -10px 0 24px rgba(0, 0, 0, 0.12);
 }
+/* Going back: shorter, and run forwards (not the push played in reverse,
+   which starts slowly and feels sluggish). */
+:root[data-nav="pop"]::view-transition-old(root),
+:root[data-nav="pop"]::view-transition-new(root) {
+	animation-duration: 280ms;
+}
 :root[data-nav="pop"]::view-transition-old(root) {
-	animation-name: ios-nav-over;
-	animation-direction: reverse;
+	animation-name: ios-nav-away;
 	z-index: 2;
 	box-shadow: -10px 0 24px rgba(0, 0, 0, 0.12);
 }
 :root[data-nav="pop"]::view-transition-new(root) {
-	animation-name: ios-nav-under;
-	animation-direction: reverse;
+	animation-name: ios-nav-back;
 }
 @keyframes ios-nav-over {
 	from {
@@ -412,6 +416,24 @@
 	}
 	to {
 		transform: none;
+	}
+}
+@keyframes ios-nav-away {
+	from {
+		transform: none;
+	}
+	to {
+		transform: translateX(100%);
+	}
+}
+@keyframes ios-nav-back {
+	from {
+		transform: translateX(-30%);
+		filter: brightness(0.9);
+	}
+	to {
+		transform: none;
+		filter: none;
 	}
 }
 @keyframes ios-nav-under {
@@ -532,4 +554,16 @@ html .modal-close:active {
 	html .modal-close:active {
 		transform: none;
 	}
+}
+
+/* A pull-down inside a list header or subtitle reads as plain accent text. */
+.ios-section-header .ios-pulldown,
+.ios-subtitle .ios-pulldown {
+	text-transform: none;
+	letter-spacing: 0;
+	font-size: inherit;
+	min-height: 0;
+	/* Taller to tap than it looks, without moving the text around it. */
+	padding: 10px 0;
+	margin: -10px 0;
 }

@@ -61,13 +61,15 @@ public class ProgressPage {
                 new Page.GetByRoleOptions().setName("Progress").setExact(true)));
     }
 
-    /** The lift list (not the empty state) rendered: the Edit button is there. */
+    /** The lift list (not the empty state) rendered: the filter button is there. */
     public boolean isLiftViewVisible() {
-        return awaitVisible(editButton());
+        return awaitVisible(chooseLiftsButton());
     }
 
-    private Locator editButton() {
-        return page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Edit").setExact(true));
+    /** The filter icon beside the title; it opens Choose lifts. */
+    private Locator chooseLiftsButton() {
+        return page.getByRole(AriaRole.BUTTON,
+                new Page.GetByRoleOptions().setName("Choose lifts").setExact(true));
     }
 
     /** True when the old Strength / Cardio sub-tabs are on the page. */
@@ -83,9 +85,9 @@ public class ProgressPage {
         return page.getByRole(AriaRole.DIALOG, new Page.GetByRoleOptions().setName("Choose lifts"));
     }
 
-    /** "Edit" in the nav bar opens Choose lifts. */
+    /** The filter icon beside the title opens Choose lifts. */
     public void openChooser() {
-        editButton().click();
+        chooseLiftsButton().click();
         chooser().waitFor();
     }
 
@@ -122,6 +124,45 @@ public class ProgressPage {
     public boolean isLiftDetailOpen(String name) {
         return awaitVisible(page.locator(".strength-detail-title",
                 new Page.LocatorOptions().setHasText(name)));
+    }
+
+    // ── Sort (Lifts header) and range (subtitle) ─────────────────────────────
+
+    private Locator pullDown(String prefix) {
+        return page.getByRole(AriaRole.BUTTON,
+                new Page.GetByRoleOptions().setName(java.util.regex.Pattern.compile("^" + prefix + ": ")));
+    }
+
+    private void pick(String prefix, String option) {
+        pullDown(prefix).click();
+        page.getByRole(AriaRole.MENU, new Page.GetByRoleOptions().setName(prefix).setExact(true))
+                .getByRole(AriaRole.MENUITEMRADIO,
+                        new Locator.GetByRoleOptions().setName(option).setExact(true))
+                .click();
+    }
+
+    /** True when the Lifts header holds the sort menu, e.g. "Sort by: Recent". */
+    public boolean isSortOnLiftsHeader(String current) {
+        return awaitVisible(page.locator("[data-testid='lift-grid']").locator("xpath=ancestor::section[1]")
+                .locator(".ios-section-header")
+                .getByRole(AriaRole.BUTTON,
+                        new Locator.GetByRoleOptions().setName("Sort by: " + current).setExact(true)));
+    }
+
+    /** Picks "Recent", "Biggest change" or "Name" from the Lifts header. */
+    public void sortLiftsBy(String option) {
+        pick("Sort by", option);
+    }
+
+    /** True when the subtitle names the range, e.g. "last 3 months". */
+    public boolean isListRange(String words) {
+        return awaitVisible(page.locator("header").getByRole(AriaRole.BUTTON,
+                new Locator.GetByRoleOptions().setName("Range: " + words).setExact(true)));
+    }
+
+    /** Picks "4 weeks", "3 months", "6 months" or "All time" from the subtitle. */
+    public void setListRange(String option) {
+        pick("Range", option);
     }
 
     // ── Detail ───────────────────────────────────────────────────────────────

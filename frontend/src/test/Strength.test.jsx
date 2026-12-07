@@ -87,17 +87,25 @@ async function renderLoaded(data = STRENGTH_DATA) {
 }
 
 async function openChooser() {
-	await userEvent.click(screen.getByRole("button", { name: "Edit" }));
+	await userEvent.click(screen.getByRole("button", { name: "Choose lifts" }));
 	return screen.getByRole("dialog");
 }
 
+// The Lifts header's sort menu ("Sort by: Recent").
 async function openMenu() {
-	await userEvent.click(screen.getByRole("button", { name: "Sort and range" }));
-	return screen.getByRole("menu", { name: "Sort and range" });
+	await userEvent.click(screen.getByRole("button", { name: /^Sort by:/ }));
+	return screen.getByRole("menu", { name: "Sort by" });
 }
 
 async function pickFromMenu(name) {
 	const menu = await openMenu();
+	await userEvent.click(within(menu).getByRole("menuitemradio", { name }));
+}
+
+// The subtitle's range menu ("Range: last 3 months").
+async function pickRange(name) {
+	await userEvent.click(screen.getByRole("button", { name: /^Range:/ }));
+	const menu = screen.getByRole("menu", { name: "Range" });
 	await userEvent.click(within(menu).getByRole("menuitemradio", { name }));
 }
 
@@ -215,6 +223,21 @@ describe("Strength page — chosen lift cards", () => {
 });
 
 describe("Strength page — sort", () => {
+	it("puts the sort menu on the Lifts header, naming the current sort", async () => {
+		await renderLoaded();
+		const lifts = screen.getByTestId("lift-grid").closest("section");
+		expect(
+			within(lifts).getByRole("button", { name: "Sort by: Recent" }),
+		).toBeInTheDocument();
+		await pickFromMenu("Name");
+		expect(
+			within(lifts).getByRole("button", { name: "Sort by: Name" }),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Sort and range" }),
+		).not.toBeInTheDocument();
+	});
+
 	it("sorts by most recent by default", async () => {
 		await renderLoaded();
 		const menu = await openMenu();
@@ -312,6 +335,23 @@ const RANGED_DATA = [
 	},
 ];
 
+describe("Strength page — list range", () => {
+	it("changes the range from the subtitle", async () => {
+		await renderLoaded();
+		const header = screen.getByRole("banner");
+		await userEvent.click(
+			within(header).getByRole("button", { name: "Range: last 3 months" }),
+		);
+		const menu = screen.getByRole("menu", { name: "Range" });
+		await userEvent.click(
+			within(menu).getByRole("menuitemradio", { name: "6 months" }),
+		);
+		expect(
+			within(header).getByRole("button", { name: "Range: last 6 months" }),
+		).toBeInTheDocument();
+	});
+});
+
 describe("Strength page — time range", () => {
 	it("renders the four range buttons with 3M selected by default", async () => {
 		await renderLoaded(RANGED_DATA);
@@ -345,6 +385,17 @@ describe("Strength page — time range", () => {
 });
 
 describe("Strength page — Choose lifts dialog", () => {
+	it("opens from the filter icon, with no separate Edit button", async () => {
+		await renderLoaded();
+		expect(
+			screen.queryByRole("button", { name: "Edit" }),
+		).not.toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Choose lifts" }));
+		expect(
+			screen.getByRole("dialog", { name: "Choose lifts" }),
+		).toBeInTheDocument();
+	});
+
 	it("lists every logged lift with chosen ones checked", async () => {
 		await renderLoaded();
 		const dialog = await openChooser();
@@ -385,7 +436,7 @@ describe("Strength page — Choose lifts dialog", () => {
 		).toHaveAccessibleName(/(today|yesterday|days ago).*lbs/);
 		await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
 
-		await pickFromMenu("All time");
+		await pickRange("All time");
 		dialog = await openChooser();
 		expect(
 			within(dialog).queryByRole("button", { name: /Trained in/ }),
