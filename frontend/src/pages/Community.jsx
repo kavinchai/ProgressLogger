@@ -6,11 +6,7 @@ import useWeightUnit from "../hooks/useWeightUnit";
 import api from "../api";
 import featuredConfig from "../config/featuredExercises.json";
 import SharedCalendar from "./SharedCalendar";
-import {
-	PageHeader,
-	PullDownMenu,
-	SegmentedControl,
-} from "../components/ios/Ios";
+import { PageHeader, SegmentedControl } from "../components/ios/Ios";
 import Avatar from "../components/Avatar";
 import ChooseLiftsModal from "../components/ChooseLiftsModal";
 import { loadChosen, saveChosen } from "../utils/chosenLifts";
@@ -85,7 +81,8 @@ function Rank({ n }) {
 }
 
 function Move({ change }) {
-	if (change == null || change === 0) return <span className="lb-move">—</span>;
+	// An empty slot keeps the sets lined up on rows that didn't move.
+	if (!change) return <span className="lb-move" aria-hidden="true" />;
 	const up = change > 0;
 	return (
 		<span
@@ -99,7 +96,6 @@ function Move({ change }) {
 
 // ── Board ───────────────────────────────────────────────────────────────────
 
-const PERIOD_LABELS = { month: "This month", all: "All time" };
 const FOOTNOTE =
 	"Heaviest set wins, then reps. Arrows show the change since last week.";
 
@@ -107,11 +103,11 @@ function YouTag() {
 	return <span className="lb-you">You</span>;
 }
 
-/** Lift chips; the sliders button opens Choose lifts. */
-function LiftChips({ choices, value, onChange, onChoose }) {
+/** Lift chips, each with your rank on it; the sliders button opens Choose lifts. */
+function LiftChips({ choices, ranks, value, onChange, onChoose }) {
 	const ref = useRef(null);
 
-	// Keep the picked chip in view, e.g. after tapping a standing card.
+	// Keep the picked chip in view.
 	useEffect(() => {
 		const row = ref.current;
 		const chip = row?.querySelector('[aria-pressed="true"]');
@@ -145,50 +141,34 @@ function LiftChips({ choices, value, onChange, onChoose }) {
 					onClick={() => onChange(name)}
 				>
 					{name}
+					{ranks[name] && (
+						<>
+							{" "}
+							<small className="lb-chip-rank">#{ranks[name]}</small>
+						</>
+					)}
 				</button>
 			))}
 		</div>
 	);
 }
 
-/** First, second and third, with first raised in the middle. */
-function Podium({ entries, me, setLabel }) {
-	return (
-		<ol className="lb-podium" aria-label="Top three">
-			{entries.map((e) => (
-				<li
-					key={e.username}
-					className={`lb-spot lb-spot-${e.rank}${e.username === me ? " lb-spot-me" : ""}`}
-				>
-					<Avatar username={e.username} className="lb-spot-av" />
-					<span className="lb-spot-who">
-						<span className="lb-name">{e.username}</span>
-						{e.username === me && <YouTag />}
-					</span>
-					<span className="lb-spot-set">
-						{setLabel(e.bestWeight, e.bestReps)}
-					</span>
-					{e.change ? <Move change={e.change} /> : null}
-					<span className="lb-spot-base" aria-hidden="true">
-						{e.rank}
-					</span>
-				</li>
-			))}
-		</ol>
-	);
-}
-
-function BoardRow({ entry, mine, setLabel }) {
+function BoardRow({ entry, mine, bar, gap, setLabel }) {
 	return (
 		<li className={"lb-row" + (mine ? " lb-row-me" : "")}>
-			<span className="lb-row-rank">{entry.rank}</span>
+			<span className="lb-row-rank">
+				<Rank n={entry.rank} />
+			</span>
 			<Avatar username={entry.username} />
 			<span className="lb-row-who">
 				<span className="lb-row-name">
 					<span className="lb-name">{entry.username}</span>
 					{mine && <YouTag />}
 				</span>
-				<span className="lb-row-date">{formatDate(entry.achievedDate)}</span>
+				<span className="lb-bar lb-bar--row" aria-hidden="true">
+					<i style={{ width: `${bar}%` }} />
+				</span>
+				{gap && <span className="lb-row-gap-to">{gap}</span>}
 			</span>
 			<span className="lb-row-set">
 				{setLabel(entry.bestWeight, entry.bestReps)}
@@ -198,38 +178,39 @@ function BoardRow({ entry, mine, setLabel }) {
 	);
 }
 
-/** Fourth place down, plus your own row when you're below the top ten. */
-function BoardList({ board, me, myStanding, setLabel }) {
-	const rows = board.entries.slice(3);
+/** Everyone ranked, plus your own row when you're below the top ten. */
+function BoardList({ board, me, myStanding, gap, setLabel }) {
 	const showMine = myStanding && myStanding.rank > board.entries.length;
-	if (!rows.length && !showMine) return null;
+	const top = Number(board.entries[0]?.bestWeight) || 1;
+	const bar = (w) => Math.round((Number(w) / top) * 100);
+	const row = (e) => {
+		const mine = e.username === me;
+		return (
+			<BoardRow
+				key={e.username}
+				entry={e}
+				mine={mine}
+				bar={bar(e.bestWeight)}
+				gap={mine && myStanding ? gap(myStanding) : null}
+				setLabel={setLabel}
+			/>
+		);
+	};
 	return (
 		<ol className="lb-list" aria-label={`${board.exerciseName} leaderboard`}>
-			{rows.map((e) => (
-				<BoardRow
-					key={e.username}
-					entry={e}
-					mine={e.username === me}
-					setLabel={setLabel}
-				/>
-			))}
+			{board.entries.map(row)}
 			{showMine && (
 				<>
 					<li className="lb-row-gap" aria-hidden="true">
 						· · ·
 					</li>
-					<BoardRow
-						entry={{
-							rank: myStanding.rank,
-							username: me,
-							bestWeight: myStanding.bestWeight,
-							bestReps: myStanding.bestReps,
-							achievedDate: myStanding.achievedDate,
-							change: myStanding.change,
-						}}
-						mine
-						setLabel={setLabel}
-					/>
+					{row({
+						rank: myStanding.rank,
+						username: me,
+						bestWeight: myStanding.bestWeight,
+						bestReps: myStanding.bestReps,
+						change: myStanding.change,
+					})}
 				</>
 			)}
 		</ol>
@@ -245,6 +226,7 @@ function BoardCard({
 	onPeriod,
 	me,
 	standings,
+	gap,
 	setLabel,
 	onChoose,
 	emptyChoice,
@@ -254,57 +236,58 @@ function BoardCard({
 		(s) => s.exerciseName === current?.exerciseName,
 	);
 	const count = current?.participantCount ?? 0;
+	const ranks = Object.fromEntries(
+		standings.map((s) => [s.exerciseName, s.rank]),
+	);
 
 	return (
 		<section className="lb-board" aria-label="Leaderboard">
 			<LiftChips
 				choices={choices}
+				ranks={ranks}
 				value={current?.exerciseName}
 				onChange={onLift}
 				onChoose={onChoose}
 			/>
-			<div className="lb-board-head">
-				<span className="lb-section-title">
-					{current
-						? `${count} ${count === 1 ? "lifter" : "lifters"} · best set`
-						: "Best set"}
-				</span>
-				<PullDownMenu
-					label="Period"
-					buttonLabel={PERIOD_LABELS[period]}
-					className="lb-period"
-					sections={[
-						{ options: PERIOD_OPTIONS, value: period, onChange: onPeriod },
-					]}
-				/>
-			</div>
-			{current ? (
-				<div
-					className="lb-board-body"
-					key={`${current.exerciseName}-${period}`}
-				>
-					<Podium
-						entries={current.entries.slice(0, 3)}
-						me={me}
-						setLabel={setLabel}
+			<div className="lb-board-card">
+				<div className="lb-board-head">
+					<span className="lb-board-count">
+						{current
+							? `${count} ${count === 1 ? "lifter" : "lifters"} · best set`
+							: "Best set"}
+					</span>
+					<SegmentedControl
+						label="Period"
+						options={PERIOD_OPTIONS}
+						value={period}
+						onChange={onPeriod}
+						className="lb-period"
 					/>
-					<BoardList
-						board={current}
-						me={me}
-						myStanding={myStanding}
-						setLabel={setLabel}
-					/>
-					<p className="lb-foot">{FOOTNOTE}</p>
 				</div>
-			) : (
-				<p className="lb-empty">
-					{boards.length
-						? emptyChoice
-						: period === "month"
-							? "No lifts logged this month yet. Try All time."
-							: "No lifts logged yet."}
-				</p>
-			)}
+				{current ? (
+					<div
+						className="lb-board-body"
+						key={`${current.exerciseName}-${period}`}
+					>
+						<BoardList
+							board={current}
+							me={me}
+							myStanding={myStanding}
+							gap={gap}
+							setLabel={setLabel}
+						/>
+					</div>
+				) : (
+					<p className="lb-empty">
+						{boards.length
+							? emptyChoice
+							: period === "month"
+								? "No lifts logged this month yet. Try All time."
+								: "No lifts logged yet."}
+					</p>
+				)}
+			</div>
+			{current && <p className="lb-foot">{FOOTNOTE}</p>}
 		</section>
 	);
 }
@@ -321,111 +304,22 @@ function gapText(s, unit, toDisplay) {
 	return `${reps} rep${reps === 1 ? "" : "s"} to pass ${target}`;
 }
 
-function progress(s) {
-	if (!s.ahead) return 100;
-	const ahead = Number(s.ahead.bestWeight);
-	if (Number(s.bestWeight) < ahead)
-		return Math.round((Number(s.bestWeight) / ahead) * 100);
-	return Math.round((s.bestReps / (s.ahead.bestReps + 1)) * 100);
-}
-
-/** "▲ 1 this week" on a standing card; nothing when the rank didn't move. */
-function WeekChange({ change }) {
-	if (!change) return null;
-	const up = change > 0;
-	return (
-		<span className={`lb-week ${up ? "up" : "down"}`}>
-			{up ? "▲" : "▼"} {Math.abs(change)} this week
-		</span>
-	);
-}
-
-function Standing({ me, chosen, onPick, selected, unit, toDisplay, setLabel }) {
-	const [page, setPage] = useState(0);
+/** Why you're not on the boards, or nothing when you are. */
+function StandingNotice({ me, chosen }) {
+	let text = null;
 	if (!me.sharing) {
-		return (
-			<div className="lb-notice">
+		text = (
+			<>
 				Turn on sharing to see where you rank. It's under Privacy in{" "}
 				<Link to="/settings">Settings</Link>.
-			</div>
+			</>
 		);
+	} else if (!me.standings.length) {
+		text = "Log a lift this period to get on the boards.";
+	} else if (!me.standings.some((s) => isChosen(chosen, s.exerciseName))) {
+		text = "You're not ranked on any of your chosen lifts this period.";
 	}
-	if (!me.standings.length) {
-		return (
-			<div className="lb-notice">
-				Log a lift this period to get on the boards.
-			</div>
-		);
-	}
-	const standings = me.standings
-		.filter((s) => isChosen(chosen, s.exerciseName))
-		.sort(
-			(a, b) => featuredIndex(a.exerciseName) - featuredIndex(b.exerciseName),
-		);
-	if (!standings.length) {
-		return (
-			<div className="lb-notice">
-				You're not ranked on any of your chosen lifts this period.
-			</div>
-		);
-	}
-	const lbs = (w) => toDisplay(Number(w)).toLocaleString();
-
-	// Phones swipe between cards; the dots follow.
-	function onScroll(e) {
-		const row = e.currentTarget;
-		const card = row.firstElementChild;
-		if (!card) return;
-		setPage(Math.round(row.scrollLeft / (card.offsetWidth + 10)));
-	}
-
-	return (
-		<>
-			<div className="lb-standing" onScroll={onScroll}>
-				{standings.map((s) => (
-					<button
-						key={s.exerciseName}
-						type="button"
-						className={`lb-stand${s.exerciseName === selected ? " on" : ""}`}
-						onClick={() => onPick(s.exerciseName)}
-					>
-						<span className="lb-stand-head">
-							<span className="lb-stand-lift">{s.exerciseName}</span>
-							<WeekChange change={s.change} />
-						</span>
-						<span className="lb-stand-main">
-							<span className="lb-stand-rank">
-								#{s.rank} <small>of {s.participantCount}</small>
-							</span>
-							<span className="lb-stand-best">
-								<small>Best set</small>
-								{setLabel(s.bestWeight, s.bestReps)}
-							</span>
-						</span>
-						<span className="lb-stand-gap">{gapText(s, unit, toDisplay)}</span>
-						<span className="lb-bar" aria-hidden="true">
-							<i style={{ width: `${progress(s)}%` }} />
-						</span>
-						{s.ahead && (
-							<span className="lb-bar-ends">
-								<span>You {lbs(s.bestWeight)}</span>
-								<span>
-									{s.ahead.username} {lbs(s.ahead.bestWeight)}
-								</span>
-							</span>
-						)}
-					</button>
-				))}
-			</div>
-			{standings.length > 1 && (
-				<div className="lb-dots" aria-hidden="true">
-					{standings.map((s, i) => (
-						<i key={s.exerciseName} className={i === page ? "on" : undefined} />
-					))}
-				</div>
-			)}
-		</>
-	);
+	return text && <div className="lb-notice">{text}</div>;
 }
 
 /** The newest top-ten bests across every board, most recent first. */
@@ -758,6 +652,7 @@ export default function Community() {
 			onPeriod={setPeriod}
 			me={username}
 			standings={standings}
+			gap={(s) => gapText(s, unit, toDisplay)}
 			setLabel={setLabel}
 		/>
 	);
@@ -796,20 +691,7 @@ export default function Community() {
 			) : (
 				(content ?? (
 					<>
-						{me && (
-							<section className="lb-section">
-								<h2 className="lb-section-title">Your standing</h2>
-								<Standing
-									me={me}
-									chosen={chosen}
-									selected={selected}
-									onPick={setLift}
-									unit={unit}
-									toDisplay={toDisplay}
-									setLabel={setLabel}
-								/>
-							</section>
-						)}
+						{me && <StandingNotice me={me} chosen={chosen} />}
 						<div className="lb-grid">
 							{board}
 							<aside className="lb-side">

@@ -176,9 +176,10 @@ describe("Community — period", () => {
 				params: { period: "month" },
 			}),
 		);
-		expect(
-			await screen.findByRole("button", { name: "Period: This month" }),
-		).toBeInTheDocument();
+		expect(await periodButton("This month")).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
 	});
 
 	it("switching to All time refetches with period=all", async () => {
@@ -191,9 +192,10 @@ describe("Community — period", () => {
 				params: { period: "all" },
 			}),
 		);
-		expect(
-			screen.getByRole("button", { name: "Period: All time" }),
-		).toBeInTheDocument();
+		expect(await periodButton("All time")).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
 	});
 });
 
@@ -214,13 +216,10 @@ describe("Community — lift board", () => {
 	it("lists the ranked lifters with their best set", async () => {
 		mockApiGet.mockResolvedValue({ data: DATA });
 		renderCommunity();
-		const podium = await boardLoaded();
-		expect(within(podium).getByText("lifter1")).toBeInTheDocument();
-		expect(within(podium).getByText("300 lbs × 5")).toBeInTheDocument();
-		const rest = screen.getByRole("list", { name: "Bench Press leaderboard" });
-		// top three on the podium + seven below
-		expect(within(podium).getAllByRole("listitem")).toHaveLength(3);
-		expect(within(rest).getAllByRole("listitem")).toHaveLength(7);
+		const board = await boardLoaded();
+		expect(within(board).getByText("lifter1")).toBeInTheDocument();
+		expect(within(board).getByText("300 lbs × 5")).toBeInTheDocument();
+		expect(within(board).getAllByRole("listitem")).toHaveLength(10);
 	});
 
 	it("choosing another lift shows its board with week movement", async () => {
@@ -228,10 +227,10 @@ describe("Community — lift board", () => {
 		mockApiGet.mockResolvedValue({ data: DATA });
 		renderCommunity();
 		await pickLift(user, "Squats");
-		const podium = screen.getByRole("list", { name: "Top three" });
-		expect(within(podium).getByText("405 lbs × 2")).toBeInTheDocument();
-		expect(within(podium).getByLabelText("Up 1")).toBeInTheDocument();
-		expect(within(podium).getByLabelText("Down 1")).toBeInTheDocument();
+		const board = screen.getByRole("list", { name: "Squats leaderboard" });
+		expect(within(board).getByText("405 lbs × 2")).toBeInTheDocument();
+		expect(within(board).getByLabelText("Up 1")).toBeInTheDocument();
+		expect(within(board).getByLabelText("Down 1")).toBeInTheDocument();
 	});
 
 	it("shows Most active by sessions", async () => {
@@ -298,10 +297,9 @@ describe("Community — lift board", () => {
 		await waitFor(async () =>
 			expect(await liftChips()).not.toContain("Overhead Press"),
 		);
-		expect(screen.getByRole("button", { name: "Bench Press" })).toHaveAttribute(
-			"aria-pressed",
-			"true",
-		);
+		expect(
+			screen.getByRole("button", { name: /^Bench Press/ }),
+		).toHaveAttribute("aria-pressed", "true");
 	});
 });
 
@@ -323,7 +321,7 @@ const ME_WITH_ZERCHER = {
 	],
 };
 
-// The board has loaded once its podium shows.
+// The board has loaded once its ranked list shows.
 // Signed in, Community opens on Calendar: tap Leaderboard to see the boards.
 async function showLeaderboard() {
 	const view = await screen.findByRole("group", { name: "View" });
@@ -331,31 +329,35 @@ async function showLeaderboard() {
 }
 
 function boardLoaded() {
-	return screen.findByRole("list", { name: "Top three" });
+	return screen.findByRole("list", { name: / leaderboard$/ });
 }
 
-// Names of the lift chips (the Edit lifts button isn't one).
+// Names of the lift chips, without your rank (the Edit lifts button isn't one).
 async function liftChips() {
 	const group = await screen.findByRole("group", { name: "Lift" });
 	return within(group)
 		.getAllByRole("button")
 		.filter((b) => b.hasAttribute("aria-pressed"))
-		.map((b) => b.textContent);
+		.map((b) => b.textContent.replace(/ #\d+$/, ""));
 }
 
+// A lift chip; signed in, its name ends with your rank ("Squats #2").
 async function pickLift(user, name) {
 	const group = await screen.findByRole("group", { name: "Lift" });
-	await user.click(within(group).getByRole("button", { name }));
+	await user.click(
+		within(group).getByRole("button", {
+			name: new RegExp(`^${name}( #\\d+)?$`),
+		}),
+	);
+}
+
+async function periodButton(label) {
+	const group = await screen.findByRole("group", { name: "Period" });
+	return within(group).getByRole("button", { name: label });
 }
 
 async function choosePeriod(user, label) {
-	await user.click(await screen.findByRole("button", { name: /^Period: / }));
-	await user.click(
-		within(screen.getByRole("menu", { name: "Period" })).getByRole(
-			"menuitemradio",
-			{ name: label },
-		),
-	);
+	await user.click(await periodButton(label));
 }
 
 describe("Community — choose lifts", () => {
@@ -378,7 +380,7 @@ describe("Community — choose lifts", () => {
 			await screen.findByText(/no featured lifts have been logged/i),
 		).toBeInTheDocument();
 		expect(
-			screen.queryByRole("list", { name: "Top three" }),
+			screen.queryByRole("list", { name: / leaderboard$/ }),
 		).not.toBeInTheDocument();
 	});
 
@@ -507,7 +509,7 @@ describe("Community — choose lifts", () => {
 		await showLeaderboard();
 		expect(await screen.findByText(/no lifts chosen/i)).toBeInTheDocument();
 		expect(
-			screen.queryByRole("list", { name: "Top three" }),
+			screen.queryByRole("list", { name: / leaderboard$/ }),
 		).not.toBeInTheDocument();
 	});
 });
@@ -585,20 +587,38 @@ describe("Community — signed out, get started bar", () => {
 // ── Signed in ────────────────────────────────────────────────────────────────
 
 describe("Community — signed in", () => {
-	it("shows your standing on each lift with the gap to the next spot", async () => {
+	it("shows your rank on each lift chip, and no separate standing cards", async () => {
 		signIn();
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
 		renderCommunity();
 		await showLeaderboard();
-		expect(await screen.findByText("Your standing")).toBeInTheDocument();
-		const bench = screen.getByRole("button", { name: /bench press.*#12/i });
-		expect(within(bench).getByText(/of 18/)).toBeInTheDocument();
+		const chips = await screen.findByRole("group", { name: "Lift" });
 		expect(
-			within(bench).getByText("10 lbs to pass dana (#11)"),
+			within(chips).getByRole("button", { name: "Bench Press #12" }),
 		).toBeInTheDocument();
-		const squats = screen.getByRole("button", { name: /squats.*#2/i });
 		expect(
-			within(squats).getByText("130 lbs to pass alice (#1)"),
+			within(chips).getByRole("button", { name: "Squats #2" }),
+		).toBeInTheDocument();
+		expect(screen.queryByText("Your standing")).not.toBeInTheDocument();
+	});
+
+	it("says on your row what it takes to move up", async () => {
+		const user = userEvent.setup();
+		signIn();
+		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
+		renderCommunity();
+		await showLeaderboard();
+		const bench = await boardLoaded();
+		const mine = within(bench).getByText("kavin").closest("li");
+		expect(
+			within(mine).getByText("10 lbs to pass dana (#11)"),
+		).toBeInTheDocument();
+		await pickLift(user, "Squats");
+		const squats = screen.getByRole("list", { name: "Squats leaderboard" });
+		expect(
+			within(within(squats).getByText("kavin").closest("li")).getByText(
+				"130 lbs to pass alice (#1)",
+			),
 		).toBeInTheDocument();
 	});
 
@@ -613,7 +633,6 @@ describe("Community — signed in", () => {
 		expect(mine).toHaveClass("lb-row-me");
 		expect(within(mine).getByText("12")).toBeInTheDocument();
 		expect(within(mine).getByText("185 lbs × 5")).toBeInTheDocument();
-		expect(within(mine).getByText("Oct 27")).toBeInTheDocument();
 	});
 
 	it("highlights your row when you're in the top ten", async () => {
@@ -625,12 +644,12 @@ describe("Community — signed in", () => {
 		await user.click(
 			await screen.findByRole("button", { name: /squats.*#2/i }),
 		);
-		// Second place: you're on the podium.
-		const podium = screen.getByRole("list", { name: "Top three" });
-		expect(within(podium).getByText("kavin").closest("li")).toHaveClass(
-			"lb-spot-me",
+		// Second place: your row is highlighted among the top ten.
+		const board = screen.getByRole("list", { name: "Squats leaderboard" });
+		expect(within(board).getByText("kavin").closest("li")).toHaveClass(
+			"lb-row-me",
 		);
-		expect(screen.getByRole("button", { name: "Squats" })).toHaveAttribute(
+		expect(screen.getByRole("button", { name: "Squats #2" })).toHaveAttribute(
 			"aria-pressed",
 			"true",
 		);
@@ -671,6 +690,16 @@ describe("Community — signed in", () => {
 						},
 					],
 				},
+				exercises: [
+					{
+						...DATA.exercises[1],
+						entries: [
+							entry(1, "lee", 200, 5),
+							entry(2, "mira", 185, 7),
+							entry(3, "kavin", 185, 6),
+						],
+					},
+				],
 			},
 		});
 		renderCommunity();
@@ -775,7 +804,7 @@ describe("Community — calendar view", () => {
 	});
 });
 
-// ── Redesign: chips, podium, period menu, new bests, activity ───────────────
+// ── Redesign: rank chips, ranked list, period switch, new bests, activity ───
 
 describe("Community — redesigned board", () => {
 	it("lift chips pick the board", async () => {
@@ -789,42 +818,60 @@ describe("Community — redesigned board", () => {
 			.getAllByRole("button", { pressed: false })
 			.concat(within(chips).getAllByRole("button", { pressed: true }))
 			.map((b) => b.textContent);
-		expect(names).toEqual(expect.arrayContaining(["Bench Press", "Squats"]));
+		expect(names).toEqual(
+			expect.arrayContaining(["Bench Press #12", "Squats #2"]),
+		);
 		expect(
-			within(chips).getByRole("button", { name: "Bench Press" }),
+			within(chips).getByRole("button", { name: "Bench Press #12" }),
 		).toHaveAttribute("aria-pressed", "true");
 
-		await user.click(within(chips).getByRole("button", { name: "Squats" }));
+		await user.click(within(chips).getByRole("button", { name: "Squats #2" }));
 		expect(
-			within(chips).getByRole("button", { name: "Squats" }),
+			within(chips).getByRole("button", { name: "Squats #2" }),
 		).toHaveAttribute("aria-pressed", "true");
-		const podium = screen.getByRole("list", { name: "Top three" });
-		expect(within(podium).getByText("alice")).toBeInTheDocument();
-		expect(within(podium).getByText("405 lbs × 2")).toBeInTheDocument();
+		const board = screen.getByRole("list", { name: "Squats leaderboard" });
+		expect(within(board).getByText("alice")).toBeInTheDocument();
+		expect(within(board).getByText("405 lbs × 2")).toBeInTheDocument();
 	});
 
-	it("puts the top three on a podium and lists the rest below", async () => {
+	it("ranks everyone in one list, with medals on the top three", async () => {
 		mockApiGet.mockResolvedValue({ data: DATA });
 		renderCommunity();
-		const podium = await screen.findByRole("list", { name: "Top three" });
-		expect(within(podium).getAllByRole("listitem")).toHaveLength(3);
-		expect(within(podium).getByText("lifter1")).toBeInTheDocument();
-		const rest = screen.getByRole("list", { name: "Bench Press leaderboard" });
-		expect(within(rest).getAllByRole("listitem")).toHaveLength(7);
-		expect(within(rest).getByText("lifter4")).toBeInTheDocument();
-		expect(within(rest).queryByText("lifter1")).not.toBeInTheDocument();
+		const board = await boardLoaded();
+		expect(
+			screen.queryByRole("list", { name: "Top three" }),
+		).not.toBeInTheDocument();
+		const rows = within(board).getAllByRole("listitem");
+		expect(rows).toHaveLength(10);
+		expect(rows[0]).toHaveTextContent("lifter1");
+		expect(rows[3]).toHaveTextContent("lifter4");
+		for (const n of [1, 2, 3])
+			expect(within(rows[n - 1]).getByText(String(n))).toHaveClass(
+				`lb-rank-${n}`,
+			);
+		expect(within(rows[3]).getByText("4")).not.toHaveClass("lb-rank-4");
 	});
 
-	it("the period menu switches to All time", async () => {
+	it("draws each best set as a bar against first place", async () => {
+		mockApiGet.mockResolvedValue({ data: DATA });
+		renderCommunity();
+		const board = await boardLoaded();
+		const bar = (name) =>
+			within(board).getByText(name).closest("li").querySelector(".lb-bar i")
+				.style.width;
+		expect(bar("lifter1")).toBe("100%");
+		// 210 of 300 lbs
+		expect(bar("lifter10")).toBe("70%");
+	});
+
+	it("the period switch in the card switches to All time", async () => {
 		const user = userEvent.setup();
 		mockApiGet.mockResolvedValue({ data: DATA });
 		renderCommunity();
+		const board = await screen.findByRole("region", { name: "Leaderboard" });
 		await user.click(
-			await screen.findByRole("button", { name: "Period: This month" }),
-		);
-		await user.click(
-			within(screen.getByRole("menu", { name: "Period" })).getByRole(
-				"menuitemradio",
+			within(within(board).getByRole("group", { name: "Period" })).getByRole(
+				"button",
 				{ name: "All time" },
 			),
 		);
@@ -833,9 +880,10 @@ describe("Community — redesigned board", () => {
 				params: { period: "all" },
 			}),
 		);
-		expect(
-			screen.getByRole("button", { name: "Period: All time" }),
-		).toBeInTheDocument();
+		expect(await periodButton("All time")).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
 	});
 
 	it("lists the newest bests across lifts, yours as You", async () => {
@@ -881,19 +929,6 @@ describe("Community — redesigned board", () => {
 		expect(within(active).getByText("#2 most active")).toBeInTheDocument();
 		expect(within(active).getByText("19 sessions")).toBeInTheDocument();
 	});
-
-	it("labels your standing bar with you and the lifter ahead", async () => {
-		signIn();
-		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
-		renderCommunity();
-		await showLeaderboard();
-		const bench = await screen.findByRole("button", {
-			name: /bench press.*#12/i,
-		});
-		expect(within(bench).getByText("You 185")).toBeInTheDocument();
-		expect(within(bench).getByText("dana 195")).toBeInTheDocument();
-		expect(within(bench).getByText("▲ 1 this week")).toBeInTheDocument();
-	});
 });
 
 // ── View switch: signed in opens on Calendar, signed out has no switch ──────
@@ -938,7 +973,7 @@ describe("Community — view switch", () => {
 		await screen.findByRole("group", { name: /days/i });
 		expect(mockApiGet).toHaveBeenCalledWith("/shared-calendar");
 		expect(
-			screen.queryByRole("list", { name: "Top three" }),
+			screen.queryByRole("list", { name: / leaderboard$/ }),
 		).not.toBeInTheDocument();
 	});
 
@@ -949,7 +984,7 @@ describe("Community — view switch", () => {
 		renderCommunity();
 		const view = await screen.findByRole("group", { name: "View" });
 		await user.click(within(view).getByRole("button", { name: "Leaderboard" }));
-		await boardLoaded();
-		expect(screen.getByText("Your standing")).toBeInTheDocument();
+		expect(await boardLoaded()).toBeInTheDocument();
+		expect(screen.queryByText("Your standing")).not.toBeInTheDocument();
 	});
 });

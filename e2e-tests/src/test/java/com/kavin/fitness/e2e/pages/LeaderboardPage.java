@@ -13,9 +13,10 @@ public class LeaderboardPage {
     private static final String TITLE = ".lb-title, .lb-page .ios-large-title";
     private static final String LOADED = ".lb-board-body, .lb-empty";
     // A chip per chosen lift (the Edit lifts button sits in the same row).
+    // Signed in, a chip also shows your rank: "Bench Press #3".
     private static final String LIFT_CHOICES = "[role='group'][aria-label='Lift']";
-    // "This month ⌄" menu; its accessible name is "Period: This month".
-    private static final String PERIOD = "button.lb-period";
+    // This month | All time switch in the board card.
+    private static final String PERIOD = "[role='group'][aria-label='Period']";
     private static final String EMPTY = ".lb-empty";
     // Signed in, Community opens on Calendar; this tab shows the boards.
     private static final String VIEW_LEADERBOARD =
@@ -51,18 +52,26 @@ public class LeaderboardPage {
         page.locator(LOADED).first().waitFor();
     }
 
-    /** Shows the given lift's board when it has one; no-op when it doesn't. */
+    // The lift's chip, matched by name with or without your rank after it.
     private Locator liftChip(String name) {
         return page.locator(LIFT_CHOICES).getByRole(AriaRole.BUTTON,
-                new Locator.GetByRoleOptions().setName(name).setExact(true));
+                new Locator.GetByRoleOptions().setName(java.util.regex.Pattern.compile(
+                        // Escape by hand: the browser's regex has no \Q...\E quoting.
+                        "^" + name.replaceAll("[.*+?^${}()|\\[\\]\\\\]", "\\\\$0") + "( #\\d+)?$")));
     }
 
+    /** Shows the given lift's board when it has one; no-op when it doesn't. */
     public void chooseLift(String name) {
         Locator chip = liftChip(name);
         if (chip.count() == 0) return;
         if ("true".equals(chip.getAttribute("aria-pressed"))) return;
         chip.click();
-        page.locator(LIFT_CHOICES + " button[aria-pressed='true']:text-is(\"" + name + "\")").waitFor();
+        assertPressed(chip);
+    }
+
+    private static void assertPressed(Locator button) {
+        com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat(button)
+                .hasAttribute("aria-pressed", "true");
     }
 
     public boolean isTitleVisible() {
@@ -81,20 +90,21 @@ public class LeaderboardPage {
         return awaitVisible(PERIOD);
     }
 
+    private Locator periodButton(String label) {
+        return page.locator(PERIOD).getByRole(AriaRole.BUTTON,
+                new Locator.GetByRoleOptions().setName(label).setExact(true));
+    }
+
     public String getActivePeriod() {
-        return page.locator(PERIOD).innerText().trim();
+        return page.locator(PERIOD + " button[aria-pressed='true']").innerText().trim();
     }
 
     public void choosePeriod(String label) {
-        page.locator(PERIOD).click();
-        page.getByRole(AriaRole.MENU, new Page.GetByRoleOptions().setName("Period"))
-                .getByRole(AriaRole.MENUITEMRADIO,
-                        new Locator.GetByRoleOptions().setName(label).setExact(true))
-                .click();
+        periodButton(label).click();
     }
 
     public void waitForActivePeriod(String label) {
-        page.locator(PERIOD + "[aria-label='Period: " + label + "']").waitFor();
+        assertPressed(periodButton(label));
     }
 
     public boolean isEmptyMessageVisible() {
@@ -102,7 +112,7 @@ public class LeaderboardPage {
     }
 
     private Locator boardRow(String username) {
-        // The podium and the list below it.
+        // The ranked list in the board card.
         return page.locator(".lb-board-body .lb-name").getByText(username,
                 new Locator.GetByTextOptions().setExact(true));
     }
@@ -120,6 +130,36 @@ public class LeaderboardPage {
         } catch (Exception e) {
             return false;
         }
+    }
+
+    /** Your rank on the lift's chip, e.g. "#3"; "" when the chip shows none. */
+    public String getLiftChipRank(String name) {
+        Locator rank = liftChip(name).locator(".lb-chip-rank");
+        return rank.count() == 0 ? "" : rank.innerText().trim();
+    }
+
+    /** Your highlighted row on the current board (waits up to 5s); null if absent. */
+    private Locator myRow(String username) {
+        Locator row = page.locator(".lb-board-body li.lb-row-me").filter(
+                new Locator.FilterOptions().setHasText(username));
+        try {
+            row.first().waitFor(new Locator.WaitForOptions().setTimeout(5000));
+            return row.first();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    public boolean isMyRowHighlighted(String username) {
+        return myRow(username) != null;
+    }
+
+    /** What your row says it takes to move up, e.g. "10 lbs to pass dana (#2)". */
+    public String getMyRowGapText(String username) {
+        Locator row = myRow(username);
+        if (row == null) return "";
+        Locator gap = row.locator(".lb-row-gap-to");
+        return gap.count() == 0 ? "" : gap.innerText().trim();
     }
 
     // ── Choose lifts dialog (signed in) ──────────────────────────────────────

@@ -44,13 +44,6 @@
 
 /* ── Header (signed in) ── */
 
-/* ── Segmented choice ── */
-
-.lb-stand:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: 1px;
-}
-
 /* ── Cards ── */
 .lb-card {
 	background: var(--bg-card);
@@ -102,115 +95,6 @@
 	margin: 0 0 6px 16px;
 }
 
-/* Standing: one card per lift (phones swipe between them). */
-.lb-standing {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-	gap: 12px;
-}
-
-.lb-stand {
-	display: flex;
-	flex-direction: column;
-	gap: 12px;
-	padding: 16px;
-	text-align: left;
-	font-family: var(--font);
-	line-height: 1.3;
-	color: var(--fg);
-	background: var(--bg-card);
-	border: 0;
-	border-radius: var(--radius-lg);
-	box-shadow: inset 0 0 0 1.5px transparent;
-	cursor: pointer;
-}
-
-.lb-stand.on {
-	box-shadow: inset 0 0 0 1.5px var(--accent);
-}
-
-.lb-stand-head,
-.lb-stand-main,
-.lb-bar-ends {
-	display: flex;
-	justify-content: space-between;
-	gap: 12px;
-}
-
-.lb-stand-head {
-	align-items: center;
-}
-
-.lb-stand-lift {
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-	font-size: 0.9375rem;
-	font-weight: var(--fw-semibold);
-}
-
-.lb-week {
-	flex: none;
-	padding: 3px 8px;
-	border-radius: var(--radius-full);
-	font-size: 0.75rem;
-	font-weight: var(--fw-semibold);
-}
-
-.lb-week.up {
-	color: var(--success);
-	background: var(--success-light);
-}
-
-.lb-week.down {
-	color: var(--danger);
-	background: var(--danger-light);
-}
-
-.lb-stand-main {
-	align-items: flex-end;
-}
-
-.lb-stand-rank {
-	font-size: 2.5rem;
-	font-weight: 800;
-	line-height: 1;
-	letter-spacing: -0.02em;
-}
-
-.lb-stand-rank small {
-	font-size: 1.0625rem;
-	font-weight: var(--fw-medium);
-	letter-spacing: 0;
-	color: var(--muted);
-}
-
-.lb-stand-best {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-end;
-	gap: 2px;
-	font-size: 1.0625rem;
-	font-weight: var(--fw-semibold);
-	text-align: right;
-}
-
-.lb-stand-best small,
-.lb-bar-ends {
-	font-size: 0.75rem;
-	font-weight: var(--fw-normal);
-	color: var(--muted);
-}
-
-.lb-stand-gap {
-	font-size: 0.875rem;
-}
-
-.lb-bar-ends {
-	margin-top: -6px;
-}
-
 /* Bars grow in, like Today's progress bars. */
 .lb-bar {
 	display: block;
@@ -242,10 +126,6 @@
 	background: var(--accent);
 }
 
-.lb-dots {
-	display: none;
-}
-
 /* ── Board ── */
 .lb-board {
 	display: flex;
@@ -264,8 +144,7 @@
 	scrollbar-width: none;
 }
 
-.lb-chips::-webkit-scrollbar,
-.lb-standing::-webkit-scrollbar {
+.lb-chips::-webkit-scrollbar {
 	display: none;
 }
 
@@ -299,20 +178,54 @@
 	color: var(--accent);
 }
 
+/* Your rank on each lift, beside its name. */
+.lb-chip-rank {
+	font-size: 0.75rem;
+	font-weight: var(--fw-bold);
+	color: var(--accent);
+}
+
+.lb-chip.on .lb-chip-rank {
+	color: var(--accent-light);
+}
+
+/* One card: the lifter count and period switch, then everyone ranked. */
+.lb-board-card {
+	background: var(--bg-card);
+	border-radius: var(--radius-lg);
+}
+
 .lb-board-head {
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 12px;
-	padding-top: 4px;
+	padding: 10px 12px 10px 16px;
+	border-bottom: 0.5px solid var(--border);
 }
 
-.lb-board-head .lb-section-title {
-	margin-bottom: 0;
+.lb-board-count {
+	font-size: 0.8125rem;
+	color: var(--muted);
 }
 
 .lb-period {
-	font-size: 0.9375rem;
+	flex: none;
+	width: 176px;
+}
+
+/* The list sits under the card's header, so only its bottom corners round. */
+.lb-board-card .lb-list > :first-child {
+	border-radius: 0;
+}
+
+.lb-board-card .lb-list > :last-child {
+	border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+}
+
+.lb-board-card .lb-empty {
+	margin: 0;
+	padding: 16px;
 }
 
 /* A new lift or period eases in. */
@@ -323,112 +236,11 @@
 	animation: lb-in 280ms var(--ios-spring) both;
 }
 
-.lb-podium {
-	display: grid;
-	grid-template-columns: repeat(3, minmax(0, 1fr));
-	align-items: end;
-	gap: 8px;
-	margin: 0;
-	padding: 20px 12px 0;
-	list-style: none;
-	background: var(--bg-card);
-	border-radius: var(--radius-lg);
-	overflow: hidden;
-}
-
-.lb-spot {
-	display: flex;
-	flex-direction: column;
-	align-items: center;
-	gap: 4px;
-	min-width: 0;
-	text-align: center;
-	line-height: 1.3;
-}
-
-.lb-spot-1 {
-	order: 2;
-	--ring: var(--lb-gold);
-	--base: 84px;
-}
-
-.lb-spot-2 {
-	order: 1;
-	--ring: var(--lb-silver);
-	--base: 58px;
-}
-
-.lb-spot-3 {
-	order: 3;
-	--ring: var(--lb-bronze);
-	--base: 40px;
-}
-
-.lb-spot-av {
-	width: 48px;
-	height: 48px;
-	margin-bottom: 6px;
-	font-size: 1.1875rem;
-	box-shadow:
-		0 0 0 3px var(--bg-card),
-		0 0 0 5px var(--ring);
-}
-
-.lb-spot-1 .lb-spot-av {
-	width: 58px;
-	height: 58px;
-	font-size: 1.375rem;
-}
-
-.lb-spot-who {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	gap: 4px;
-	max-width: 100%;
-	font-size: 0.875rem;
-	font-weight: var(--fw-semibold);
-}
-
-.lb-spot-who .lb-name,
 .lb-row-name .lb-name {
 	min-width: 0;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-}
-
-.lb-spot-set {
-	font-size: 0.8125rem;
-	color: var(--muted);
-}
-
-.lb-spot-base {
-	align-self: stretch;
-	display: grid;
-	place-items: center;
-	height: var(--base);
-	margin-top: 8px;
-	border-radius: 10px 10px 0 0;
-	background: var(--bg);
-	color: var(--muted);
-	font-size: 1.375rem;
-	font-weight: 800;
-	transform-origin: bottom;
-	animation: lb-rise 520ms var(--ios-spring) both;
-}
-
-.lb-spot-2 .lb-spot-base {
-	animation-delay: 60ms;
-}
-
-.lb-spot-3 .lb-spot-base {
-	animation-delay: 120ms;
-}
-
-.lb-spot-me .lb-spot-base {
-	background: var(--accent-light);
-	color: var(--accent);
 }
 
 /* Fourth place down, and the other lists: iOS inset lists. */
@@ -466,7 +278,7 @@
 }
 
 .lb-row {
-	--inset: 78px;
+	--inset: 84px;
 }
 
 .lb-list > :first-child {
@@ -483,7 +295,9 @@
 
 .lb-row-rank {
 	flex: none;
-	width: 18px;
+	display: grid;
+	place-items: center;
+	width: 24px;
 	text-align: center;
 	font-size: 0.9375rem;
 	font-weight: var(--fw-semibold);
@@ -510,7 +324,6 @@
 	font-weight: var(--fw-medium);
 }
 
-.lb-row-date,
 .lb-feed-date {
 	font-size: 0.75rem;
 	color: var(--muted);
@@ -521,6 +334,18 @@
 	font-size: 0.9375rem;
 	font-weight: var(--fw-medium);
 	font-variant-numeric: tabular-nums;
+}
+
+/* Each best set against first place; your row says what moving up takes. */
+.lb-bar--row {
+	height: 4px;
+	margin-top: 3px;
+	background: var(--border-dim);
+}
+
+.lb-row-gap-to {
+	font-size: 0.75rem;
+	color: var(--accent);
 }
 
 .lb-row .lb-move {
@@ -748,7 +573,6 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.lb-bar i,
-	.lb-spot-base,
 	.lb-spark i,
 	.lb-board-body {
 		animation: none;
@@ -942,51 +766,12 @@ body:has(.lb-public)::before {
 		font-size: var(--fs-xl);
 	}
 
-	/* Standing cards and lift chips run edge to edge and scroll sideways,
-	   snapping card by card. */
-	.lb-standing,
+	/* Lift chips run edge to edge and scroll sideways. */
 	.lb-chips {
 		margin: 0 -16px;
 		padding-left: 16px;
 		padding-right: 16px;
 		scroll-padding: 0 16px;
-	}
-
-	.lb-standing {
-		display: flex;
-		gap: 10px;
-		overflow-x: auto;
-		overscroll-behavior-x: contain;
-		scroll-snap-type: x mandatory;
-		scrollbar-width: none;
-	}
-
-	.lb-stand {
-		flex: 0 0 calc(100% - 40px);
-		scroll-snap-align: start;
-	}
-
-	.lb-stand:only-child {
-		flex-basis: 100%;
-	}
-
-	.lb-dots {
-		display: flex;
-		justify-content: center;
-		gap: 6px;
-		margin-top: 10px;
-	}
-
-	.lb-dots i {
-		width: 6px;
-		height: 6px;
-		border-radius: 50%;
-		background: var(--border-strong);
-		transition: background-color 200ms ease;
-	}
-
-	.lb-dots i.on {
-		background: var(--fg);
 	}
 
 	/* Your row stays pinned above the tab bar while it's off-screen. */

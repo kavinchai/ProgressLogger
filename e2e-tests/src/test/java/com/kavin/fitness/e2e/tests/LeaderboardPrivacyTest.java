@@ -83,6 +83,26 @@ public class LeaderboardPrivacyTest extends BaseTest {
         }
     }
 
+    @Test(priority = 2, dependsOnMethods = "enableShareDataShowsUserOnLeaderboard")
+    public void sharingShowsYourRankOnTheChipAndYourRow() {
+        step("verify the Bench Press chip shows your rank");
+        String rank = leaderboard.getLiftChipRank("Bench Press");
+        if (!rank.matches("#\\d+")) {
+            throw new AssertionError("Expected a rank like '#3' on the Bench Press chip, got: '"
+                    + rank + "'");
+        }
+
+        step("verify your row is highlighted and says what it takes to move up");
+        if (!leaderboard.isMyRowHighlighted(testUsername)) {
+            throw new AssertionError("Expected '" + testUsername + "' row to be highlighted");
+        }
+        String gap = leaderboard.getMyRowGapText(testUsername);
+        if (!(gap.equals("You're #1") || gap.contains("to pass"))) {
+            throw new AssertionError("Expected your row to say what moving up takes, got: '"
+                    + gap + "'");
+        }
+    }
+
     @Test(priority = 3, dependsOnMethods = "enableShareDataShowsUserOnLeaderboard")
     public void disableShareDataRemovesUserFromLeaderboard() {
         step("navigate to Settings and toggle share data OFF");
