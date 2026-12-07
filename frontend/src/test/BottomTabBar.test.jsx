@@ -1,10 +1,17 @@
-import { describe, expect, it, vi, afterEach } from "vitest";
+import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import BottomTabBar from "../components/layout/BottomTabBar";
 
 vi.mock("../components/layout/BottomTabBar.css", () => ({}));
+vi.mock("../native/haptics", () => ({ tapSelection: vi.fn() }));
+vi.mock("../utils/navTransition", () => ({
+	navTransition: vi.fn((direction, update) => update()),
+}));
+
+import { tapSelection } from "../native/haptics";
+import { navTransition } from "../utils/navTransition";
 
 function renderAt(path) {
 	return render(
@@ -34,5 +41,40 @@ describe("BottomTabBar", () => {
 		renderAt("/today");
 		await userEvent.click(screen.getByRole("link", { name: "History" }));
 		expect(heard).not.toHaveBeenCalled();
+	});
+});
+
+function Where() {
+	return <p data-testid="where">{useLocation().pathname}</p>;
+}
+
+describe("BottomTabBar — switching tabs", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		window.scrollTo = vi.fn();
+	});
+
+	it("another tab fades in, with a tick", async () => {
+		render(
+			<MemoryRouter initialEntries={["/today"]}>
+				<BottomTabBar />
+				<Where />
+			</MemoryRouter>,
+		);
+		await userEvent.click(screen.getByRole("link", { name: "History" }));
+		expect(navTransition).toHaveBeenCalledWith("tab", expect.any(Function));
+		expect(screen.getByTestId("where")).toHaveTextContent("/history");
+		expect(tapSelection).toHaveBeenCalledTimes(1);
+	});
+
+	it("tapping the tab you're on scrolls to the top, with a tick", async () => {
+		renderAt("/today");
+		await userEvent.click(screen.getByRole("link", { name: "Today" }));
+		expect(window.scrollTo).toHaveBeenCalledWith({
+			top: 0,
+			behavior: "smooth",
+		});
+		expect(tapSelection).toHaveBeenCalledTimes(1);
+		expect(navTransition).not.toHaveBeenCalled();
 	});
 });

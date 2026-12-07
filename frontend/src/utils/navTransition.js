@@ -18,4 +18,6 @@ export function navTransition(direction, update) {
 	root.dataset.nav = direction;
 	const transition = document.startViewTransition(() => flushSync(update));
 	transition.finished.finally(() => delete root.dataset.nav);
+	// A quick second tap skips this one; that's fine, not an error.
+	transition.ready.catch(() => {});
 }

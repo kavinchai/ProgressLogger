@@ -529,16 +529,12 @@ describe("Community — signed out", () => {
 			expect(link).toHaveAttribute("href", "/login?mode=signup");
 	});
 
-	it("pitches the app and invites the visitor to find their rank", async () => {
+	it("invites the visitor to find their rank", async () => {
 		mockApiGet.mockResolvedValue({ data: DATA });
 		renderCommunity();
 		expect(
-			await screen.findByRole("heading", { name: /see where you rank/i }),
-		).toBeInTheDocument();
-		expect(screen.getByRole("link", { name: /find out/i })).toHaveAttribute(
-			"href",
-			"/login?mode=signup",
-		);
+			await screen.findByRole("link", { name: /find out/i }),
+		).toHaveAttribute("href", "/login?mode=signup");
 		expect(screen.getByText(/how it works/i)).toBeInTheDocument();
 	});
 
@@ -556,6 +552,33 @@ describe("Community — signed out", () => {
 		renderCommunity();
 		await boardLoaded();
 		expect(screen.queryByText("Your standing")).not.toBeInTheDocument();
+	});
+});
+
+describe("Community — signed out, get started bar", () => {
+	it("has a bar to create an account or sign in", async () => {
+		mockApiGet.mockResolvedValue({ data: DATA });
+		renderCommunity();
+		await boardLoaded();
+		const bar = screen.getByRole("region", { name: "Get started" });
+		expect(
+			within(bar).getByRole("link", { name: "Create free account" }),
+		).toHaveAttribute("href", "/login?mode=signup");
+		expect(
+			within(bar).getByText(/already have an account/i),
+		).toBeInTheDocument();
+		expect(within(bar).getByRole("link", { name: "Sign in" })).toHaveAttribute(
+			"href",
+			"/login",
+		);
+	});
+
+	it("no longer opens with the pitch", async () => {
+		mockApiGet.mockResolvedValue({ data: DATA });
+		renderCommunity();
+		await boardLoaded();
+		expect(screen.queryByText(/log your lifts/i)).not.toBeInTheDocument();
+		expect(screen.queryByText(/stays private/i)).not.toBeInTheDocument();
 	});
 });
 

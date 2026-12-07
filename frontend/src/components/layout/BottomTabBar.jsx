@@ -1,5 +1,7 @@
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import { Home, History, TrendingUp, Users, Settings } from "lucide-react";
+import { tapSelection } from "../../native/haptics";
+import { navTransition } from "../../utils/navTransition";
 import "./BottomTabBar.css";
 
 const navItems = [
@@ -12,19 +14,26 @@ const navItems = [
 
 export default function BottomTabBar() {
 	const { pathname } = useLocation();
+	const navigate = useNavigate();
 	return (
 		<nav className="bottom-tab-bar" aria-label="Primary">
 			{navItems.map(({ to, label, Icon }) => (
 				<NavLink
 					key={to}
 					to={to}
-					// Tapping the tab you're on tells that page, which can reset
-					// (Today jumps back to today).
-					onClick={() => {
+					// Another tab fades in. Tapping the tab you're on scrolls to the
+					// top and tells that page, which can reset (Today jumps back to
+					// today).
+					onClick={(e) => {
+						e.preventDefault();
+						tapSelection();
 						if (pathname === to) {
+							window.scrollTo({ top: 0, behavior: "smooth" });
 							window.dispatchEvent(
 								new CustomEvent("tab-reselect", { detail: to }),
 							);
+						} else {
+							navTransition("tab", () => navigate(to));
 						}
 					}}
 					className={({ isActive }) =>

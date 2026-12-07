@@ -822,6 +822,11 @@ body:has(.lb-public)::before {
 	flex: 1;
 }
 
+/* Phones only (see the phone section); wider screens use the top bar. */
+.lb-get-started {
+	display: none;
+}
+
 .lb-wrap {
 	max-width: 1200px;
 	margin: 0 auto;
@@ -829,40 +834,6 @@ body:has(.lb-public)::before {
 	display: flex;
 	flex-direction: column;
 	gap: var(--space-lg);
-}
-
-.lb-hero {
-	display: grid;
-	grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
-	gap: var(--space-2xl);
-	align-items: center;
-	padding: var(--space-lg) 0;
-}
-
-.lb-hero-title {
-	font-size: 34px;
-	line-height: 1.15;
-	letter-spacing: -0.03em;
-	margin-bottom: 12px;
-}
-
-.lb-hero-title em {
-	display: block;
-	font-style: normal;
-	color: var(--accent);
-}
-
-.lb-hero p {
-	color: var(--muted);
-	max-width: 460px;
-	margin: 0 0 16px;
-}
-
-.lb-cta {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 10px;
-	margin-bottom: 10px;
 }
 
 .lb-locked {
@@ -963,11 +934,6 @@ body:has(.lb-public)::before {
 	.lb-grid {
 		grid-template-columns: minmax(0, 1fr);
 	}
-
-	.lb-hero {
-		grid-template-columns: minmax(0, 1fr);
-		gap: var(--space-lg);
-	}
 }
 
 /* ── Phone ── */
@@ -1038,16 +1004,52 @@ body:has(.lb-public)::before {
 		gap: var(--space-sm);
 	}
 
-	.lb-public .lb-topbar .btn-primary {
+	.lb-public .lb-topbar .btn {
 		display: none;
+	}
+
+	/* Create account / Sign in, pinned to the bottom in thumb reach. */
+	.lb-public {
+		padding-bottom: calc(132px + env(safe-area-inset-bottom, 0px));
+	}
+
+	.lb-get-started {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		position: fixed;
+		left: 0;
+		right: 0;
+		bottom: 0;
+		z-index: 50;
+		padding: 12px var(--space-md) calc(10px + env(safe-area-inset-bottom, 0px));
+		background: color-mix(in srgb, var(--bg-card) 88%, transparent);
+		-webkit-backdrop-filter: saturate(180%) blur(20px);
+		backdrop-filter: saturate(180%) blur(20px);
+		border-top: 0.5px solid var(--border-strong);
+	}
+
+	.lb-get-started .btn {
+		justify-content: center;
+		min-height: 48px;
+		font-size: 16px;
+	}
+
+	.lb-get-started p {
+		margin: 0;
+		padding: 6px;
+		text-align: center;
+		font-size: 15px;
+		color: var(--muted);
+	}
+
+	.lb-get-started a:not(.btn) {
+		font-weight: var(--fw-semibold);
+		color: var(--accent);
 	}
 
 	.lb-wrap {
 		padding: var(--space-md);
-	}
-
-	.lb-hero-title {
-		font-size: 26px;
 	}
 
 	.lb-stats {

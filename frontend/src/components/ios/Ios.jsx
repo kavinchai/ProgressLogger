@@ -137,7 +137,10 @@ export function Switch({ checked, onChange, label, disabled }) {
 			aria-label={label}
 			disabled={disabled}
 			className={"ios-switch" + (checked ? " on" : "")}
-			onClick={() => onChange(!checked)}
+			onClick={() => {
+				tapSelection();
+				onChange(!checked);
+			}}
 		/>
 	);
 }

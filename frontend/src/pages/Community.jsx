@@ -534,57 +534,34 @@ function MostActive({ users, activity, me }) {
 
 // ── Signed-out extras ───────────────────────────────────────────────────────
 
-function Hero({ board, setLabel }) {
+/** A peek at one live board, inviting the visitor to find their rank. */
+function Preview({ board, setLabel }) {
+	if (!board) return null;
 	return (
-		<section className="lb-hero">
-			<div>
-				<h1 className="lb-title lb-hero-title">
-					Log your lifts. <em>See where you rank.</em>
-				</h1>
-				<p>
-					Progress Logger tracks your workouts, meals, weight and steps. Lifters
-					who opt in are ranked on every lift, so you always know what to chase
-					next.
-				</p>
-				<div className="lb-cta">
-					<Link to="/login?mode=signup" className="btn btn-primary">
-						Create free account
-					</Link>
-					<Link to="/login" className="btn">
-						Sign in
-					</Link>
-				</div>
-				<p className="lb-muted">
-					Free. Your data stays private unless you turn on sharing.
-				</p>
+		<div className="lb-card lb-preview">
+			<div className="lb-card-head">
+				<h2 className="lb-card-title">{board.exerciseName}</h2>
+				<span className="lb-muted">Live</span>
 			</div>
-			{board && (
-				<div className="lb-card lb-preview">
-					<div className="lb-card-head">
-						<h2 className="lb-card-title">{board.exerciseName}</h2>
-						<span className="lb-muted">Live</span>
-					</div>
-					<ol className="lb-active">
-						{board.entries.slice(0, PREVIEW_ROWS).map((e) => (
-							<li key={e.username}>
-								<Rank n={e.rank} />
-								<span className="lb-name">{e.username}</span>
-								<span className="lb-muted">
-									{setLabel(e.bestWeight, e.bestReps)}
-								</span>
-							</li>
-						))}
-					</ol>
-					<div className="lb-locked">
-						<span aria-hidden="true">? · you · ??? × ?</span>
-						<span>Where would you rank?</span>
-						<Link to="/login?mode=signup" className="btn btn-primary btn-sm">
-							Find out
-						</Link>
-					</div>
-				</div>
-			)}
-		</section>
+			<ol className="lb-active">
+				{board.entries.slice(0, PREVIEW_ROWS).map((e) => (
+					<li key={e.username}>
+						<Rank n={e.rank} />
+						<span className="lb-name">{e.username}</span>
+						<span className="lb-muted">
+							{setLabel(e.bestWeight, e.bestReps)}
+						</span>
+					</li>
+				))}
+			</ol>
+			<div className="lb-locked">
+				<span aria-hidden="true">? · you · ??? × ?</span>
+				<span>Where would you rank?</span>
+				<Link to="/login?mode=signup" className="btn btn-primary btn-sm">
+					Find out
+				</Link>
+			</div>
+		</div>
 	);
 }
 
@@ -688,7 +665,7 @@ function statusMessage(data, error, authenticated) {
 	);
 }
 
-/** The page for visitors who aren't signed in: a pitch, then the boards. */
+/** The page for visitors who aren't signed in: a peek, then the boards. */
 function PublicCommunity({ preview, status, data, period, board, setLabel }) {
 	return (
 		<div className="lb-page lb-public">
@@ -703,7 +680,7 @@ function PublicCommunity({ preview, status, data, period, board, setLabel }) {
 				</Link>
 			</header>
 			<div className="lb-wrap">
-				<Hero board={preview} setLabel={setLabel} />
+				<Preview board={preview} setLabel={setLabel} />
 				{status ?? (
 					<>
 						<Stats data={data} period={period} />
@@ -712,6 +689,16 @@ function PublicCommunity({ preview, status, data, period, board, setLabel }) {
 					</>
 				)}
 			</div>
+			{/* Phones: pinned to the bottom, in thumb reach (the top bar's
+			    buttons show on wider screens instead). */}
+			<section className="lb-get-started" aria-label="Get started">
+				<Link to="/login?mode=signup" className="btn btn-primary">
+					Create free account
+				</Link>
+				<p>
+					I already have an account · <Link to="/login">Sign in</Link>
+				</p>
+			</section>
 		</div>
 	);
 }

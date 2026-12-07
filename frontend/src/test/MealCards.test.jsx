@@ -11,6 +11,7 @@ vi.mock("../native/haptics", () => ({
 	tapSuccess: vi.fn(),
 	tapDelete: vi.fn(),
 	tapLight: vi.fn(),
+	tapSelection: vi.fn(),
 }));
 // One shared toast stub so tests can check the Undo bar.
 const toast = vi.hoisted(() => ({

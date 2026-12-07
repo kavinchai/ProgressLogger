@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import { useState } from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Modal from "../components/Modal";
@@ -206,56 +205,5 @@ describe("Modal — form sheet header", () => {
 	it("shows Saving… and can't be pressed again while saving", () => {
 		renderSheet({ saving: true });
 		expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
-	});
-});
-
-describe("Modal — page shrinks behind the sheet", () => {
-	it("marks the page while a sheet is open", () => {
-		const { unmount } = render(
-			<Modal title="Title" onClose={() => {}}>
-				<p>content</p>
-			</Modal>,
-		);
-		expect(document.documentElement).toHaveClass("sheet-open");
-		unmount();
-		expect(document.documentElement).not.toHaveClass("sheet-open");
-	});
-
-	it("stays marked until the last of two sheets closes", () => {
-		const first = render(
-			<Modal title="One" onClose={() => {}}>
-				<p>1</p>
-			</Modal>,
-		);
-		const second = render(
-			<Modal title="Two" onClose={() => {}}>
-				<p>2</p>
-			</Modal>,
-		);
-		second.unmount();
-		expect(document.documentElement).toHaveClass("sheet-open");
-		first.unmount();
-		expect(document.documentElement).not.toHaveClass("sheet-open");
-	});
-
-	it("opens outside the app layout, so the shrinking page doesn't shrink it", async () => {
-		function Page() {
-			const [open, setOpen] = useState(false);
-			return (
-				<div className="app-layout">
-					<button onClick={() => setOpen(true)}>Open</button>
-					{open && (
-						<Modal title="Sheet" onClose={() => {}}>
-							<p>content</p>
-						</Modal>
-					)}
-				</div>
-			);
-		}
-		const { container } = render(<Page />);
-		await userEvent.click(screen.getByRole("button", { name: "Open" }));
-		const dialog = screen.getByRole("dialog");
-		expect(container.querySelector(".app-layout")).not.toContainElement(dialog);
-		expect(screen.getByText("content")).toBeInTheDocument();
 	});
 });

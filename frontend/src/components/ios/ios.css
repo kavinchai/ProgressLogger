@@ -383,6 +383,12 @@
 	animation-timing-function: var(--ios-spring);
 	animation-fill-mode: both;
 }
+:root[data-nav="tab"]::view-transition-old(root),
+:root[data-nav="tab"]::view-transition-new(root) {
+	/* Switching tabs: a quick cross-fade (the browser's default fade). */
+	animation-duration: 180ms;
+	animation-timing-function: ease;
+}
 :root[data-nav="push"]::view-transition-old(root) {
 	animation-name: ios-nav-under;
 }

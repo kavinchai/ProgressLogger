@@ -53,9 +53,22 @@
 
 	.bottom-tab-icon {
 		flex-shrink: 0;
+		transition: transform 320ms var(--ios-spring);
+	}
+
+	/* The icon dips while pressed and springs back. */
+	.bottom-tab-link:active .bottom-tab-icon {
+		transform: scale(0.82);
+		transition: transform 90ms ease-out;
 	}
 
 	.bottom-tab-label {
 		line-height: 1;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.bottom-tab-link:active .bottom-tab-icon {
+		transform: none;
 	}
 }

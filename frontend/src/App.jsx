@@ -1,10 +1,4 @@
-import {
-	BrowserRouter,
-	Routes,
-	Route,
-	Navigate,
-	useLocation,
-} from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { useEffect, useState } from "react";
 import useAuthStore from "./store/authStore";
 import useTheme from "./hooks/useTheme";
@@ -32,16 +26,8 @@ import Settings from "./pages/Settings";
 import ClaudeSetup from "./pages/ClaudeSetup";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import OfflineBanner from "./components/OfflineBanner";
+import ScrollMemory from "./components/ScrollMemory";
 import AchievementCelebration from "./components/achievements/AchievementCelebration";
-
-function ScrollToTop() {
-	const { pathname } = useLocation();
-	useEffect(() => {
-		document.documentElement.scrollTop = 0;
-		document.body.scrollTop = 0;
-	}, [pathname]);
-	return null;
-}
 
 const AUTO_SYNC_DAYS = 7;
 
@@ -123,7 +109,7 @@ export default function App() {
 
 	return (
 		<BrowserRouter>
-			<ScrollToTop />
+			<ScrollMemory />
 			<AppLock>
 				<AppLayout>
 					<Routes>
