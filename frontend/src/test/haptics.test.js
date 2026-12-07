@@ -3,6 +3,8 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 const haptics = vi.hoisted(() => ({
 	notification: vi.fn(() => Promise.resolve()),
 	impact: vi.fn(() => Promise.resolve()),
+	selectionStart: vi.fn(() => Promise.resolve()),
+	selectionChanged: vi.fn(() => Promise.resolve()),
 }));
 const platform = vi.hoisted(() => ({ native: true, name: "ios" }));
 
@@ -18,7 +20,12 @@ vi.mock("@capacitor/haptics", () => ({
 	NotificationType: { Success: "SUCCESS" },
 }));
 
-import { tapDelete, tapLight, tapSuccess } from "../native/haptics";
+import {
+	tapDelete,
+	tapLight,
+	tapSelection,
+	tapSuccess,
+} from "../native/haptics";
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -58,5 +65,23 @@ describe("haptics outside the iOS app", () => {
 		tapLight();
 		expect(haptics.notification).not.toHaveBeenCalled();
 		expect(haptics.impact).not.toHaveBeenCalled();
+	});
+});
+
+describe("selection tick", () => {
+	it("tapSelection plays the iOS selection tick", async () => {
+		tapSelection();
+		await vi.waitFor(() =>
+			expect(haptics.selectionChanged).toHaveBeenCalledTimes(1),
+		);
+		expect(haptics.selectionStart).toHaveBeenCalledTimes(1);
+	});
+
+	it("does nothing in a browser", async () => {
+		platform.native = false;
+		platform.name = "web";
+		tapSelection();
+		await Promise.resolve();
+		expect(haptics.selectionStart).not.toHaveBeenCalled();
 	});
 });

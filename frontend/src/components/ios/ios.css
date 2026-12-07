@@ -472,6 +472,22 @@
 	transform: scale(0.96);
 	transition: none;
 }
+/* Buttons and chips shrink a little while pressed and spring back. */
+html .btn,
+html .hcal-chip,
+html .modal-close {
+	transition:
+		transform 200ms var(--ios-spring),
+		background 200ms ease,
+		color 200ms ease,
+		border-color 200ms ease;
+}
+html .btn:active:not(:disabled),
+html .hcal-chip:active,
+html .modal-close:active {
+	transform: scale(0.96);
+	transition: none;
+}
 .achievements-entry,
 .volume-card,
 .lb-stand {
@@ -504,7 +520,10 @@
 	.ios-back:active,
 	.ios-pulldown:active,
 	.ios-period-nav button:active,
-	.modal-header-btn:active {
+	.modal-header-btn:active,
+	html .btn:active,
+	html .hcal-chip:active,
+	html .modal-close:active {
 		transform: none;
 	}
 }

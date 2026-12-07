@@ -17,9 +17,16 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Today from "../pages/Today";
+import { tapSelection } from "../native/haptics";
 
 // ── Static mocks ─────────────────────────────────────────────────────────────
 
+vi.mock("../native/haptics", () => ({
+	tapSuccess: vi.fn(),
+	tapDelete: vi.fn(),
+	tapLight: vi.fn(),
+	tapSelection: vi.fn(),
+}));
 vi.mock("../pages/Today.css", () => ({}));
 vi.mock("../components/DailyProgressBar.css", () => ({}));
 
@@ -1312,5 +1319,16 @@ describe("Today — earlier days", () => {
 				dayType: "rest",
 			}),
 		);
+	});
+});
+
+describe("Today — selection tick", () => {
+	it("the day type switch ticks when tapped", async () => {
+		setup({ nutrition: [NUTRITION_ENTRY] });
+		render(<Today />);
+		await userEvent.click(
+			screen.getByRole("button", { name: "Day type: Training day" }),
+		);
+		expect(tapSelection).toHaveBeenCalledTimes(1);
 	});
 });

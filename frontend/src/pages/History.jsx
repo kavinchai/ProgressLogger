@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ChevronRight, Dumbbell } from "lucide-react";
+import { tapSelection } from "../native/haptics";
 import useWeightLog from "../hooks/useWeightLog";
 import useNutrition from "../hooks/useNutrition";
 import useWorkouts from "../hooks/useWorkouts";
@@ -268,7 +269,10 @@ export default function History() {
 							type="button"
 							className="hcal-switch"
 							aria-label={week ? "Show month" : "Show week"}
-							onClick={toggleView}
+							onClick={() => {
+								tapSelection();
+								toggleView();
+							}}
 						>
 							<svg
 								viewBox="0 0 24 24"
@@ -297,7 +301,10 @@ export default function History() {
 						type="button"
 						className={`hcal-chip hcal-chip--${c.key}`}
 						aria-pressed={!!show[c.key]}
-						onClick={() => setShow((s) => ({ ...s, [c.key]: !s[c.key] }))}
+						onClick={() => {
+							tapSelection();
+							setShow((s) => ({ ...s, [c.key]: !s[c.key] }));
+						}}
 					>
 						<span className="hcal-chip-dot" aria-hidden="true" />
 						{c.label}

@@ -1,8 +1,29 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import "./Modal.css";
 
 const DRAG_CLOSE_PX = 80; // drag the sheet down this far to close it
 const SPRING = "cubic-bezier(0.32, 0.72, 0, 1)";
+let openSheets = 0; // the page stays shrunk until the last sheet closes
+
+// While a sheet is open the page behind shrinks back like a card (see
+// html.sheet-open in global.css), from just under the status bar.
+function shrinkPage() {
+	if (openSheets++ > 0) return;
+	const page = document.querySelector(".main-content");
+	if (page) {
+		const statusBar =
+			parseFloat(getComputedStyle(document.body).paddingTop) || 0;
+		const y = statusBar - page.getBoundingClientRect().top;
+		page.style.setProperty("--sheet-y", `${y}px`);
+	}
+	document.documentElement.classList.add("sheet-open");
+}
+
+function unshrinkPage() {
+	if (--openSheets > 0) return;
+	document.documentElement.classList.remove("sheet-open");
+}
 
 // The page's styles as constructable sheets, for the closing copy below.
 function pageStyles() {
@@ -84,6 +105,11 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 	const drag = useRef(null); // { startY, y } while a finger is down
 	const [dragY, setDragY] = useState(0);
 	const overlayRef = useRef(null);
+	// In the app the sheet sits outside the page, so the page can shrink
+	// behind it without shrinking the sheet too.
+	const [portal] = useState(() =>
+		document.querySelector(".app-layout") ? document.body : null,
+	);
 
 	useLayoutEffect(() => {
 		const overlay = overlayRef.current;
@@ -149,8 +175,10 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 	// Hide body scrollbar and restore focus on close
 	useEffect(() => {
 		document.body.style.overflow = "hidden";
+		shrinkPage();
 		return () => {
 			document.body.style.overflow = "";
+			unshrinkPage();
 			// Restore focus to the element that triggered the modal
 			if (
 				previousActiveElement.current &&
@@ -183,7 +211,7 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 
 	const titleId = `modal-title-${Math.random().toString(36).slice(2, 9)}`;
 
-	return (
+	const sheet = (
 		<div className="modal-overlay" ref={overlayRef} onClick={onClose}>
 			<dialog
 				open
@@ -244,4 +272,5 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 			</dialog>
 		</div>
 	);
+	return portal ? createPortal(sheet, portal) : sheet;
 }

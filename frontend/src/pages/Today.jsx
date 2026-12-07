@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { CirclePlus, CornerUpRight, Dumbbell, Moon } from "lucide-react";
+import { tapSelection } from "../native/haptics";
 import { PageHeader } from "../components/ios/Ios";
 import api from "../api";
 import useWeightLog from "../hooks/useWeightLog";
@@ -205,6 +206,7 @@ export default function Today() {
 
 	async function toggleDayType() {
 		if (dayTypeSaving) return;
+		tapSelection();
 		setDayTypeSaving(true);
 		const current = todayNutritionEntry?.dayType ?? "training";
 		const next = current === "training" ? "rest" : "training";

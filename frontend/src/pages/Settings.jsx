@@ -44,6 +44,7 @@ import {
 	syncHealth,
 } from "../native/health";
 import { isAppleSignInAvailable, signInWithApple } from "../native/appleSignIn";
+import { tapSelection } from "../native/haptics";
 import {
 	biometryType,
 	isLockOn,
@@ -297,7 +298,10 @@ function Segmented({ label, options, value, onChange }) {
 					type="button"
 					aria-pressed={value === o.value}
 					className={value === o.value ? "on" : ""}
-					onClick={() => onChange(o.value)}
+					onClick={() => {
+						if (value !== o.value) tapSelection();
+						onChange(o.value);
+					}}
 				>
 					{o.label}
 				</button>
@@ -316,7 +320,10 @@ function Switch({ ariaLabel, on, saving, onToggle }) {
 				aria-label={ariaLabel}
 				aria-pressed={on}
 				disabled={saving}
-				onClick={onToggle}
+				onClick={() => {
+					tapSelection();
+					onToggle();
+				}}
 			/>
 		</>
 	);

@@ -8,6 +8,16 @@
 
 html {
 	overflow-x: hidden;
+	/* Presses show their own feedback, not a gray flash. */
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* Taps respond at once (no wait to see if it's a double-tap zoom). */
+button,
+a,
+label,
+[role="button"] {
+	touch-action: manipulation;
 }
 
 body {
@@ -328,4 +338,38 @@ a:hover {
 	border-color: var(--danger);
 	color: var(--danger);
 	background: var(--danger-light);
+}
+
+/* Card stack: while a sheet is open on a phone, the page behind shrinks back
+   from just under the status bar with rounded top corners, on black, like
+   iOS. Modal.jsx sets html.sheet-open and --sheet-y (that point, in the
+   page's own coordinates). */
+@media (max-width: 640px) and (prefers-reduced-motion: no-preference) {
+	body,
+	body::before {
+		transition: background-color 340ms cubic-bezier(0.32, 0.72, 0, 1);
+	}
+
+	.main-content {
+		background: var(--bg);
+		transform-origin: 50% var(--sheet-y, 0);
+		clip-path: inset(0 0 0 0 round 0);
+		transition:
+			transform 340ms cubic-bezier(0.32, 0.72, 0, 1),
+			clip-path 340ms cubic-bezier(0.32, 0.72, 0, 1);
+	}
+
+	html.sheet-open body,
+	html.sheet-open body::before {
+		background-color: #000;
+	}
+
+	html.sheet-open .main-content {
+		transform: translateY(10px) scale(0.92);
+		clip-path: inset(var(--sheet-y, 0) 0 0 0 round 12px);
+	}
+
+	html.sheet-open .today-back-fab {
+		opacity: 0;
+	}
 }

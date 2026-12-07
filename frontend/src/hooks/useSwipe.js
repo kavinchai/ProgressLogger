@@ -1,6 +1,10 @@
 import { useRef } from "react";
+import { tapLight, tapSelection } from "../native/haptics";
 
 const MIN_DISTANCE = 50;
+// A quick flick counts from a shorter distance.
+const FLICK_DISTANCE = 20;
+const FLICK_SPEED = 0.4; // px per ms
 const SPRING = "cubic-bezier(0.32, 0.72, 0, 1)";
 const OUT_MS = 160;
 const IN_MS = 320;
@@ -15,7 +19,9 @@ const reducedMotion = () =>
  *
  * The element follows the finger while dragging. A swipe slides it off to the
  * side, swaps the content, then slides the new content in from the other side.
- * When `canLeft` / `canRight` is false that way only stretches and springs back.
+ * When `canLeft` / `canRight` is false that way only stretches and springs back
+ * (with a tick). A quick flick counts too, and the page leaves at the
+ * finger's speed.
  */
 export default function useSwipe({
 	onLeft,
@@ -42,7 +48,14 @@ export default function useSwipe({
 				return;
 			}
 			const t = e.touches[0];
-			start.current = { x: t.clientX, y: t.clientY, axis: null };
+			const now = Date.now();
+			start.current = {
+				x: t.clientX,
+				y: t.clientY,
+				axis: null,
+				prev: { x: t.clientX, t: now },
+				last: { x: t.clientX, t: now },
+			};
 		},
 		onTouchMove(e) {
 			const s = start.current;
@@ -50,6 +63,8 @@ export default function useSwipe({
 			const t = e.touches[0];
 			const dx = t.clientX - s.x;
 			const dy = t.clientY - s.y;
+			s.prev = s.last;
+			s.last = { x: t.clientX, t: Date.now() };
 			if (!s.axis) {
 				if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
 				s.axis = Math.abs(dx) > Math.abs(dy) * 1.5 ? "x" : "y";
@@ -66,12 +81,18 @@ export default function useSwipe({
 			const t = e.changedTouches[0];
 			const dx = t.clientX - s.x;
 			const dy = t.clientY - s.y;
+			// Speed of the last finger movement, in the swipe's direction.
+			const v =
+				((s.last.x - s.prev.x) / Math.max(s.last.t - s.prev.t, 1)) *
+				Math.sign(dx);
 			const isSwipe =
 				s.axis !== "y" &&
-				Math.abs(dx) >= MIN_DISTANCE &&
-				Math.abs(dx) >= Math.abs(dy) * 1.5;
+				Math.abs(dx) >= Math.abs(dy) * 1.5 &&
+				(Math.abs(dx) >= MIN_DISTANCE ||
+					(Math.abs(dx) >= FLICK_DISTANCE && v >= FLICK_SPEED));
 			const go = dx < 0 ? onLeft : onRight;
 			const allowed = dx < 0 ? canLeft : canRight;
+			if (isSwipe) (allowed ? tapLight : tapSelection)();
 
 			if (reducedMotion()) {
 				if (isSwipe) go?.();
@@ -83,14 +104,21 @@ export default function useSwipe({
 			}
 			const width = el.offsetWidth || window.innerWidth;
 			const dir = dx < 0 ? -1 : 1;
-			slide(el, dir * width, OUT_MS, "cubic-bezier(0.4, 0, 1, 1)");
+			// Keep the finger's speed on the way out, never slower than OUT_MS.
+			const outMs = Math.round(
+				Math.min(
+					OUT_MS,
+					Math.max(80, (width - Math.abs(dx)) / Math.max(v, 0.01)),
+				),
+			);
+			slide(el, dir * width, outMs, "linear");
 			setTimeout(() => {
 				go?.();
 				slide(el, -dir * width, 0);
 				requestAnimationFrame(() =>
 					requestAnimationFrame(() => slide(el, 0, IN_MS, SPRING)),
 				);
-			}, OUT_MS);
+			}, outMs);
 		},
 	};
 }

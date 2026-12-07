@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import Settings from "../pages/Settings";
+import { tapSelection } from "../native/haptics";
 import useAuthStore from "../store/authStore";
 import useUnitStore from "../store/unitStore";
 
@@ -15,6 +16,12 @@ function renderSettings() {
 }
 
 // Mock the CSS
+vi.mock("../native/haptics", () => ({
+	tapSuccess: vi.fn(),
+	tapDelete: vi.fn(),
+	tapLight: vi.fn(),
+	tapSelection: vi.fn(),
+}));
 vi.mock("../pages/Settings.css", () => ({}));
 
 const mockNavigate = vi.fn();
@@ -1805,5 +1812,16 @@ describe("Settings — deleting an Apple account fails", () => {
 		expect(
 			screen.getByRole("button", { name: /permanently delete/i }),
 		).toBeEnabled();
+	});
+});
+
+describe("Settings — selection ticks", () => {
+	it("picking another weight unit ticks", async () => {
+		tapSelection.mockClear();
+		setupProfile();
+		renderSettings();
+		const group = screen.getByRole("group", { name: /weight unit/i });
+		await userEvent.click(within(group).getByRole("button", { name: "kg" }));
+		expect(tapSelection).toHaveBeenCalledTimes(1);
 	});
 });

@@ -22,3 +22,8 @@ export function tapDelete() {
 export function tapLight() {
 	play(() => Haptics.impact({ style: ImpactStyle.Light }));
 }
+
+/** A choice changed (segments, switches, chips), or a swipe hit the end. */
+export function tapSelection() {
+	play(() => Haptics.selectionStart().then(() => Haptics.selectionChanged()));
+}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { tapSelection } from "../../native/haptics";
 import "./ios.css";
 
 /**
@@ -55,7 +56,10 @@ export function SegmentedControl({ label, options, value, onChange, className = 
 					type="button"
 					aria-pressed={value === o.value}
 					className={value === o.value ? "on" : ""}
-					onClick={() => onChange(o.value)}
+					onClick={() => {
+						if (value !== o.value) tapSelection();
+						onChange(o.value);
+					}}
 				>
 					{o.label}
 				</button>
