@@ -226,26 +226,11 @@ public class HistoryPage {
         page.locator(".modal-box .status-add-chip:text-is(\"Add exercise\")").click();
     }
 
-    public boolean isChartVisible(String title) {
-        return awaitVisible("section.history-chart-card[aria-label='" + title + "']");
-    }
-
-    /**
-     * True when the trend charts sit in one column, each below the last, with
-     * no sideways scrolling.
-     */
-    public boolean areTrendChartsStacked() {
-        Locator charts = page.locator(".hcal-page .history-charts");
-        charts.locator(".history-chart-card").first().waitFor();
-        return (Boolean) charts.evaluate(
-                "el => {"
-                        + " const r = [...el.querySelectorAll('.history-chart-card')]"
-                        + "   .map(c => c.getBoundingClientRect());"
-                        + " return r.length === 3"
-                        + "   && el.scrollWidth <= el.clientWidth"
-                        + "   && r.every(b => Math.abs(b.left - r[0].left) < 1)"
-                        + "   && r.every((b, i) => i === 0 || b.top >= r[i - 1].bottom);"
-                        + " }");
+    /** True when the page is taller than the screen, so it has to scroll. */
+    public boolean pageScrolls() {
+        page.locator(".hcal-card").waitFor();
+        return (Boolean) page.evaluate(
+                "() => document.documentElement.scrollHeight > window.innerHeight");
     }
 
     private Locator daySheet(String title) {

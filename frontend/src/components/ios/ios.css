@@ -386,7 +386,7 @@
 :root[data-nav="tab"]::view-transition-old(root),
 :root[data-nav="tab"]::view-transition-new(root) {
 	/* Switching tabs: a quick cross-fade (the browser's default fade). */
-	animation-duration: 180ms;
+	animation-duration: 110ms;
 	animation-timing-function: ease;
 }
 :root[data-nav="push"]::view-transition-old(root) {

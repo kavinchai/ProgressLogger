@@ -1,142 +1,5 @@
 /* KPI tiles */
 
-/* Charts */
-.history-charts {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: var(--space-md);
-	margin-bottom: var(--space-lg);
-}
-
-.history-charts--stacked {
-	grid-template-columns: minmax(0, 1fr);
-}
-
-.history-chart-card {
-	padding: var(--space-md);
-	background: var(--bg-card);
-	border-radius: 12px;
-	min-width: 0;
-}
-
-.history-chart-head {
-	display: flex;
-	justify-content: space-between;
-	align-items: baseline;
-	flex-wrap: wrap;
-	gap: var(--space-sm);
-	margin-bottom: var(--space-sm);
-	font-size: var(--fs-sm);
-}
-
-.history-chart-title {
-	font-size: var(--fs);
-	font-weight: var(--fw-bold);
-}
-
-/* Workout consistency grid */
-.history-grid-wrap {
-	overflow-x: auto;
-	padding-bottom: 4px;
-}
-
-/* One column per week, stretched to fill the card; long ranges scroll once
-   columns hit their minimum width. */
-.history-grid {
-	display: grid;
-	grid-template-rows: repeat(7, clamp(12px, 1.6vw, 22px));
-	grid-auto-flow: column;
-	grid-auto-columns: minmax(8px, 1fr);
-	gap: 3px;
-	min-width: 100%;
-	margin: 0;
-	padding: 0;
-	list-style: none;
-}
-
-/* Month names above, weekday names to the left, so each column reads as a week. */
-.history-grid-frame {
-	display: grid;
-	grid-template-columns: auto 1fr;
-	grid-template-rows: auto auto;
-	column-gap: 6px;
-	row-gap: 4px;
-	min-width: 100%;
-}
-
-.history-grid-months {
-	grid-column: 2;
-	display: grid;
-	grid-auto-flow: column;
-	grid-auto-columns: minmax(8px, 1fr);
-	gap: 3px;
-	font-size: 10px;
-	color: var(--muted);
-	white-space: nowrap;
-}
-
-.history-grid-weekdays {
-	grid-column: 1;
-	grid-row: 2;
-	display: grid;
-	grid-template-rows: repeat(7, clamp(12px, 1.6vw, 22px));
-	gap: 3px;
-	align-items: center;
-	font-size: 10px;
-	color: var(--muted);
-}
-
-.history-legend-note {
-	margin-right: auto;
-}
-
-.history-grid .history-grid-cell {
-	width: 100%;
-	height: 100%;
-}
-
-.history-grid-cell {
-	display: inline-block;
-	width: 13px;
-	height: 13px;
-	border-radius: 3px;
-	background: var(--border-dim);
-}
-
-.history-grid-cell.lvl-1 {
-	background: rgba(79, 70, 229, 0.45);
-}
-
-.history-grid-cell.lvl-2 {
-	background: var(--accent);
-}
-
-.history-legend {
-	display: flex;
-	align-items: center;
-	gap: 6px;
-	margin-top: var(--space-sm);
-	font-size: 11px;
-	color: var(--muted);
-}
-
-/* ── Tablet ── */
-@media (max-width: 960px) {
-	.history-charts {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
-
-/* Trends: section header, then the range control above the charts. */
-.history-trends-title {
-	margin: 22px 0 0;
-	padding-left: 16px;
-}
-
-.history-trends-range {
-	margin: 0 0 var(--space-md);
-}
-
 /* ── History calendar: chips, rings, Month ↔ Week fold, day card ── */
 .hcal-page {
 	width: 100%;
@@ -238,7 +101,7 @@
 	display: flex;
 	gap: 8px;
 	overflow-x: auto;
-	padding: 2px 0 12px;
+	padding: 2px 0 8px;
 }
 .hcal-chip {
 	flex-shrink: 0;
@@ -299,8 +162,10 @@
 	font-weight: var(--fw-semibold);
 	color: var(--text-muted);
 }
+/* Rows, rings and the day card are sized so a whole month and the day's
+   tiles fit on a phone screen without scrolling. */
 .hcal-week {
-	height: 60px;
+	height: 52px;
 	overflow: hidden;
 	transition:
 		height 380ms var(--hcal-ease),
@@ -318,8 +183,8 @@
 	flex-direction: column;
 	align-items: center;
 	min-width: 0;
-	height: 60px;
-	padding: 4px 0 0;
+	height: 52px;
+	padding: 2px 0 0;
 	border: 0;
 	background: none;
 	color: inherit;
@@ -339,8 +204,8 @@
 .hcal-day-face {
 	position: relative;
 	display: block;
-	width: 44px;
-	height: 44px;
+	width: 40px;
+	height: 40px;
 	flex-shrink: 0;
 }
 .hcal-day-face::before {
@@ -568,9 +433,20 @@
 }
 .hcal-tiles {
 	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 14px 12px;
+	grid-template-columns: repeat(6, minmax(0, 1fr));
+	gap: 12px 8px;
 	margin-top: 14px;
+}
+/* Two rows: Calories and Steps (the long "value / goal" ones) share the top
+   row, Protein, Workout and Weight the second. */
+.hcal-tiles > .hcal-tile {
+	grid-column: span 2;
+	order: 2;
+}
+.hcal-tiles > .hcal-tile--calories,
+.hcal-tiles > .hcal-tile--steps {
+	grid-column: span 3;
+	order: 1;
 }
 .hcal-tile {
 	display: block;
@@ -596,7 +472,7 @@
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-	font-size: 20px;
+	font-size: 18px;
 	font-weight: var(--fw-bold);
 	letter-spacing: -0.3px;
 }

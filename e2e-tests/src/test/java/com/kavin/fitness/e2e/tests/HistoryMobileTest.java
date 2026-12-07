@@ -14,8 +14,8 @@ import java.util.Locale;
 /**
  * The History calendar at phone width (390×844): the titles fit on one line,
  * the week chart can be swiped and tapped, the card opens the selected day in
- * a bottom sheet (dragged down to close), and the trend charts stack in one
- * column.
+ * a bottom sheet (dragged down to close), and the month fits on screen with
+ * no scrolling.
  */
 public class HistoryMobileTest extends BaseTest {
     private HistoryPage history;
@@ -148,15 +148,15 @@ public class HistoryMobileTest extends BaseTest {
     }
 
     @Test(priority = 5)
-    public void trendChartsStackVertically() {
+    public void monthFitsWithoutScrolling() {
         step("open /history/total at phone width");
         history.openTotal(baseUrl);
 
-        step("verify the three trend charts stack in one column with no sideways scroll");
-        if (!history.areTrendChartsStacked()) {
+        step("verify the month and the day card fit on screen with no scrolling");
+        if (history.pageScrolls()) {
             throw new AssertionError(
-                    "Expected Weight trend, Avg calories per week and Workout consistency"
-                            + " to stack vertically at phone width");
+                    "Expected the History month and day card to fit a 390x844 screen"
+                            + " without scrolling");
         }
     }
 }

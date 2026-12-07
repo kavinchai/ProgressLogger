@@ -11,28 +11,15 @@ import useWeightUnit from "../hooks/useWeightUnit";
 import useSwipe from "../hooks/useSwipe";
 import DayDetail from "../components/DayDetail";
 import Modal from "../components/Modal";
-import { PageHeader, SegmentedControl } from "../components/ios/Ios";
-import {
-	DailyBarChart,
-	WeightTrendChart,
-	WorkoutGrid,
-} from "../components/HistoryCharts";
+import { PageHeader } from "../components/ios/Ios";
 import {
 	addDays,
-	formatDate,
 	formatDayLabel,
 	localDateStr,
 	shortDate,
 } from "../utils/date";
 import { buildDayRows } from "../utils/stats";
-import { RANGE_OPTIONS, rangeDaysFor } from "../utils/dateRange";
-import {
-	datesBetween,
-	calendarWeeks,
-	ringProgress,
-	weeklyAverages,
-	workoutCountsByDate,
-} from "../utils/history";
+import { calendarWeeks, ringProgress } from "../utils/history";
 import "./History.css";
 
 const MONTHS = [
@@ -119,7 +106,6 @@ export default function History() {
 	const [selected, setSelected] = useState(today);
 	const [month, setMonth] = useState(today.slice(0, 7));
 	const [sheetOpen, setSheetOpen] = useState(false);
-	const [range, setRange] = useState("3M");
 	const week = view === "week";
 
 	useEffect(() => {
@@ -221,29 +207,6 @@ export default function History() {
 		selectedRow.steps != null ||
 		selectedRow.weight != null ||
 		selectedRow.workout != null;
-
-	// ── Trends over the chosen range ────────────────────────────────────────
-	const rangeDays = rangeDaysFor(range);
-	const trendStart =
-		rangeDays == null
-			? (allDates[allDates.length - 1] ?? today)
-			: addDays(today, -rangeDays + 1);
-	const trendRows = datesBetween(trendStart, today).map(rowFor);
-	const weightTrend = trendRows
-		.filter((r) => r.weight != null)
-		.map((r) => ({
-			label: formatDate(r.date),
-			value: Number(toDisplay(r.weight)),
-		}));
-	const caloriesPerWeek = weeklyAverages(trendRows, "calories").map((w) => ({
-		label: formatDate(w.weekStart),
-		value: w.value,
-	}));
-	const counts = workoutCountsByDate(workoutData);
-	const gridDays = datesBetween(weekStart(trendStart), today).map((date) => ({
-		date,
-		count: counts.get(date) ?? 0,
-	}));
 
 	const title = week ? (
 		weekTitle(weekDays[0], weekDays[6])
@@ -550,26 +513,6 @@ export default function History() {
 					/>
 				</Modal>
 			)}
-
-			<h2 className="ios-section-header history-trends-title">Trends</h2>
-			<SegmentedControl
-				label="Time range"
-				className="history-trends-range"
-				options={RANGE_OPTIONS.map((r) => ({ value: r.key, label: r.label }))}
-				value={range}
-				onChange={setRange}
-			/>
-			<div className="history-charts history-charts--stacked">
-				<WeightTrendChart title="Weight trend" data={weightTrend} unit={unit} />
-				<DailyBarChart
-					title="Avg calories per week"
-					data={caloriesPerWeek}
-					goal={goals.calorieTargetTraining}
-					color="#d4934e"
-					unit="kcal"
-				/>
-				<WorkoutGrid title="Workout consistency" days={gridDays} />
-			</div>
 		</div>
 	);
 }

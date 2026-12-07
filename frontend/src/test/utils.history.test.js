@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import {
 	datesBetween,
 	summarize,
-	weeklyAverages,
-	workoutCountsByDate,
 	monthWeeks,
 	calendarWeeks,
 	ringProgress,
@@ -76,45 +74,6 @@ describe("summarize", () => {
 			steps: null,
 			workouts: 0,
 		});
-	});
-});
-
-describe("weeklyAverages", () => {
-	it("groups days into Sunday-start weeks and averages the logged values", () => {
-		const rows = [
-			{ date: "2026-10-18", calories: 2000 }, // Sun
-			{ date: "2026-10-20", calories: 3000 },
-			{ date: "2026-10-24", calories: null }, // Sat, not logged
-			{ date: "2026-10-25", calories: 2500 }, // next Sun
-		];
-		expect(weeklyAverages(rows, "calories")).toEqual([
-			{ weekStart: "2026-10-18", value: 2500 },
-			{ weekStart: "2026-10-25", value: 2500 },
-		]);
-	});
-
-	it("keeps a week with no logged values as null so gaps stay visible", () => {
-		const rows = [
-			{ date: "2026-10-11", calories: null },
-			{ date: "2026-10-18", calories: 2000 },
-		];
-		expect(weeklyAverages(rows, "calories")).toEqual([
-			{ weekStart: "2026-10-11", value: null },
-			{ weekStart: "2026-10-18", value: 2000 },
-		]);
-	});
-});
-
-describe("workoutCountsByDate", () => {
-	it("counts sessions per date", () => {
-		const counts = workoutCountsByDate([
-			{ sessionDate: "2026-10-20" },
-			{ sessionDate: "2026-10-20" },
-			{ sessionDate: "2026-10-21" },
-		]);
-		expect(counts.get("2026-10-20")).toBe(2);
-		expect(counts.get("2026-10-21")).toBe(1);
-		expect(counts.get("2026-10-22")).toBeUndefined();
 	});
 });
 

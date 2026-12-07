@@ -21,12 +21,6 @@ vi.mock("../native/haptics", () => ({
 }));
 vi.mock("../pages/History.css", () => ({}));
 
-vi.mock("../components/HistoryCharts", () => ({
-	WeightTrendChart: ({ title }) => <div data-testid="trend-chart">{title}</div>,
-	DailyBarChart: ({ title }) => <div data-testid="trend-chart">{title}</div>,
-	WorkoutGrid: ({ title }) => <div data-testid="trend-chart">{title}</div>,
-}));
-
 vi.mock("../components/DayDetail", () => ({
 	default: ({ date }) => (
 		<div data-testid="day-detail">DayDetail for {date}</div>
@@ -315,12 +309,6 @@ describe("History — day card and sheet", () => {
 		await userEvent.click(within(card()).getByRole("button"));
 		expect(screen.getByTestId("day-detail")).toHaveTextContent("2026-04-14");
 	});
-
-	it("keeps the Trends charts below", () => {
-		renderHistory();
-		expect(screen.getByRole("heading", { name: "Trends" })).toBeInTheDocument();
-		expect(screen.getAllByTestId("trend-chart")).toHaveLength(3);
-	});
 });
 
 describe("History — always six weeks", () => {
@@ -369,5 +357,17 @@ describe("History — selection ticks", () => {
 		expect(tapSelection).toHaveBeenCalledTimes(1);
 		await userEvent.click(screen.getByRole("button", { name: "Show week" }));
 		expect(tapSelection).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe("History — no trends", () => {
+	it("shows no Trends section or time range", () => {
+		renderHistory();
+		expect(
+			screen.queryByRole("heading", { name: "Trends" }),
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByRole("group", { name: "Time range" }),
+		).not.toBeInTheDocument();
 	});
 });

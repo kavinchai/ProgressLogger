@@ -10,13 +10,12 @@ import org.testng.annotations.Test;
 
 import java.time.LocalDate;
 import java.time.format.TextStyle;
-import java.util.List;
 import java.util.Locale;
 
 /**
  * Covers the History calendar: Week and Month views (opened by the old
  * /history/weekly and /history/total links), the chips, swiping, the day card
- * and its sheet, and the trend charts. Seeds known data via the API before
+ * and its sheet. Seeds known data via the API before
  * driving the UI so the page shows something to assert against — otherwise a
  * freshly created test user shows only empty states.
  *
@@ -321,15 +320,5 @@ public class HistoryPageTest extends BaseTest {
         step("tap it again: back to the month");
         history.showMonth();
         history.waitForTitle(monthTitle(LocalDate.now()));
-    }
-
-    @Test(priority = 14, dependsOnMethods = "monthViewOpensFromTheOldTotalLink")
-    public void trendChartsRender() {
-        step("verify weight trend, avg calories per week and workout consistency render");
-        for (String title : List.of("Weight trend", "Avg calories per week", "Workout consistency")) {
-            if (!history.isChartVisible(title)) {
-                throw new AssertionError("Expected '" + title + "' chart on the History page");
-            }
-        }
     }
 }

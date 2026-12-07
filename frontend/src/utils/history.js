@@ -28,32 +28,6 @@ export function summarize(rows) {
 	};
 }
 
-// Groups day rows into Sunday-start weeks and averages `field` per week.
-// Weeks with nothing logged keep value null so gaps stay visible in charts.
-export function weeklyAverages(rows, field) {
-	const weeks = new Map();
-	for (const row of [...rows].sort((a, b) => a.date.localeCompare(b.date))) {
-		const d = new Date(`${row.date}T00:00:00`);
-		d.setDate(d.getDate() - d.getDay());
-		const weekStart = localDateStr(d);
-		if (!weeks.has(weekStart)) weeks.set(weekStart, []);
-		weeks.get(weekStart).push(row[field]);
-	}
-	return [...weeks].map(([weekStart, values]) => ({
-		weekStart,
-		value: toNumber(avg(values)),
-	}));
-}
-
-// Number of workout sessions logged on each date.
-export function workoutCountsByDate(workoutData) {
-	const counts = new Map();
-	for (const s of workoutData ?? []) {
-		counts.set(s.sessionDate, (counts.get(s.sessionDate) ?? 0) + 1);
-	}
-	return counts;
-}
-
 // monthWeeks padded with the weeks after it to always six, so every month's
 // calendar is the same height.
 export function calendarWeeks(ym) {
