@@ -67,7 +67,7 @@ public class AppleAuthController {
             throw new IllegalArgumentException(
                     "This Apple ID already has an account. Sign in with Apple instead.");
         }
-        if (userRepository.existsByUsername(request.getUsername())) {
+        if (userRepository.existsByUsernameIgnoreCase(request.getUsername())) {
             throw new IllegalArgumentException("Username already taken.");
         }
 

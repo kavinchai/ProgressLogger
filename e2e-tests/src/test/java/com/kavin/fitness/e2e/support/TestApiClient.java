@@ -227,6 +227,45 @@ public class TestApiClient {
                 "set shareCalendar=" + shareCalendar);
     }
 
+    /** Registers a throwaway user and keeps this client signed in as them. */
+    public void register(String username, String password) {
+        HttpResponse<String> resp = post("/auth/register", "{\"username\":\"" + username + "\","
+                + "\"password\":\"" + password + "\","
+                + "\"email\":\"" + username + "@test.local\"}");
+        if (resp.statusCode() != 201) {
+            throw new IllegalStateException("TestApiClient register failed: HTTP "
+                    + resp.statusCode() + " body=" + resp.body());
+        }
+    }
+
+    public void inviteFriend(String username) {
+        assertOk(post("/friends/invites", "{\"username\":\"" + username + "\"}"),
+                "invite " + username);
+    }
+
+    /** Accepts the invite waiting from the given user. */
+    public void acceptInviteFrom(String username) {
+        HttpResponse<String> resp = get("/friends");
+        assertOk(resp, "list friends");
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "\\{\"id\":(\\d+),\"username\":\"" + java.util.regex.Pattern.quote(username) + "\"")
+                .matcher(resp.body().substring(resp.body().indexOf("\"incoming\"")));
+        if (!m.find()) {
+            throw new IllegalStateException("No invite from " + username + " in " + resp.body());
+        }
+        assertOk(post("/friends/invites/" + m.group(1) + "/accept", ""), "accept " + username);
+    }
+
+    /** Ends the friendship, if there is one. */
+    public void removeFriend(String username) {
+        delete("/friends/" + username);
+    }
+
+    public void deleteAccount(String password) {
+        assertOk(post("/profile/delete-account", "{\"password\":\"" + password + "\"}"),
+                "delete account");
+    }
+
     public HttpResponse<String> delete(String path) {
         try {
             HttpRequest req = HttpRequest.newBuilder()

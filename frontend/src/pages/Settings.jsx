@@ -1027,7 +1027,7 @@ function PrivacyGroup() {
 			(p) => `${p.exerciseName} ${toDisplay(Number(p.maxWeightLbs))} ${unit}`,
 		);
 	const leaderboardHint = topLifts.length
-		? `Others see: ${[username, ...topLifts].join(" · ")}`
+		? `Friends see: ${[username, ...topLifts].join(" · ")}`
 		: "Your username, exercise names and best lifts";
 
 	return (
@@ -1043,7 +1043,7 @@ function PrivacyGroup() {
 			) : (
 				<>
 					<Row
-						label="Share data on leaderboard"
+						label="Show my lifts to friends"
 						hint={leaderboardHint}
 						icon={Trophy}
 						iconColor="#4f46e5"
@@ -1056,7 +1056,7 @@ function PrivacyGroup() {
 						/>
 					</Row>
 					<Row
-						label="Share on community calendar"
+						label="Show my calendar to friends"
 						hint="The days you trained"
 						icon={CalendarDays}
 						iconColor="#4f46e5"
@@ -1073,6 +1073,10 @@ function PrivacyGroup() {
 			{privacyError && (
 				<p className="settings-error settings-row-note">{privacyError}</p>
 			)}
+			<p className="settings-row-note settings-privacy-note">
+				Only friends you've accepted can see these. Weight, meals and steps are
+				never shared.
+			</p>
 			<Link to="/privacy" className="settings-row settings-row-button">
 				<span className="settings-row-label">Privacy policy</span>
 				<span className="settings-chevron" aria-hidden="true">

@@ -188,7 +188,9 @@ public class ProfileController {
         if (newUsername != null
                 && !newUsername.isBlank()
                 && !newUsername.equals(user.getUsername())) {
-            if (userRepository.existsByUsername(newUsername)) {
+            // Re-casing your own name is fine; someone else's name in other capitals isn't.
+            if (!newUsername.equalsIgnoreCase(user.getUsername())
+                    && userRepository.existsByUsernameIgnoreCase(newUsername)) {
                 throw new IllegalArgumentException("Username already taken.");
             }
             user.setUsername(newUsername);

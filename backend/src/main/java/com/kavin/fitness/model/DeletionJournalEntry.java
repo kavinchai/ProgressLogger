@@ -23,7 +23,9 @@ public class DeletionJournalEntry {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
-    /** One of: workout_session, exercise_set, nutrition_log, meal, step_log, weight_log. */
+    /**
+     * One of: workout_session, exercise_set, nutrition_log, meal, step_log, weight_log, friendship.
+     */
     @Column(name = "entity_type", nullable = false, length = 50)
     private String entityType;
 

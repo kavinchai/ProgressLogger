@@ -74,6 +74,10 @@
 	align-items: start;
 }
 
+.lb-main {
+	min-width: 0;
+}
+
 .lb-side {
 	display: flex;
 	flex-direction: column;
@@ -579,38 +583,6 @@
 	}
 }
 
-/* ── Compact ranked list (most active, preview) ── */
-.lb-active {
-	list-style: none;
-	margin: 0;
-	padding: 0;
-}
-
-.lb-active li {
-	display: grid;
-	grid-template-columns: 30px minmax(0, 1fr) auto;
-	align-items: center;
-	gap: 8px;
-	min-height: 38px;
-	font-size: var(--fs-sm);
-	border-bottom: 1px solid var(--border-dim);
-}
-
-.lb-active li:last-child {
-	border-bottom: none;
-}
-
-.lb-active li.me {
-	color: var(--accent-deep);
-	font-weight: var(--fw-semibold);
-}
-
-.lb-active .lb-name {
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
-}
-
 /* ── Signed out ── */
 .lb-public {
 	max-width: none;
@@ -660,59 +632,18 @@ body:has(.lb-public)::before {
 	gap: var(--space-lg);
 }
 
-.lb-locked {
-	display: flex;
-	align-items: center;
-	gap: 10px;
-	margin-top: 6px;
-	padding: 8px 10px;
-	border-radius: var(--radius-md);
-	background: var(--bg);
-	font-size: var(--fs-xs);
-	font-weight: var(--fw-semibold);
-}
-
-.lb-locked > span:first-child {
-	filter: blur(3px);
-	color: var(--muted);
-	user-select: none;
-}
-
-.lb-locked > span:nth-child(2) {
-	flex: 1;
-}
-
-.lb-stats {
-	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
-	background: var(--bg-card);
-	border: 1px solid var(--border);
-	border-radius: var(--radius-lg);
-	overflow: hidden;
-}
-
-.lb-stat {
+.lb-hero {
 	display: flex;
 	flex-direction: column;
-	padding: 12px 18px;
-	border-right: 1px solid var(--border-dim);
+	gap: 8px;
+	padding: var(--space-lg) 0 var(--space-sm);
+	text-align: center;
 }
 
-.lb-stat:last-child {
-	border-right: none;
-}
-
-.lb-stat-value {
-	font-size: var(--fs-xl);
-	font-weight: var(--fw-bold);
-	letter-spacing: -0.02em;
-}
-
-.lb-stat-label {
-	font-size: 11px;
-	text-transform: uppercase;
-	letter-spacing: 0.05em;
-	color: var(--muted);
+.lb-hero p {
+	margin: 0;
+	font-size: var(--fs);
+	line-height: 1.45;
 }
 
 .lb-steps-title {
@@ -835,18 +766,6 @@ body:has(.lb-public)::before {
 
 	.lb-wrap {
 		padding: var(--space-md);
-	}
-
-	.lb-stats {
-		grid-template-columns: repeat(2, minmax(0, 1fr));
-	}
-
-	.lb-stat:nth-child(2) {
-		border-right: none;
-	}
-
-	.lb-stat:nth-child(-n + 2) {
-		border-bottom: 1px solid var(--border-dim);
 	}
 
 	.lb-steps {

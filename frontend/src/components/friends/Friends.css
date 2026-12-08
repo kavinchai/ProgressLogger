@@ -1,0 +1,256 @@
+/* ── Friends: bell, sheets, Friends tab ── */
+
+.fr-bell {
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 36px;
+	height: 36px;
+	border: none;
+	border-radius: 50%;
+	background: var(--bg-card);
+	color: var(--fg);
+	cursor: pointer;
+}
+
+.fr-badge {
+	position: absolute;
+	top: -3px;
+	right: -3px;
+	min-width: 18px;
+	height: 18px;
+	padding: 0 5px;
+	box-sizing: border-box;
+	border: 2px solid var(--bg);
+	border-radius: 9px;
+	background: #e5484d;
+	color: #fff;
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 14px;
+	text-align: center;
+}
+
+.fr-row {
+	gap: 12px;
+}
+
+.fr-name {
+	font-weight: 600;
+}
+
+.fr-btn {
+	flex: none;
+	min-height: 32px;
+	padding: 6px 12px;
+	border: none;
+	border-radius: 9px;
+	font: inherit;
+	font-size: var(--fs-sm);
+	font-weight: 600;
+	cursor: pointer;
+}
+
+.fr-btn-primary {
+	background: var(--accent);
+	color: var(--accent-fg);
+}
+
+.fr-btn-quiet {
+	display: inline-flex;
+	align-items: center;
+	background: var(--bg-hover, rgba(127, 127, 127, 0.12));
+	color: var(--fg);
+}
+
+.fr-btn:disabled {
+	opacity: 0.5;
+}
+
+.fr-empty,
+.fr-hint {
+	margin: 10px 6px;
+	color: var(--muted);
+	font-size: var(--fs-sm);
+	line-height: 1.4;
+}
+
+.fr-error {
+	margin: 10px 6px;
+	color: var(--danger, #c4313b);
+	font-size: var(--fs-sm);
+	line-height: 1.4;
+}
+
+.fr-muted {
+	color: var(--muted);
+	font-size: var(--fs-sm);
+}
+
+.fr-field .sheet-field-input {
+	text-align: left;
+}
+
+.fr-at {
+	color: var(--muted);
+}
+
+.fr-found {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	margin-top: 12px;
+	padding: 18px 14px;
+	border-radius: 12px;
+	background: var(--bg-card);
+	text-align: center;
+}
+
+.fr-profile {
+	margin: 0 0 12px;
+	background: transparent;
+}
+
+.fr-avatar-lg {
+	width: 56px;
+	height: 56px;
+	margin-bottom: 6px;
+	font-size: 22px;
+}
+
+.fr-found-name {
+	font-size: 17px;
+}
+
+.fr-found-row {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin-top: 8px;
+}
+
+.fr-wide {
+	align-self: stretch;
+	margin-top: 10px;
+}
+
+.fr-ok {
+	margin-top: 8px;
+	color: var(--success, #2f8a46);
+	font-weight: 600;
+}
+
+.fr-card {
+	display: flex;
+	flex-direction: column;
+	gap: 6px;
+	padding: 18px 16px;
+	border-radius: var(--radius-lg);
+	background: var(--bg-card);
+	line-height: 1.4;
+}
+
+.fr-prompt {
+	align-items: center;
+	margin: 12px 0;
+	text-align: center;
+}
+
+.fr-prompt .btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	margin-top: 6px;
+}
+
+.fr-view {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.fr-none {
+	margin: 8px 0 16px;
+}
+
+.fr-reasons {
+	margin: 0;
+	padding: 0;
+}
+
+.fr-legend {
+	padding: 0 6px 8px;
+	color: var(--muted);
+	font-size: var(--fs-xs, 12px);
+	text-transform: uppercase;
+}
+
+.fr-reason {
+	justify-content: flex-start;
+	cursor: pointer;
+}
+
+.fr-reason input {
+	width: 18px;
+	height: 18px;
+	margin: 0;
+	accent-color: var(--accent);
+}
+
+/* The one-time "friends-only now" notice. */
+.fr-notice {
+	display: flex;
+	align-items: flex-start;
+	gap: 10px;
+	margin-bottom: 12px;
+	padding: 12px 14px;
+	border-radius: var(--radius-lg);
+	background: var(--accent-soft);
+	font-size: var(--fs-sm);
+	line-height: 1.4;
+}
+
+.fr-notice b {
+	display: block;
+}
+
+.fr-notice button {
+	flex: none;
+	margin-left: auto;
+	padding: 2px;
+	border: none;
+	background: none;
+	color: var(--muted);
+	cursor: pointer;
+}
+
+/* Count on the Community tab and sidebar link. */
+.fr-tab-badge {
+	position: absolute;
+	top: 2px;
+	left: calc(50% + 6px);
+	min-width: 16px;
+	height: 16px;
+	padding: 0 4px;
+	box-sizing: border-box;
+	border-radius: 8px;
+	background: #e5484d;
+	color: #fff;
+	font-size: 10px;
+	font-weight: 700;
+	line-height: 16px;
+	text-align: center;
+}
+
+.sidebar-link .fr-tab-badge {
+	position: static;
+	display: inline-block;
+	margin-left: 8px;
+	vertical-align: 1px;
+}
+
+.bottom-tab-link {
+	position: relative;
+}

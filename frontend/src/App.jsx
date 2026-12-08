@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import useAuthStore from "./store/authStore";
 import useTheme from "./hooks/useTheme";
 import useWidgetSync from "./hooks/useWidgetSync";
+import useFriends from "./hooks/useFriends";
 import { prefetchAll, refreshAll } from "./hooks/useFetch";
 import {
 	isAutoStepsOn,
@@ -46,6 +47,8 @@ function refreshScreen() {
 }
 
 function AppLayout({ children }) {
+	// New invites and acceptances: a count on the Community tab.
+	const { badge: communityBadge } = useFriends();
 	// Applies the saved theme on every page; the picker itself is in Settings.
 	useTheme();
 
@@ -76,12 +79,12 @@ function AppLayout({ children }) {
 	}, []);
 	return (
 		<div className="app-layout">
-			<Sidebar />
+			<Sidebar communityBadge={communityBadge} />
 			<div className="main-content">
 				<OfflineBanner />
 				<PullToRefresh onRefresh={refreshScreen}>{children}</PullToRefresh>
 			</div>
-			<BottomTabBar />
+			<BottomTabBar communityBadge={communityBadge} />
 			<AchievementCelebration />
 			{justSignedIn && <DataLoadingScreen done={saved} />}
 		</div>

@@ -137,6 +137,15 @@ class AppleSignInFlowIT extends IntegrationTestBase {
     }
 
     @Test
+    void register_rejectsAUsernameThatDiffersOnlyInCapitals() throws Exception {
+        registerAndGetToken("taken", "securepass123");
+
+        appleRegister(AppleTestTokens.token("apple-new", null), "Taken", false)
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Username already taken."));
+    }
+
+    @Test
     void register_rejectsAShortUsername() throws Exception {
         appleRegister(AppleTestTokens.token("apple-new", null), "ab", false)
                 .andExpect(status().isBadRequest());

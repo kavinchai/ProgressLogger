@@ -45,10 +45,10 @@ public class User {
     private String apiKey;
 
     @Column(name = "share_data", nullable = false)
-    private boolean shareData = false;
+    private boolean shareData = true;
 
     @Column(name = "share_calendar", nullable = false)
-    private boolean shareCalendar = false;
+    private boolean shareCalendar = true;
 
     /** Apple's user id for the connected Apple ID (Sign in with Apple), or null. */
     @Column(name = "apple_sub", unique = true)

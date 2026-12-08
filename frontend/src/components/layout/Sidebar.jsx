@@ -2,6 +2,7 @@ import { NavLink } from "react-router-dom";
 import useAuthStore from "../../store/authStore";
 import api from "../../api";
 import "./Sidebar.css";
+import "../friends/Friends.css";
 
 const navItems = [
 	{ to: "/today", label: "Today" },
@@ -11,7 +12,8 @@ const navItems = [
 	{ to: "/settings", label: "Settings" },
 ];
 
-export default function Sidebar() {
+/** communityBadge: new invites and acceptances, also shown on Community's bell. */
+export default function Sidebar({ communityBadge: badge = 0 }) {
 	const username = useAuthStore((state) => state.username);
 	const clearAuth = useAuthStore((state) => state.logout);
 
@@ -32,11 +34,21 @@ export default function Sidebar() {
 					<NavLink
 						key={to}
 						to={to}
+						aria-label={
+							to === "/community" && badge
+								? `${label}, ${badge} new`
+								: undefined
+						}
 						className={({ isActive }) =>
 							"sidebar-link" + (isActive ? " active" : "")
 						}
 					>
 						{label}
+						{to === "/community" && badge > 0 && (
+							<span className="fr-tab-badge" aria-hidden="true">
+								{badge > 99 ? "99+" : badge}
+							</span>
+						)}
 					</NavLink>
 				))}
 			</nav>

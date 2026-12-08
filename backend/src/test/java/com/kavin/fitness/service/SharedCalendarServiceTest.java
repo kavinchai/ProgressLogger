@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -26,6 +27,7 @@ class SharedCalendarServiceTest {
 
     @Mock UserRepository userRepository;
     @Mock WorkoutSessionRepository workoutSessionRepository;
+    @Mock FriendService friendService;
     @InjectMocks SharedCalendarService sharedCalendarService;
 
     private final User alice = user();
@@ -69,11 +71,12 @@ class SharedCalendarServiceTest {
         addSet(runOnly, "Run", "0", "2.00", 1000);
         WorkoutSession liftsOnly = session(3, LocalDate.of(2026, 10, 3));
         addSet(liftsOnly, "Bench Press", "185", null, null);
+        when(friendService.circleIds("alice")).thenReturn(Set.of(1L));
         when(userRepository.findByShareCalendarTrue()).thenReturn(List.of(alice));
         when(workoutSessionRepository.findByUserIdInWithSetsOrderByDateDesc(anyList()))
                 .thenReturn(List.of(mixed, runOnly, liftsOnly));
 
-        SharedCalendarDTO dto = sharedCalendarService.getCalendar();
+        SharedCalendarDTO dto = sharedCalendarService.getCalendar("alice");
 
         assertEquals(
                 List.of(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 3)),
@@ -84,5 +87,24 @@ class SharedCalendarServiceTest {
                         .map(SharedCalendarDTO.Set::getExerciseName)
                         .toList());
         assertEquals(1, dto.getEntries().get(1).getSets().size());
+    }
+
+    @Test
+    void getCalendar_leavesOutPeopleWhoAreNotFriends() {
+        User stranger = new User();
+        stranger.setUsername("stranger");
+        stranger.setShareCalendar(true);
+        ReflectionTestUtils.setField(stranger, "id", 2L);
+        WorkoutSession mine = session(1, LocalDate.of(2026, 10, 1));
+        addSet(mine, "Squats", "225", null, null);
+        when(friendService.circleIds("alice")).thenReturn(Set.of(1L));
+        when(userRepository.findByShareCalendarTrue()).thenReturn(List.of(alice, stranger));
+        when(workoutSessionRepository.findByUserIdInWithSetsOrderByDateDesc(List.of(1L)))
+                .thenReturn(List.of(mine));
+
+        SharedCalendarDTO dto = sharedCalendarService.getCalendar("alice");
+
+        assertEquals(1, dto.getTotalUsers());
+        assertEquals(1, dto.getEntries().size());
     }
 }

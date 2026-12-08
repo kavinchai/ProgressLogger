@@ -15,7 +15,8 @@ public class SharedCalendarPage {
     // The day list (today by default, under the calendar on phones) has one row per lifter.
     private static final String DAY_ROW            = ".sc-side .sc-row";
     private static final String DAY_USER           = ".sc-side .sc-row-name";
-    private static final String EMPTY              = ".sc-empty";
+    // Nothing shared yet, or (with no friends) the Add friends prompt.
+    private static final String EMPTY              = ".sc-empty, .fr-prompt";
 
     public SharedCalendarPage(Page page) {
         this.page = page;
@@ -81,8 +82,8 @@ public class SharedCalendarPage {
     }
 
     /**
-     * True once the day panel (or the "no one has opted in" empty state, which a
-     * fresh database shows) has rendered and does not list the username.
+     * True once the day panel (or the empty state: nothing shared yet, or the
+     * Add friends prompt) has rendered and does not list the username.
      */
     public boolean isUsernameAbsentFromCalendar(String username) {
         page.locator(".sc-side, " + EMPTY).first()

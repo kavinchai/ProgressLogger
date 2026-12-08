@@ -5,6 +5,7 @@ import com.kavin.fitness.e2e.pages.NavigationPage;
 import com.kavin.fitness.e2e.pages.SettingsPage;
 import com.kavin.fitness.e2e.support.BaseTest;
 import com.kavin.fitness.e2e.support.TestApiClient;
+import org.testng.annotations.AfterClass;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
@@ -13,12 +14,15 @@ import java.time.LocalDate;
 /**
  * Verifies the leaderboard privacy contract end-to-end:
  *
- * 1. By default (shareData=false) a user's data does NOT appear on the leaderboard.
- * 2. After toggling shareData ON via the Settings UI, the user's data DOES appear.
+ * The board shows you and your friends. Sharing starts on for new accounts;
+ * setup turns it off so each run starts from the same place.
+ *
+ * 1. With shareData=false your own row does NOT appear on the leaderboard.
+ * 2. After toggling shareData ON via the Settings UI, your row DOES appear.
  * 3. After toggling shareData back OFF, the user's data is removed.
  * 4. Same flow using sidebar navigation (client-side routing, no full page reload).
  *
- * This reproduces the reported bug where unticking "Share Data on Leaderboard"
+ * This reproduces the reported bug where unticking the lifts sharing switch
  * did not remove a user's data from the leaderboard once it had been shared.
  */
 public class LeaderboardPrivacyTest extends BaseTest {
@@ -27,6 +31,10 @@ public class LeaderboardPrivacyTest extends BaseTest {
     private NavigationPage nav;
     private TestApiClient apiClient;
     private String testUsername;
+
+    private static final String FRIEND_PASSWORD = "friend-me-123";
+    private final String friend = "qaf-fr-" + System.currentTimeMillis();
+    private TestApiClient friendApi;
 
     @BeforeClass(dependsOnMethods = "setUpDriverAndLogIn")
     public void initPages() {
@@ -45,8 +53,29 @@ public class LeaderboardPrivacyTest extends BaseTest {
         String today = LocalDate.now().toString();
         apiClient.logLiftingWorkout(today, "Privacy Test", "Bench Press", 185, 5);
 
+        // The board/calendar is you plus friends: a friend who shares gives the
+        // "you're not on it" checks something to look at.
+        friendApi = new TestApiClient(apiUrl);
+        friendApi.register(friend, FRIEND_PASSWORD);
+        friendApi.logLiftingWorkout(today, "Friend Lift", "Bench Press", 135, 5);
+        friendApi.inviteFriend(testUsername);
+        apiClient.acceptInviteFrom(friend);
+
         // Ensure shareData starts as false
         apiClient.setShareData(false);
+    }
+
+    @AfterClass(alwaysRun = true)
+    public void deleteFriend() {
+        // Deleting the account ends the friendship too.
+        if (friendApi != null) friendApi.deleteAccount(FRIEND_PASSWORD);
+    }
+
+    // The board loaded with a row on it, so a missing row really means hidden.
+    private void awaitFriendOnBoard() {
+        if (!leaderboard.awaitUsernameOnBoard(friend)) {
+            throw new AssertionError("Expected friend '" + friend + "' on the Bench Press board");
+        }
     }
 
     @Test(priority = 1)
@@ -56,6 +85,7 @@ public class LeaderboardPrivacyTest extends BaseTest {
         leaderboard.chooseLift("Bench Press"); // the seeded lift
 
         step("verify test user is NOT on the leaderboard");
+        awaitFriendOnBoard();
         boolean onBoard = leaderboard.isUsernameOnBoard(testUsername);
         if (onBoard) {
             throw new AssertionError("Expected user '" + testUsername
@@ -116,6 +146,7 @@ public class LeaderboardPrivacyTest extends BaseTest {
         leaderboard.open(baseUrl);
         leaderboard.chooseLift("Bench Press"); // the seeded lift
 
+        awaitFriendOnBoard();
         boolean onBoard = leaderboard.isUsernameOnBoard(testUsername);
         if (onBoard) {
             throw new AssertionError("Expected user '" + testUsername
@@ -163,6 +194,7 @@ public class LeaderboardPrivacyTest extends BaseTest {
         leaderboard.waitForLoaded();
         leaderboard.chooseLift("Bench Press");
 
+        awaitFriendOnBoard();
         boolean onBoardAfterOff = leaderboard.isUsernameOnBoard(testUsername);
         if (onBoardAfterOff) {
             throw new AssertionError("Expected user '" + testUsername

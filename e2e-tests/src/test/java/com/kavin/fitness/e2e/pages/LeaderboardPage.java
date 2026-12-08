@@ -42,8 +42,8 @@ public class LeaderboardPage {
     }
 
     /**
-     * Shows the Leaderboard (signed in, the page opens on Calendar; signed out
-     * there's no switch) and waits for the board or an empty / error message.
+     * Shows the Leaderboard (the page opens on Calendar) and waits for the board
+     * or an empty / error message. Signed in only: signed out there's no board.
      */
     public void waitForLoaded() {
         page.locator(PAGE).waitFor();

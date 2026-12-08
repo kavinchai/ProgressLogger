@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import api from "../api";
 import Avatar from "../components/Avatar";
+import FriendsPrompt from "../components/friends/FriendsPrompt";
 import { PeriodNav } from "../components/ios/Ios";
 import useAuthStore from "../store/authStore";
 import useSwipe from "../hooks/useSwipe";
@@ -199,7 +200,7 @@ function DayPanel({ date, rows, me }) {
 	);
 }
 
-function useSharedCalendar() {
+function useSharedCalendar(refreshKey) {
 	const [state, setState] = useState({ data: null, error: null });
 	useEffect(() => {
 		let cancelled = false;
@@ -218,12 +219,17 @@ function useSharedCalendar() {
 		return () => {
 			cancelled = true;
 		};
-	}, []);
+		// Reload when friends change: the calendar is friends-only.
+	}, [refreshKey]);
 	return state;
 }
 
-export default function SharedCalendar() {
-	const { data, error } = useSharedCalendar();
+/**
+ * Workouts from you and your friends. `noFriends` shows a prompt to add some;
+ * `refreshKey` reloads the calendar when your friends change.
+ */
+export default function SharedCalendar({ refreshKey, noFriends, onAddFriend }) {
+	const { data, error } = useSharedCalendar(refreshKey);
 	const authenticated = useAuthStore((s) => s.authenticated);
 	const username = useAuthStore((s) => s.username);
 
@@ -249,12 +255,21 @@ export default function SharedCalendar() {
 
 	if (error) return <div className="sc-error">{error}</div>;
 	if (!data) return <div className="sc-loading">Loading shared calendar…</div>;
+	const prompt = noFriends && (
+		<FriendsPrompt
+			title="Add friends to see when they train"
+			text="Their workouts show up on this calendar."
+			onAddFriend={onAddFriend}
+		/>
+	);
 	if (data.totalUsers === 0) {
 		return (
-			<div className="sc-empty">
-				No one has opted in to the community calendar yet. Turn on{" "}
-				<b>Share on community calendar</b> in Settings to add your workouts.
-			</div>
+			prompt || (
+				<div className="sc-empty">
+					Nothing to show yet. Your friends' workouts show up here while they
+					keep <b>Show my calendar to friends</b> on in Settings.
+				</div>
+			)
 		);
 	}
 
@@ -269,6 +284,7 @@ export default function SharedCalendar() {
 
 	return (
 		<div className="sc-wrap">
+			{prompt}
 			<PeriodNav
 				title={label}
 				sub={`${trainedDays} ${trainedDays === 1 ? "day" : "days"} with workouts`}

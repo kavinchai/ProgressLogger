@@ -19,8 +19,17 @@ describe("PrivacyPolicy", () => {
 		expect(
 			screen.getByRole("heading", { level: 1, name: /privacy policy/i }),
 		).toBeInTheDocument();
+		expect(screen.getByText(/effective december 8, 2026/i)).toBeInTheDocument();
+	});
+
+	it("explains that only accepted friends see your lifts, and blocking and reporting", () => {
+		renderPolicy();
+		expect(screen.getByText(/only friends you accept/i)).toBeInTheDocument();
 		expect(
-			screen.getByText(/effective november 16, 2026/i),
+			screen.getByText(/weight, meals, calories and steps are never shared/i),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("heading", { name: "Blocking and reporting" }),
 		).toBeInTheDocument();
 	});
 

@@ -72,10 +72,6 @@ public class SecurityConfig {
                                                 "/api/auth/forgot-password",
                                                 "/api/auth/reset-password")
                                         .permitAll()
-                                        .requestMatchers("/api/leaderboard")
-                                        .permitAll()
-                                        .requestMatchers("/api/shared-calendar")
-                                        .permitAll()
                                         .anyRequest()
                                         .authenticated())
                 .exceptionHandling(

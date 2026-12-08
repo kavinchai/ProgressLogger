@@ -37,7 +37,7 @@ public class LogoutTest extends BaseTest {
 
         step("wait until /today is no longer accessible");
         // After logout the unauthenticated routes take over (Splash, Login,
-        // or unauthenticated Leaderboard). The sidebar is not rendered for
+        // or the signed-out Community page). The sidebar is not rendered for
         // unauthenticated users.
         page.waitForCondition(() -> page.locator(".sidebar").count() == 0);
 

@@ -64,7 +64,7 @@ public class AuthController {
     public ResponseEntity<LoginResponse> register(
             @Valid @RequestBody RegisterRequest request, HttpServletResponse response) {
         log.info("Registration attempt for user={}", request.getUsername());
-        if (userRepository.existsByUsername(request.getUsername())) {
+        if (userRepository.existsByUsernameIgnoreCase(request.getUsername())) {
             log.warn("Registration failed — username already taken: {}", request.getUsername());
             throw new IllegalArgumentException("Username already taken.");
         }

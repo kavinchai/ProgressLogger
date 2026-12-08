@@ -1,21 +1,29 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { SlidersHorizontal } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 import useAuthStore from "../store/authStore";
 import useWeightUnit from "../hooks/useWeightUnit";
+import useFriends from "../hooks/useFriends";
 import api from "../api";
 import featuredConfig from "../config/featuredExercises.json";
 import SharedCalendar from "./SharedCalendar";
 import { PageHeader, SegmentedControl } from "../components/ios/Ios";
 import Avatar from "../components/Avatar";
 import ChooseLiftsModal from "../components/ChooseLiftsModal";
+import NotificationsBell from "../components/friends/NotificationsBell";
+import NotificationsSheet from "../components/friends/NotificationsSheet";
+import AddFriendSheet from "../components/friends/AddFriendSheet";
+import FriendsView from "../components/friends/FriendsView";
+import FriendSheet from "../components/friends/FriendSheet";
+import FriendsPrompt from "../components/friends/FriendsPrompt";
 import { loadChosen, saveChosen } from "../utils/chosenLifts";
 import "./Community.css";
+import "../components/friends/Friends.css";
 
 const FEATURED_NAMES = featuredConfig.strength ?? [];
 const FEATURED = FEATURED_NAMES.map((n) => n.toLowerCase());
 const CHOSEN_KEY = "community.chosenLifts";
-const PREVIEW_ROWS = 5;
+const NOTICE_KEY = "community.friendsOnlyNotice";
 const NEW_BESTS = 5;
 
 function formatDate(iso) {
@@ -58,8 +66,7 @@ function rankLabel(standings, name) {
 }
 
 /** Why the board is empty when there are boards but none to show. */
-function noChoiceMessage(signedIn, chosen) {
-	if (!signedIn) return "No featured lifts have been logged this period yet.";
+function noChoiceMessage(chosen) {
 	if (chosen.size === 0)
 		return "No lifts chosen. Tap Edit lifts to pick the exercises to compare.";
 	return "None of your chosen lifts have been logged this period. Try All time or Edit lifts.";
@@ -70,6 +77,7 @@ function noChoiceMessage(signedIn, chosen) {
 const VIEW_OPTIONS = [
 	{ value: "calendar", label: "Calendar" },
 	{ value: "leaderboard", label: "Leaderboard" },
+	{ value: "friends", label: "Friends" },
 ];
 const PERIOD_OPTIONS = [
 	{ value: "month", label: "This month" },
@@ -310,8 +318,8 @@ function StandingNotice({ me, chosen }) {
 	if (!me.sharing) {
 		text = (
 			<>
-				Turn on sharing to see where you rank. It's under Privacy in{" "}
-				<Link to="/settings">Settings</Link>.
+				Turn on <b>Show my lifts to friends</b> in{" "}
+				<Link to="/settings">Settings</Link> to see where you rank.
 			</>
 		);
 	} else if (!me.standings.length) {
@@ -428,67 +436,13 @@ function MostActive({ users, activity, me }) {
 
 // ── Signed-out extras ───────────────────────────────────────────────────────
 
-/** A peek at one live board, inviting the visitor to find their rank. */
-function Preview({ board, setLabel }) {
-	if (!board) return null;
-	return (
-		<div className="lb-card lb-preview">
-			<div className="lb-card-head">
-				<h2 className="lb-card-title">{board.exerciseName}</h2>
-				<span className="lb-muted">Live</span>
-			</div>
-			<ol className="lb-active">
-				{board.entries.slice(0, PREVIEW_ROWS).map((e) => (
-					<li key={e.username}>
-						<Rank n={e.rank} />
-						<span className="lb-name">{e.username}</span>
-						<span className="lb-muted">
-							{setLabel(e.bestWeight, e.bestReps)}
-						</span>
-					</li>
-				))}
-			</ol>
-			<div className="lb-locked">
-				<span aria-hidden="true">? · you · ??? × ?</span>
-				<span>Where would you rank?</span>
-				<Link to="/login?mode=signup" className="btn btn-primary btn-sm">
-					Find out
-				</Link>
-			</div>
-		</div>
-	);
-}
-
-function Stats({ data, period }) {
-	const when = period === "month" ? "this month" : "all time";
-	const stats = [
-		["Lifters sharing", data.totalUsers],
-		[`Sessions ${when}`, data.totalSessions],
-		[`Sets ${when}`, data.totalSets],
-		[`PRs ${when}`, data.prCount],
-	];
-	return (
-		<div className="lb-stats">
-			{stats.map(([label, value]) => (
-				<div key={label} className="lb-stat">
-					<span className="lb-stat-value">{value.toLocaleString()}</span>
-					<span className="lb-stat-label">{label}</span>
-				</div>
-			))}
-		</div>
-	);
-}
-
 const STEPS = [
+	["Log your workouts", "Sets, reps and weight, plus meals, weight and steps."],
+	["Watch your lifts climb", "Progress charts every lift and your bests."],
 	[
-		"Log your workouts",
-		"Sets, reps and weight, or ask Claude to log them for you.",
+		"Add friends",
+		"Compare lifts and see when they train. Only friends you accept see yours.",
 	],
-	[
-		"Turn on sharing",
-		"Only your username, lift names and best sets are shown.",
-	],
-	["Climb the boards", "Every lift has its own board, fresh each month."],
 ];
 
 function Steps() {
@@ -512,7 +466,7 @@ function Steps() {
 
 // ── Page ────────────────────────────────────────────────────────────────────
 
-function useLeaderboard(period) {
+function useLeaderboard(period, friendsKey) {
 	const [state, setState] = useState({ data: null, error: null });
 
 	useEffect(() => {
@@ -531,36 +485,27 @@ function useLeaderboard(period) {
 		return () => {
 			cancelled = true;
 		};
-	}, [period]);
+		// Reload when friends change: the boards are friends-only.
+	}, [period, friendsKey]);
 
 	return state;
 }
 
-/** Loading / error / nobody-sharing message, or null when the boards can show. */
-function statusMessage(data, error, authenticated) {
+/** Loading / error / nothing-shared message, or null when the boards can show. */
+function statusMessage(data, error) {
 	if (error) return <p className="lb-empty">{error}</p>;
 	if (!data) return <p className="lb-loading">Loading leaderboard…</p>;
 	if (data.totalUsers > 0) return null;
 	return (
 		<p className="lb-empty">
-			No one has opted in to sharing yet.{" "}
-			{authenticated ? (
-				<>
-					Turn on <b>Share data on leaderboard</b> in{" "}
-					<Link to="/settings">Settings</Link> to get on the board.
-				</>
-			) : (
-				<>
-					Sign in and turn on <b>Share data on leaderboard</b> in Settings to
-					get on the board.
-				</>
-			)}
+			Nothing to show yet. Keep <b>Show my lifts to friends</b> on in{" "}
+			<Link to="/settings">Settings</Link> to get on the board.
 		</p>
 	);
 }
 
-/** The page for visitors who aren't signed in: a peek, then the boards. */
-function PublicCommunity({ preview, status, data, period, board, setLabel }) {
+/** Signed out: what the app does and how to start. No one's data shows. */
+function PublicCommunity() {
 	return (
 		<div className="lb-page lb-public">
 			<header className="lb-topbar">
@@ -574,14 +519,14 @@ function PublicCommunity({ preview, status, data, period, board, setLabel }) {
 				</Link>
 			</header>
 			<div className="lb-wrap">
-				<Preview board={preview} setLabel={setLabel} />
-				{status ?? (
-					<>
-						<Stats data={data} period={period} />
-						<Steps />
-						{board}
-					</>
-				)}
+				<section className="lb-hero">
+					<h1 className="lb-title">Log lifts. Beat your friends.</h1>
+					<p className="lb-muted">
+						Track workouts, meals, weight and steps, then compare lifts with
+						friends you add.
+					</p>
+				</section>
+				<Steps />
 			</div>
 			{/* Phones: pinned to the bottom, in thumb reach (the top bar's
 			    buttons show on wider screens instead). */}
@@ -597,13 +542,10 @@ function PublicCommunity({ preview, status, data, period, board, setLabel }) {
 	);
 }
 
-/**
- * Lifts shown on the board. Signed-out visitors always get the featured lifts;
- * signed-in users start there and can save their own choice.
- */
-function useChosenLifts(authenticated, boards) {
+/** Lifts shown on the board: the featured lifts until you save your own choice. */
+function useChosenLifts(boards) {
 	const [saved, setSaved] = useState(() => loadChosen(CHOSEN_KEY));
-	const chosenNames = (authenticated && saved) || FEATURED_NAMES;
+	const chosenNames = saved || FEATURED_NAMES;
 	const chosen = new Set(chosenNames.map((n) => n.toLowerCase()));
 
 	// Lifts with no board this period aren't in the dialog; keep them chosen.
@@ -620,32 +562,67 @@ function useChosenLifts(authenticated, boards) {
 	return { chosen, choices: liftChoices(boards, chosen), saveChoice };
 }
 
+/** Shown once after Community became friends-only. */
+function FriendsOnlyNotice() {
+	const [shown, setShown] = useState(() => !localStorage.getItem(NOTICE_KEY));
+	if (!shown) return null;
+	return (
+		<div className="fr-notice">
+			<span>
+				<b>Community is friends-only now</b>
+				Only friends you add see your lifts, and you see theirs.
+			</span>
+			<button
+				type="button"
+				aria-label="Dismiss"
+				onClick={() => {
+					localStorage.setItem(NOTICE_KEY, "dismissed");
+					setShown(false);
+				}}
+			>
+				<X size={16} aria-hidden="true" />
+			</button>
+		</div>
+	);
+}
+
 export default function Community() {
 	const authenticated = useAuthStore((s) => s.authenticated);
+	return authenticated ? <SignedInCommunity /> : <PublicCommunity />;
+}
+
+function SignedInCommunity() {
 	const username = useAuthStore((s) => s.username);
 	const { unit, toDisplay } = useWeightUnit();
+	const friendsData = useFriends();
+	const friendsKey = friendsData.friends.map((f) => f.username).join(",");
+	const noFriends = friendsData.loaded && friendsData.friends.length === 0;
 
 	const [view, setView] = useState("calendar");
 	const [period, setPeriod] = useState("month");
 	const [lift, setLift] = useState(null);
 	const [choosing, setChoosing] = useState(false);
-	const { data, error } = useLeaderboard(period);
+	// "notifications" | "add" | null, and the friend whose sheet is open.
+	const [sheet, setSheet] = useState(null);
+	const [friend, setFriend] = useState(null);
+	const { data, error } = useLeaderboard(period, friendsKey);
 
 	const setLabel = (weight, reps) =>
 		`${toDisplay(Number(weight)).toLocaleString()} ${unit} × ${reps}`;
 	const boards = data?.exercises ?? [];
-	const me = authenticated ? data?.me : null;
+	const me = data?.me;
 	const standings = me?.sharing ? me.standings : [];
-	const { chosen, choices, saveChoice } = useChosenLifts(authenticated, boards);
+	const { chosen, choices, saveChoice } = useChosenLifts(boards);
 	// A lift picked under another period may have no board now; fall back to the first.
 	const selected = choices.includes(lift) ? lift : (choices[0] ?? null);
+	const addFriend = () => setSheet("add");
 
 	const board = (
 		<BoardCard
 			boards={boards}
 			choices={choices}
-			onChoose={authenticated ? () => setChoosing(true) : null}
-			emptyChoice={noChoiceMessage(authenticated, chosen)}
+			onChoose={() => setChoosing(true)}
+			emptyChoice={noChoiceMessage(chosen)}
 			lift={selected}
 			onLift={setLift}
 			period={period}
@@ -657,7 +634,14 @@ export default function Community() {
 		/>
 	);
 
-	const content = statusMessage(data, error, authenticated);
+	const content = statusMessage(data, error);
+	const prompt = noFriends && (
+		<FriendsPrompt
+			title="Add friends to compare lifts"
+			text="Your friends' best sets show up here."
+			onAddFriend={addFriend}
+		/>
+	);
 
 	const viewSwitch = (
 		<SegmentedControl
@@ -669,47 +653,73 @@ export default function Community() {
 		/>
 	);
 
-	if (!authenticated) {
-		return (
-			<PublicCommunity
-				preview={boards.find((b) => b.exerciseName === selected)}
-				status={content}
-				data={data}
-				period={period}
-				board={board}
-				setLabel={setLabel}
-			/>
-		);
-	}
-
 	return (
 		<div className="lb-page">
-			<PageHeader title="Community" />
+			<PageHeader
+				title="Community"
+				trailing={
+					<NotificationsBell
+						count={friendsData.badge}
+						onClick={() => setSheet("notifications")}
+					/>
+				}
+			/>
 			{viewSwitch}
+			<FriendsOnlyNotice />
 			{view === "calendar" ? (
-				<SharedCalendar />
+				<SharedCalendar
+					refreshKey={friendsKey}
+					noFriends={noFriends}
+					onAddFriend={addFriend}
+				/>
+			) : view === "friends" ? (
+				<FriendsView
+					friends={friendsData.friends}
+					sent={friendsData.sent}
+					blocked={friendsData.blocked}
+					onAddFriend={addFriend}
+					onOpenFriend={setFriend}
+				/>
+			) : content ? (
+				<>
+					{content}
+					{prompt}
+				</>
 			) : (
-				(content ?? (
-					<>
-						{me && <StandingNotice me={me} chosen={chosen} />}
-						<div className="lb-grid">
+				<>
+					{me && <StandingNotice me={me} chosen={chosen} />}
+					<div className="lb-grid">
+						<div className="lb-main">
 							{board}
-							<aside className="lb-side">
-								<NewBests
-									boards={boards}
-									me={username}
-									period={period}
-									setLabel={setLabel}
-								/>
-								<MostActive
-									users={data.mostActive}
-									activity={data.activity}
-									me={username}
-								/>
-							</aside>
+							{prompt}
 						</div>
-					</>
-				))
+						<aside className="lb-side">
+							<NewBests
+								boards={boards}
+								me={username}
+								period={period}
+								setLabel={setLabel}
+							/>
+							<MostActive
+								users={data.mostActive}
+								activity={data.activity}
+								me={username}
+							/>
+						</aside>
+					</div>
+				</>
+			)}
+			{sheet === "notifications" && (
+				<NotificationsSheet
+					incoming={friendsData.incoming}
+					activity={friendsData.activity}
+					onAddFriend={addFriend}
+					onClose={() => setSheet(null)}
+				/>
+			)}
+			{sheet === "add" && <AddFriendSheet onClose={() => setSheet(null)} />}
+			{friend && (
+				<FriendSheet friend={friend} onClose={() => setFriend(null)} />
 			)}
 			{choosing && (
 				<ChooseLiftsModal

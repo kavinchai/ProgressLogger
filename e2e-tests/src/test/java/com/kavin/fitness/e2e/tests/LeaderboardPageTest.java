@@ -6,8 +6,8 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 /**
- * Smoke coverage for /community (leaderboard view). Seeding community-wide data is impractical
- * (depends on other users opting in to share), so these tests only verify the
+ * Smoke coverage for /community (leaderboard view). The board shows only you and your
+ * friends, and what's on it depends on who shares, so these tests only verify the
  * page renders, the title is shown, and the This month / All time switch is wired up.
  * Empty states are acceptable.
  */
@@ -47,7 +47,7 @@ public class LeaderboardPageTest extends BaseTest {
     @Test(priority = 3, dependsOnMethods = "liftChoicesRenderOrEmptyStateShown")
     public void switchBetweenThisMonthAndAllTime() {
         if (!leaderboard.hasPeriodSwitch()) {
-            // No one shares, so there is no board and no period switch.
+            // No one in your circle shares, so there is no board and no period switch.
             step("no sharers (empty leaderboard) — skipping period switch test");
             return;
         }

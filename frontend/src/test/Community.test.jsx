@@ -9,6 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import Community from "../pages/Community";
+import { clearFetchCache } from "../hooks/useFetch";
 import useAuthStore from "../store/authStore";
 import { localDateStr } from "../utils/date";
 
@@ -29,8 +30,22 @@ vi.mock("recharts", () => ({
 }));
 
 const mockApiGet = vi.fn();
+// Signed in, you have one friend; every other endpoint answers with mockApiGet.
+const FRIENDS = {
+	friends: [{ username: "bob", since: "2026-11-01T00:00:00Z" }],
+	incoming: [],
+	sent: [],
+	activity: [],
+	blocked: [],
+	badge: 0,
+};
 vi.mock("../api", () => ({
-	default: { get: (...args) => mockApiGet(...args) },
+	default: {
+		get: (url, ...rest) =>
+			url === "/friends"
+				? Promise.resolve({ data: FRIENDS })
+				: mockApiGet(url, ...rest),
+	},
 }));
 
 function renderCommunity() {
@@ -123,6 +138,7 @@ function signIn(username = "kavin") {
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	clearFetchCache();
 	useAuthStore.setState({ authenticated: false, username: null });
 	localStorage.clear();
 });
@@ -130,9 +146,11 @@ beforeEach(() => {
 // ── Loading / error / empty ──────────────────────────────────────────────────
 
 describe("Community — loading / error / empty states", () => {
-	it("shows loading text while fetching", () => {
+	it("shows loading text while fetching", async () => {
 		mockApiGet.mockReturnValue(new Promise(() => {}));
+		signIn();
 		renderCommunity();
+		await showLeaderboard();
 		expect(screen.getByText(/loading leaderboard/i)).toBeInTheDocument();
 	});
 
@@ -140,25 +158,33 @@ describe("Community — loading / error / empty states", () => {
 		mockApiGet.mockRejectedValue({
 			response: { data: { message: "Server error" } },
 		});
+		signIn();
 		renderCommunity();
+		await showLeaderboard();
 		expect(await screen.findByText(/server error/i)).toBeInTheDocument();
 	});
 
 	it("shows a generic error when the rejection has no message", async () => {
 		mockApiGet.mockRejectedValue(new Error("network"));
+		signIn();
 		renderCommunity();
+		await showLeaderboard();
 		expect(await screen.findByText(/could not load/i)).toBeInTheDocument();
 	});
 
-	it("shows the opt-in empty state when no one shares", async () => {
+	it("says there's nothing to show when no one shares", async () => {
 		mockApiGet.mockResolvedValue({ data: { ...DATA, totalUsers: 0 } });
+		signIn();
 		renderCommunity();
-		expect(await screen.findByText(/no one has opted in/i)).toBeInTheDocument();
+		await showLeaderboard();
+		expect(await screen.findByText(/nothing to show yet/i)).toBeInTheDocument();
 	});
 
 	it("says nothing was logged this month when there are sharers but no boards", async () => {
 		mockApiGet.mockResolvedValue({ data: { ...DATA, exercises: [] } });
+		signIn();
 		renderCommunity();
+		await showLeaderboard();
 		expect(
 			await screen.findByText(/no lifts logged this month/i),
 		).toBeInTheDocument();
@@ -170,7 +196,9 @@ describe("Community — loading / error / empty states", () => {
 describe("Community — period", () => {
 	it("loads this month's boards by default", async () => {
 		mockApiGet.mockResolvedValue({ data: DATA });
+		signIn();
 		renderCommunity();
+		await showLeaderboard();
 		await waitFor(() =>
 			expect(mockApiGet).toHaveBeenCalledWith("/leaderboard", {
 				params: { period: "month" },
@@ -185,7 +213,9 @@ describe("Community — period", () => {
 	it("switching to All time refetches with period=all", async () => {
 		const user = userEvent.setup();
 		mockApiGet.mockResolvedValue({ data: DATA });
+		signIn();
 		renderCommunity();
+		await showLeaderboard();
 		await choosePeriod(user, "All time");
 		await waitFor(() =>
 			expect(mockApiGet).toHaveBeenCalledWith("/leaderboard", {
@@ -204,7 +234,9 @@ describe("Community — period", () => {
 describe("Community — lift board", () => {
 	it("shows featured lifts as choices, in featured order, and opens on the first", async () => {
 		mockApiGet.mockResolvedValue({ data: DATA });
+		signIn();
 		renderCommunity();
+		await showLeaderboard();
 		await boardLoaded();
 		expect(await liftChips()).toEqual(["Bench Press", "Squats"]);
 		expect(screen.getByRole("button", { name: "Bench Press" })).toHaveAttribute(
@@ -215,7 +247,9 @@ describe("Community — lift board", () => {
 
 	it("lists the ranked lifters with their best set", async () => {
 		mockApiGet.mockResolvedValue({ data: DATA });
+		signIn();
 		renderCommunity();
+		await showLeaderboard();
 		const board = await boardLoaded();
 		expect(within(board).getByText("lifter1")).toBeInTheDocument();
 		expect(within(board).getByText("300 lbs × 5")).toBeInTheDocument();
@@ -225,7 +259,9 @@ describe("Community — lift board", () => {
 	it("choosing another lift shows its board with week movement", async () => {
 		const user = userEvent.setup();
 		mockApiGet.mockResolvedValue({ data: DATA });
+		signIn();
 		renderCommunity();
+		await showLeaderboard();
 		await pickLift(user, "Squats");
 		const board = screen.getByRole("list", { name: "Squats leaderboard" });
 		expect(within(board).getByText("405 lbs × 2")).toBeInTheDocument();
@@ -361,29 +397,6 @@ async function choosePeriod(user, label) {
 }
 
 describe("Community — choose lifts", () => {
-	it("signed out shows only featured lifts and no chooser", async () => {
-		mockApiGet.mockResolvedValue({ data: DATA });
-		renderCommunity();
-		await boardLoaded();
-		expect(await liftChips()).toEqual(["Bench Press", "Squats"]);
-		expect(
-			screen.queryByRole("button", { name: "Edit lifts" }),
-		).not.toBeInTheDocument();
-	});
-
-	it("signed out says so when no featured lift has a board", async () => {
-		mockApiGet.mockResolvedValue({
-			data: { ...DATA, exercises: [DATA.exercises[2]] },
-		});
-		renderCommunity();
-		expect(
-			await screen.findByText(/no featured lifts have been logged/i),
-		).toBeInTheDocument();
-		expect(
-			screen.queryByRole("list", { name: / leaderboard$/ }),
-		).not.toBeInTheDocument();
-	});
-
 	it("signed in starts on the featured lifts, for the Lift menu and standing cards", async () => {
 		signIn();
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME_WITH_ZERCHER } });
@@ -447,17 +460,6 @@ describe("Community — choose lifts", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("signed out ignores a choice saved on this browser", async () => {
-		localStorage.setItem(
-			"community.chosenLifts",
-			JSON.stringify(["Zercher Squats"]),
-		);
-		mockApiGet.mockResolvedValue({ data: DATA });
-		renderCommunity();
-		await boardLoaded();
-		expect(await liftChips()).toEqual(["Bench Press", "Squats"]);
-	});
-
 	it("unticking a lift removes it, Cancel changes nothing", async () => {
 		const user = userEvent.setup();
 		signIn();
@@ -517,10 +519,13 @@ describe("Community — choose lifts", () => {
 // ── Signed out ───────────────────────────────────────────────────────────────
 
 describe("Community — signed out", () => {
-	it("has sign-in and sign-up links", async () => {
+	it("pitches the app with sign-in and sign-up links, and loads no one's data", () => {
 		mockApiGet.mockResolvedValue({ data: DATA });
 		renderCommunity();
-		await boardLoaded();
+		expect(
+			screen.getByRole("heading", { name: "Log lifts. Beat your friends." }),
+		).toBeInTheDocument();
+		expect(screen.getByText(/how it works/i)).toBeInTheDocument();
 		for (const link of screen.getAllByRole("link", { name: /^sign in$/i }))
 			expect(link).toHaveAttribute("href", "/login");
 		const signups = screen.getAllByRole("link", {
@@ -529,39 +534,17 @@ describe("Community — signed out", () => {
 		expect(signups.length).toBeGreaterThan(0);
 		for (const link of signups)
 			expect(link).toHaveAttribute("href", "/login?mode=signup");
-	});
-
-	it("invites the visitor to find their rank", async () => {
-		mockApiGet.mockResolvedValue({ data: DATA });
-		renderCommunity();
+		expect(mockApiGet).not.toHaveBeenCalled();
+		expect(screen.queryByText("Lifters sharing")).not.toBeInTheDocument();
 		expect(
-			await screen.findByRole("link", { name: /find out/i }),
-		).toHaveAttribute("href", "/login?mode=signup");
-		expect(screen.getByText(/how it works/i)).toBeInTheDocument();
-	});
-
-	it("shows community totals for the period", async () => {
-		mockApiGet.mockResolvedValue({ data: DATA });
-		renderCommunity();
-		expect(await screen.findByText("Lifters sharing")).toBeInTheDocument();
-		expect(screen.getByText("8,930")).toBeInTheDocument();
-		expect(screen.getByText("PRs this month")).toBeInTheDocument();
-		expect(screen.getByText("31")).toBeInTheDocument();
-	});
-
-	it("does not show a personal standing", async () => {
-		mockApiGet.mockResolvedValue({ data: DATA });
-		renderCommunity();
-		await boardLoaded();
-		expect(screen.queryByText("Your standing")).not.toBeInTheDocument();
+			screen.queryByRole("list", { name: / leaderboard$/ }),
+		).not.toBeInTheDocument();
 	});
 });
 
 describe("Community — signed out, get started bar", () => {
-	it("has a bar to create an account or sign in", async () => {
-		mockApiGet.mockResolvedValue({ data: DATA });
+	it("has a bar to create an account or sign in", () => {
 		renderCommunity();
-		await boardLoaded();
 		const bar = screen.getByRole("region", { name: "Get started" });
 		expect(
 			within(bar).getByRole("link", { name: "Create free account" }),
@@ -573,14 +556,6 @@ describe("Community — signed out, get started bar", () => {
 			"href",
 			"/login",
 		);
-	});
-
-	it("no longer opens with the pitch", async () => {
-		mockApiGet.mockResolvedValue({ data: DATA });
-		renderCommunity();
-		await boardLoaded();
-		expect(screen.queryByText(/log your lifts/i)).not.toBeInTheDocument();
-		expect(screen.queryByText(/stays private/i)).not.toBeInTheDocument();
 	});
 });
 
@@ -663,8 +638,9 @@ describe("Community — signed in", () => {
 		renderCommunity();
 		await showLeaderboard();
 		expect(
-			await screen.findByText(/turn on sharing to see where you rank/i),
+			await screen.findByText(/to see where you rank/i),
 		).toBeInTheDocument();
+		expect(screen.getByText("Show my lifts to friends")).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: /settings/i })).toHaveAttribute(
 			"href",
 			"/settings",
@@ -836,7 +812,9 @@ describe("Community — redesigned board", () => {
 
 	it("ranks everyone in one list, with medals on the top three", async () => {
 		mockApiGet.mockResolvedValue({ data: DATA });
+		signIn();
 		renderCommunity();
+		await showLeaderboard();
 		const board = await boardLoaded();
 		expect(
 			screen.queryByRole("list", { name: "Top three" }),
@@ -854,7 +832,9 @@ describe("Community — redesigned board", () => {
 
 	it("draws each best set as a bar against first place", async () => {
 		mockApiGet.mockResolvedValue({ data: DATA });
+		signIn();
 		renderCommunity();
+		await showLeaderboard();
 		const board = await boardLoaded();
 		const bar = (name) =>
 			within(board).getByText(name).closest("li").querySelector(".lb-bar i")
@@ -867,7 +847,9 @@ describe("Community — redesigned board", () => {
 	it("the period switch in the card switches to All time", async () => {
 		const user = userEvent.setup();
 		mockApiGet.mockResolvedValue({ data: DATA });
+		signIn();
 		renderCommunity();
+		await showLeaderboard();
 		const board = await screen.findByRole("region", { name: "Leaderboard" });
 		await user.click(
 			within(within(board).getByRole("group", { name: "Period" })).getByRole(
@@ -943,18 +925,14 @@ describe("Community — view switch", () => {
 		);
 	}
 
-	it("signed out shows only the leaderboard, with no Leaderboard | Calendar switch", async () => {
+	it("signed out has no View switch and loads nothing", () => {
 		mockBoardAndCalendar(DATA);
 		renderCommunity();
-		await boardLoaded();
 		expect(screen.getByText("Progress Logger")).toBeInTheDocument();
 		expect(
 			screen.queryByRole("group", { name: "View" }),
 		).not.toBeInTheDocument();
-		expect(
-			screen.queryByRole("button", { name: "Calendar" }),
-		).not.toBeInTheDocument();
-		expect(mockApiGet).not.toHaveBeenCalledWith("/shared-calendar");
+		expect(mockApiGet).not.toHaveBeenCalled();
 	});
 
 	it("signed in lists Calendar first and opens on it", async () => {
@@ -966,7 +944,7 @@ describe("Community — view switch", () => {
 			within(view)
 				.getAllByRole("button")
 				.map((b) => b.textContent),
-		).toEqual(["Calendar", "Leaderboard"]);
+		).toEqual(["Calendar", "Leaderboard", "Friends"]);
 		expect(
 			within(view).getByRole("button", { name: "Calendar" }),
 		).toHaveAttribute("aria-pressed", "true");

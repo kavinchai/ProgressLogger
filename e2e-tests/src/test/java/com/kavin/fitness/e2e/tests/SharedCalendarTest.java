@@ -4,6 +4,7 @@ import com.kavin.fitness.e2e.pages.SettingsPage;
 import com.kavin.fitness.e2e.pages.SharedCalendarPage;
 import com.kavin.fitness.e2e.support.BaseTest;
 import com.kavin.fitness.e2e.support.TestApiClient;
+import org.testng.annotations.AfterClass;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
@@ -12,9 +13,12 @@ import java.time.LocalDate;
 /**
  * Verifies the shared-calendar opt-in contract end-to-end:
  *
+ * The calendar shows you and your friends. Sharing starts on for new
+ * accounts; setup turns it off so each run starts from the same place.
+ *
  *   1. With shareCalendar=false, the user's workout does NOT appear on the
  *      Shared Calendar tab of the leaderboard.
- *   2. Toggling "Share on Community Calendar" ON in Settings makes the user's
+ *   2. Toggling "Show my calendar to friends" ON in Settings makes the user's
  *      workout appear on the Shared Calendar.
  *   3. Toggling OFF removes them again.
  */
@@ -23,6 +27,10 @@ public class SharedCalendarTest extends BaseTest {
     private SettingsPage       settings;
     private TestApiClient      apiClient;
     private String             testUsername;
+
+    private static final String FRIEND_PASSWORD = "friend-me-123";
+    private final String friend = "qaf-fr-" + System.currentTimeMillis();
+    private TestApiClient friendApi;
 
     @BeforeClass(dependsOnMethods = "setUpDriverAndLogIn")
     public void initPages() {
@@ -40,8 +48,22 @@ public class SharedCalendarTest extends BaseTest {
         String today = LocalDate.now().toString();
         apiClient.logLiftingWorkout(today, "Shared Calendar Test", "Overhead Press", 95, 5);
 
+        // The board/calendar is you plus friends: a friend who shares gives the
+        // "you're not on it" checks something to look at.
+        friendApi = new TestApiClient(apiUrl);
+        friendApi.register(friend, FRIEND_PASSWORD);
+        friendApi.logLiftingWorkout(today, "Friend Lift", "Overhead Press", 65, 5);
+        friendApi.inviteFriend(testUsername);
+        apiClient.acceptInviteFrom(friend);
+
         // Ensure shareCalendar starts as false
         apiClient.setShareCalendar(false);
+    }
+
+    @AfterClass(alwaysRun = true)
+    public void deleteFriend() {
+        // Deleting the account ends the friendship too.
+        if (friendApi != null) friendApi.deleteAccount(FRIEND_PASSWORD);
     }
 
     @Test(priority = 1)
@@ -61,6 +83,9 @@ public class SharedCalendarTest extends BaseTest {
         if (!calendar.awaitCalendarVisible()) {
             throw new AssertionError("Shared Calendar view never rendered");
         }
+        if (!calendar.isUsernameOnCalendar(friend)) {
+            throw new AssertionError("Expected friend '" + friend + "' on the shared calendar");
+        }
         if (!calendar.isUsernameAbsentFromCalendar(testUsername)) {
             throw new AssertionError("Expected user '" + testUsername
                     + "' NOT on shared calendar when shareCalendar=false");
@@ -69,7 +94,7 @@ public class SharedCalendarTest extends BaseTest {
 
     @Test(priority = 3, dependsOnMethods = "calendarHidesUserByDefault")
     public void enablingToggleShowsUserOnCalendar() {
-        step("toggle Share on Community Calendar ON via Settings");
+        step("toggle Show my calendar to friends ON via Settings");
         settings.open(baseUrl);
         settings.waitForShareCalendarState("Off");
         settings.clickShareCalendarToggle();
@@ -123,7 +148,7 @@ public class SharedCalendarTest extends BaseTest {
 
     @Test(priority = 5, dependsOnMethods = "peopleFilterKeepsUser")
     public void disablingToggleRemovesUserFromCalendar() {
-        step("toggle Share on Community Calendar OFF via Settings");
+        step("toggle Show my calendar to friends OFF via Settings");
         settings.open(baseUrl);
         settings.waitForShareCalendarState("On");
         settings.clickShareCalendarToggle();
@@ -135,6 +160,9 @@ public class SharedCalendarTest extends BaseTest {
         calendar.clickSharedCalendarTab();
         calendar.awaitCalendarVisible();
 
+        if (!calendar.isUsernameOnCalendar(friend)) {
+            throw new AssertionError("Expected friend '" + friend + "' on the shared calendar");
+        }
         if (!calendar.isUsernameAbsentFromCalendar(testUsername)) {
             throw new AssertionError("Expected user '" + testUsername
                     + "' NOT on shared calendar after disabling shareCalendar");

@@ -10,6 +10,7 @@ import com.kavin.fitness.dto.UndoActionDTO;
 import com.kavin.fitness.dto.WeightLogRequest;
 import com.kavin.fitness.dto.WorkoutSessionRequest;
 import com.kavin.fitness.dto.snapshot.ExerciseSetsSnapshot;
+import com.kavin.fitness.dto.snapshot.FriendshipSnapshot;
 import com.kavin.fitness.dto.snapshot.MealSnapshot;
 import com.kavin.fitness.dto.snapshot.NutritionLogSnapshot;
 import com.kavin.fitness.model.DeletionJournalEntry;
@@ -40,6 +41,7 @@ public class UndoService {
     private final NutritionLogRepository nutritionLogRepository;
     private final StepService stepService;
     private final WeightService weightService;
+    private final FriendService friendService;
 
     @Transactional
     public UndoActionDTO undoLast(User user) {
@@ -55,6 +57,8 @@ public class UndoService {
             case DeletionJournalService.TYPE_MEAL -> restoreMeal(entry, user);
             case DeletionJournalService.TYPE_STEP_LOG -> restoreStepLog(entry, user);
             case DeletionJournalService.TYPE_WEIGHT_LOG -> restoreWeightLog(entry, user);
+            case DeletionJournalService.TYPE_FRIENDSHIP ->
+                    friendService.restore(user, readSnapshot(entry, FriendshipSnapshot.class));
             default ->
                     throw new IllegalStateException(
                             "Unknown deletion journal entityType: " + entry.getEntityType());

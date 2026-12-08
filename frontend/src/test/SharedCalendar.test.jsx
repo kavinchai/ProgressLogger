@@ -96,10 +96,10 @@ describe("SharedCalendar — states", () => {
 		);
 	});
 
-	it("shows the opt-in empty state when no one has opted in", async () => {
+	it("says there's nothing to show when no one shares their calendar", async () => {
 		mockApiGet.mockResolvedValue({ data: { totalUsers: 0, entries: [] } });
 		renderCalendar();
-		expect(await screen.findByText(/no one has opted in/i)).toBeInTheDocument();
+		expect(await screen.findByText(/nothing to show yet/i)).toBeInTheDocument();
 	});
 
 	it("shows an error message when the fetch fails", async () => {

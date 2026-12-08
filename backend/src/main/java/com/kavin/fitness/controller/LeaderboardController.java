@@ -21,8 +21,8 @@ public class LeaderboardController {
     private final LeaderboardService leaderboardService;
 
     /**
-     * Public endpoint — aggregates data only from users who opted in via Settings. A signed-in
-     * viewer also gets their own standing ("me").
+     * The viewer and their friends who keep "Show my lifts to friends" on, plus the viewer's own
+     * standing ("me").
      */
     @GetMapping
     public ResponseEntity<LeaderboardDTO> getLeaderboard(

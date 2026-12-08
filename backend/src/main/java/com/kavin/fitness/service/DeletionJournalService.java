@@ -23,6 +23,7 @@ public class DeletionJournalService {
     public static final String TYPE_MEAL = "meal";
     public static final String TYPE_STEP_LOG = "step_log";
     public static final String TYPE_WEIGHT_LOG = "weight_log";
+    public static final String TYPE_FRIENDSHIP = "friendship";
 
     private final DeletionJournalRepository repository;
     private final ObjectMapper objectMapper;

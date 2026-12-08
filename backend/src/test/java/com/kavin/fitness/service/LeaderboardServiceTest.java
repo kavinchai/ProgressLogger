@@ -2,6 +2,8 @@ package com.kavin.fitness.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 import com.kavin.fitness.dto.LeaderboardDTO;
@@ -14,6 +16,8 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -25,9 +29,12 @@ import org.springframework.test.util.ReflectionTestUtils;
 class LeaderboardServiceTest {
 
     private static final LocalDate TODAY = LocalDate.of(2026, 10, 29);
+    // Signed-in viewer whose friends are every sharer in the test (boards are friends-only).
+    private static final String VIEWER = "viewer";
 
     @Mock UserRepository userRepository;
     @Mock ExerciseSetRepository exerciseSetRepository;
+    @Mock FriendService friendService;
     @InjectMocks LeaderboardService leaderboardService;
 
     private long nextSessionId = 1;
@@ -65,6 +72,8 @@ class LeaderboardServiceTest {
     }
 
     private void givenSharers(List<User> sharers, List<ExerciseSet> sets) {
+        when(friendService.circleIds(anyString()))
+                .thenReturn(sharers.stream().map(User::getId).collect(Collectors.toSet()));
         when(userRepository.findByShareDataTrue()).thenReturn(sharers);
         when(exerciseSetRepository.findByUserIdIn(anyList())).thenReturn(sets);
     }
@@ -79,9 +88,7 @@ class LeaderboardServiceTest {
     // ── tests ────────────────────────────────────────────────────────────────
 
     @Test
-    void noSharers_returnsEmptyBoardAndNoMeForAnonymousViewer() {
-        when(userRepository.findByShareDataTrue()).thenReturn(List.of());
-
+    void anonymousViewer_getsAnEmptyBoardAndNoMe() {
         LeaderboardDTO dto = leaderboardService.getLeaderboard("month", null, TODAY);
 
         assertEquals(0, dto.getTotalUsers());
@@ -92,6 +99,7 @@ class LeaderboardServiceTest {
 
     @Test
     void noSharers_signedInViewerIsToldTheyAreNotSharing() {
+        when(friendService.circleIds("kavin")).thenReturn(Set.of());
         when(userRepository.findByShareDataTrue()).thenReturn(List.of());
 
         LeaderboardDTO.Me me = leaderboardService.getLeaderboard("month", "kavin", TODAY).getMe();
@@ -109,8 +117,8 @@ class LeaderboardServiceTest {
                         lift(a, LocalDate.of(2026, 9, 20), "Bench Press", "200", 5),
                         lift(a, LocalDate.of(2026, 10, 3), "Bench Press", "185", 5)));
 
-        LeaderboardDTO month = leaderboardService.getLeaderboard("month", null, TODAY);
-        LeaderboardDTO all = leaderboardService.getLeaderboard("all", null, TODAY);
+        LeaderboardDTO month = leaderboardService.getLeaderboard("month", VIEWER, TODAY);
+        LeaderboardDTO all = leaderboardService.getLeaderboard("all", VIEWER, TODAY);
 
         assertEquals(1, month.getTotalSets());
         assertEquals(
@@ -141,7 +149,7 @@ class LeaderboardServiceTest {
         givenSharers(users, sets);
 
         LeaderboardDTO.ExerciseLeaderboard squats =
-                board(leaderboardService.getLeaderboard("month", null, TODAY), "Squats");
+                board(leaderboardService.getLeaderboard("month", VIEWER, TODAY), "Squats");
 
         assertEquals(13, squats.getParticipantCount());
         assertEquals(10, squats.getEntries().size());
@@ -164,7 +172,7 @@ class LeaderboardServiceTest {
                         lift(c, TODAY.minusDays(1), "Bench Press", "150", 5)));
 
         List<LeaderboardDTO.Entry> entries =
-                board(leaderboardService.getLeaderboard("month", null, TODAY), "Bench Press")
+                board(leaderboardService.getLeaderboard("month", VIEWER, TODAY), "Bench Press")
                         .getEntries();
 
         assertEquals("bob", entries.get(0).getUsername());
@@ -221,6 +229,30 @@ class LeaderboardServiceTest {
     }
 
     @Test
+    void boards_onlyRankTheViewerAndTheirFriends() {
+        User a = user(1, "alice", true);
+        User k = user(2, "kavin", true);
+        User s = user(3, "stranger", true);
+        when(friendService.circleIds("kavin")).thenReturn(Set.of(1L, 2L));
+        when(userRepository.findByShareDataTrue()).thenReturn(List.of(a, k, s));
+        when(exerciseSetRepository.findByUserIdIn(anyList()))
+                .thenReturn(
+                        List.of(
+                                lift(a, TODAY, "Bench Press", "245", 5),
+                                lift(k, TODAY, "Bench Press", "205", 5)));
+
+        LeaderboardDTO dto = leaderboardService.getLeaderboard("month", "kavin", TODAY);
+
+        assertEquals(2, dto.getTotalUsers());
+        assertEquals(
+                List.of("alice", "kavin"),
+                board(dto, "Bench Press").getEntries().stream()
+                        .map(LeaderboardDTO.Entry::getUsername)
+                        .toList());
+        verify(exerciseSetRepository).findByUserIdIn(argThat(ids -> !ids.contains(3L)));
+    }
+
+    @Test
     void mostActive_ranksBySessionsThisPeriod() {
         User a = user(1, "alice", true);
         User b = user(2, "bob", true);
@@ -234,7 +266,7 @@ class LeaderboardServiceTest {
                         lift(a, LocalDate.of(2026, 9, 2), "Squats", "100", 5)));
 
         List<LeaderboardDTO.ActiveUser> active =
-                leaderboardService.getLeaderboard("month", null, TODAY).getMostActive();
+                leaderboardService.getLeaderboard("month", VIEWER, TODAY).getMostActive();
 
         assertEquals("bob", active.get(0).getUsername());
         assertEquals(2, active.get(0).getSessionCount());
@@ -264,8 +296,8 @@ class LeaderboardServiceTest {
                         lift(a, LocalDate.of(2026, 10, 9), "Bench Press", "210", 6), // same weight
                         lift(a, LocalDate.of(2026, 10, 20), "Bench Press", "215", 3))); // PR
 
-        assertEquals(2, leaderboardService.getLeaderboard("month", null, TODAY).getPrCount());
-        assertEquals(3, leaderboardService.getLeaderboard("all", null, TODAY).getPrCount());
+        assertEquals(2, leaderboardService.getLeaderboard("month", VIEWER, TODAY).getPrCount());
+        assertEquals(3, leaderboardService.getLeaderboard("all", VIEWER, TODAY).getPrCount());
     }
 
     @Test
@@ -276,7 +308,7 @@ class LeaderboardServiceTest {
         run.setDurationSeconds(1500);
         givenSharers(List.of(a), List.of(run, lift(a, TODAY, "Bench Press", "135", 5)));
 
-        LeaderboardDTO dto = leaderboardService.getLeaderboard("month", null, TODAY);
+        LeaderboardDTO dto = leaderboardService.getLeaderboard("month", VIEWER, TODAY);
 
         assertEquals(
                 List.of("Bench Press"),
@@ -292,7 +324,7 @@ class LeaderboardServiceTest {
                 List.of(a), List.of(lift(a, LocalDate.of(2026, 10, 1), "Bench Press", "135", 5)));
 
         List<LeaderboardDTO.ActivityPoint> activity =
-                leaderboardService.getLeaderboard("month", null, TODAY).getActivity();
+                leaderboardService.getLeaderboard("month", VIEWER, TODAY).getActivity();
 
         assertEquals(30, activity.size());
         assertEquals(TODAY, activity.get(29).getDate());

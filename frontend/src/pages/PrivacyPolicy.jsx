@@ -11,7 +11,7 @@ export default function PrivacyPolicy() {
 			</Link>
 
 			<h1 className="privacy-title">Privacy Policy</h1>
-			<p className="privacy-date">Effective November 16, 2026</p>
+			<p className="privacy-date">Effective December 8, 2026</p>
 
 			<p>
 				This policy explains what Progress Logger collects, why, and the choices
@@ -53,19 +53,28 @@ export default function PrivacyPolicy() {
 			<h2>How we use it</h2>
 			<p>
 				Only to run Progress Logger: storing and showing your logs, working out
-				your stats and personal records, and powering the leaderboard and
-				calendar if you opt in. We don&apos;t sell your data, show ads or track
+				your stats and personal records, and showing your lifts and workout days
+				to friends you accept. We don&apos;t sell your data, show ads or track
 				you across other apps and websites.
 			</p>
 
 			<h2>What other people can see</h2>
 			<p>
-				Your data is private by default. If you turn on{" "}
-				<em>Share data on leaderboard</em>, your username, exercise names and
-				best lifts appear on the public leaderboard. If you turn on{" "}
-				<em>Share on community calendar</em>, the days you trained appear on the
-				public calendar. You can turn either off at any time in Settings ›
-				Privacy.
+				Only friends you accept. Anyone who knows your exact username can send
+				you a friend invite, which you can accept or decline. Once you&apos;re
+				friends, they see your username, exercise names and best lifts on the
+				leaderboard (<em>Show my lifts to friends</em>) and the days you trained
+				on the calendar (<em>Show my calendar to friends</em>). You can turn
+				either off, or remove a friend, at any time. Your weight, meals,
+				calories and steps are never shared.
+			</p>
+
+			<h2>Blocking and reporting</h2>
+			<p>
+				You can block anyone: they can no longer find you or invite you. If you
+				report someone, we keep the report (who reported whom, the reason and
+				when) and email it to us so we can review it; the person isn&apos;t
+				told. Reports are deleted along with either account.
 			</p>
 
 			<h2>Claude integration</h2>

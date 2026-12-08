@@ -19,9 +19,15 @@ public class SharedCalendarService {
 
     private final UserRepository userRepository;
     private final WorkoutSessionRepository workoutSessionRepository;
+    private final FriendService friendService;
 
-    public SharedCalendarDTO getCalendar() {
-        List<User> sharers = userRepository.findByShareCalendarTrue();
+    /** Workouts from the viewer and their friends who keep calendar sharing on. */
+    public SharedCalendarDTO getCalendar(String viewer) {
+        Set<Long> circle = friendService.circleIds(viewer);
+        List<User> sharers =
+                userRepository.findByShareCalendarTrue().stream()
+                        .filter(u -> circle.contains(u.getId()))
+                        .toList();
         if (sharers.isEmpty()) {
             return new SharedCalendarDTO(0, List.of());
         }

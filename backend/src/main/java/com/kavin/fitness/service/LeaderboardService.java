@@ -25,12 +25,13 @@ public class LeaderboardService {
 
     private final UserRepository userRepository;
     private final ExerciseSetRepository exerciseSetRepository;
+    private final FriendService friendService;
 
     /**
-     * Strength leaderboards built only from users who opted in.
+     * Strength leaderboards built only from the viewer and their friends who keep sharing on.
      *
      * @param period "all" for all time; anything else means the current calendar month
-     * @param viewer the signed-in viewer's username, or null when anonymous
+     * @param viewer the signed-in viewer's username; null (anonymous) gets an empty board
      */
     public LeaderboardDTO getLeaderboard(String period, String viewer) {
         return getLeaderboard(period, viewer, LocalDate.now());
@@ -39,7 +40,15 @@ public class LeaderboardService {
     LeaderboardDTO getLeaderboard(String period, String viewer, LocalDate today) {
         LocalDate start = "all".equals(period) ? null : today.withDayOfMonth(1);
 
-        List<User> sharers = userRepository.findByShareDataTrue();
+        if (viewer == null) {
+            return new LeaderboardDTO(0, 0, 0, 0, List.of(), List.of(), List.of(), null);
+        }
+        // Friends only: the viewer and their friends who keep sharing on.
+        Set<Long> circle = friendService.circleIds(viewer);
+        List<User> sharers =
+                userRepository.findByShareDataTrue().stream()
+                        .filter(u -> circle.contains(u.getId()))
+                        .toList();
         boolean viewerShares =
                 viewer != null && sharers.stream().anyMatch(u -> u.getUsername().equals(viewer));
         if (sharers.isEmpty()) {

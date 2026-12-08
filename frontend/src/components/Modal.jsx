@@ -74,8 +74,9 @@ function animateClose(overlay) {
 
 /**
  * Pass `grouped` for a sheet of iOS grouped lists (gray behind the rows).
- * Pass `form` ({ id, saving, disabled? }) for an iOS-style form sheet: Cancel, the title
- * and Save across the top, where Save submits the form with that id.
+ * Pass `form` ({ id, saving, disabled?, saveLabel?, savingLabel? }) for an iOS-style form
+ * sheet: Cancel, the title and Save (or saveLabel) across the top, where Save submits the
+ * form with that id.
  */
 export default function Modal({ title, onClose, children, form, grouped }) {
 	const modalRef = useRef(null);
@@ -227,7 +228,9 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 							className="modal-header-btn modal-header-save"
 							disabled={form.saving || form.disabled}
 						>
-							{form.saving ? "Saving…" : "Save"}
+							{form.saving
+								? (form.savingLabel ?? "Saving…")
+								: (form.saveLabel ?? "Save")}
 						</button>
 					) : (
 						<button

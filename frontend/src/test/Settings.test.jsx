@@ -422,7 +422,7 @@ describe("Settings — privacy preview", () => {
 		renderSettings();
 		expect(
 			await screen.findByText(
-				"Others see: alice · Squats 275 lbs · Bench Press 225 lbs",
+				"Friends see: alice · Squats 275 lbs · Bench Press 225 lbs",
 			),
 		).toBeInTheDocument();
 	});
@@ -1148,13 +1148,11 @@ describe("Settings — privacy / data sharing", () => {
 		);
 	});
 
-	it("shows the Share Data on Leaderboard label", async () => {
+	it("shows the Show my lifts to friends label", async () => {
 		setupProfile();
 		renderSettings();
 		await waitFor(() =>
-			expect(
-				screen.getByText(/share data on leaderboard/i),
-			).toBeInTheDocument(),
+			expect(screen.getByText(/show my lifts to friends/i)).toBeInTheDocument(),
 		);
 	});
 
@@ -1174,9 +1172,7 @@ describe("Settings — privacy / data sharing", () => {
 		renderSettings();
 
 		await waitFor(() =>
-			expect(
-				screen.getByText(/share data on leaderboard/i),
-			).toBeInTheDocument(),
+			expect(screen.getByText(/show my lifts to friends/i)).toBeInTheDocument(),
 		);
 
 		const toggle = screen.getByRole("button", { name: /toggle data sharing/i });
@@ -1198,9 +1194,7 @@ describe("Settings — privacy / data sharing", () => {
 		renderSettings();
 
 		await waitFor(() =>
-			expect(
-				screen.getByText(/share data on leaderboard/i),
-			).toBeInTheDocument(),
+			expect(screen.getByText(/show my lifts to friends/i)).toBeInTheDocument(),
 		);
 
 		const toggle = screen.getByRole("button", { name: /toggle data sharing/i });
@@ -1229,12 +1223,12 @@ describe("Settings — privacy / data sharing", () => {
 		);
 	});
 
-	it("shows the Share Calendar label", async () => {
+	it("shows the Show my calendar to friends label", async () => {
 		setupProfile();
 		renderSettings();
 		await waitFor(() =>
 			expect(
-				screen.getByText(/share on community calendar/i),
+				screen.getByText(/show my calendar to friends/i),
 			).toBeInTheDocument(),
 		);
 	});
@@ -1248,7 +1242,7 @@ describe("Settings — privacy / data sharing", () => {
 
 		await waitFor(() =>
 			expect(
-				screen.getByText(/share on community calendar/i),
+				screen.getByText(/show my calendar to friends/i),
 			).toBeInTheDocument(),
 		);
 
