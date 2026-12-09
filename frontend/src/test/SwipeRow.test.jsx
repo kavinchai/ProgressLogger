@@ -165,3 +165,25 @@ describe("SwipeRow — without onOpen", () => {
 		expect(onDelete).toHaveBeenCalled();
 	});
 });
+
+describe("SwipeRow — one open at a time", () => {
+	it("swiping a second row closes the one already open", () => {
+		render(
+			<>
+				<SwipeRow label="Set 1" onDelete={vi.fn()}>
+					<span>first</span>
+				</SwipeRow>
+				<SwipeRow label="Set 2" onDelete={vi.fn()}>
+					<span>second</span>
+				</SwipeRow>
+			</>,
+		);
+		const [first, second] = document.querySelectorAll(".swipe-row-main");
+		const [del1, del2] = document.querySelectorAll(".swipe-row-delete");
+		swipe(first, 280, 200);
+		expect(del1).toHaveAttribute("aria-hidden", "false");
+		swipe(second, 280, 200);
+		expect(del2).toHaveAttribute("aria-hidden", "false");
+		expect(del1).toHaveAttribute("aria-hidden", "true");
+	});
+});

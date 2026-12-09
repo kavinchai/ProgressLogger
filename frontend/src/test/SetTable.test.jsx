@@ -202,92 +202,6 @@ describe("SetTable — bodyweight", () => {
 		).toHaveTextContent("BW+25");
 	});
 
-	it("Regular weight turns the exercise back into a normal lift", async () => {
-		render(
-			<Harness
-				initial={blank({ exerciseName: "Dips", bodyweight: true })}
-				bodyWeight={BW}
-			/>,
-		);
-		await userEvent.click(screen.getByRole("button", { name: "+ Set" }));
-		await userEvent.click(screen.getByRole("button", { name: "Set 1 weight" }));
-		await userEvent.click(
-			screen.getByRole("button", { name: /regular weight/i }),
-		);
-		expect(latest.bodyweight).toBe(false);
-		expect(screen.getByLabelText("Set 1 weight").tagName).toBe("INPUT");
-	});
-
-	it("a new exercise becomes bodyweight from the button under its weight box", async () => {
-		render(
-			<Harness
-				initial={blank({
-					exerciseName: "Leg Raises",
-					sets: [{ setNumber: 1, reps: "", weightLbs: "" }],
-				})}
-				bodyWeight={BW}
-			/>,
-		);
-		await userEvent.click(screen.getByLabelText("Set 1 weight"));
-		await userEvent.click(
-			screen.getByRole("button", { name: "Use body weight (172 lbs)" }),
-		);
-		expect(latest.bodyweight).toBe(true);
-		expect(
-			screen.getByRole("button", { name: "Set 1 weight" }),
-		).toHaveTextContent("BW");
-	});
-
-	// It doesn't come and go with focus: a button vanishing on blur shifts the
-	// sheet, so a tap on Save would miss.
-	it("the body weight button stays put when the weight box loses focus", async () => {
-		render(
-			<Harness
-				initial={blank({
-					exerciseName: "Leg Raises",
-					sets: [{ setNumber: 1, reps: "", weightLbs: "" }],
-				})}
-				bodyWeight={BW}
-			/>,
-		);
-		const button = () =>
-			screen.queryByRole("button", { name: "Use body weight (172 lbs)" });
-		expect(button()).toBeInTheDocument();
-		await userEvent.click(screen.getByLabelText("Set 1 weight"));
-		await userEvent.tab();
-		expect(button()).toBeInTheDocument();
-	});
-
-	it("no body weight button once a weight is typed, or for a lift done before", async () => {
-		const { unmount } = render(
-			<Harness
-				initial={blank({
-					exerciseName: "Leg Raises",
-					sets: [{ setNumber: 1, reps: "", weightLbs: "" }],
-				})}
-				bodyWeight={BW}
-			/>,
-		);
-		await userEvent.type(screen.getByLabelText("Set 1 weight"), "20");
-		expect(
-			screen.queryByRole("button", { name: /Use body weight/ }),
-		).not.toBeInTheDocument();
-		unmount();
-		render(
-			<Harness
-				initial={blank({
-					exerciseName: "Bench Press",
-					sets: [{ setNumber: 1, reps: "", weightLbs: "" }],
-				})}
-				lastSets={[{ setNumber: 1, reps: 5, weightLbs: 185 }]}
-				bodyWeight={BW}
-			/>,
-		);
-		expect(
-			screen.queryByRole("button", { name: /Use body weight/ }),
-		).not.toBeInTheDocument();
-	});
-
 	it("with no weigh-in the box says BW and the weight can be logged right there", async () => {
 		api.post.mockResolvedValue({});
 		const onWeightLogged = vi.fn();
@@ -357,5 +271,78 @@ describe("SetTable — editing and deleting last time's sets", () => {
 		expect(screen.getByLabelText("Set 1 reps")).toHaveValue(4);
 		expect(screen.queryByText("185 × 5")).not.toBeInTheDocument();
 		expect(latest.sets[0].removed).toBe(true);
+	});
+});
+
+describe("SetTable — body weight switch, ticks and the × fixes", () => {
+	const BW = { weightLbs: 172, logDate: localDateStr(new Date()) };
+	const newLift = (name = "Leg Raises") =>
+		blank({
+			exerciseName: name,
+			sets: [{ setNumber: 1, reps: "", weightLbs: "" }],
+		});
+	const bwSwitch = () =>
+		screen.getByRole("switch", { name: "Body weight exercise" });
+
+	it("a new lift has the switch off; turning it on makes the weight box BW", async () => {
+		render(<Harness initial={newLift()} bodyWeight={BW} />);
+		expect(bwSwitch()).not.toBeChecked();
+		await userEvent.click(bwSwitch());
+		expect(latest.bodyweight).toBe(true);
+		expect(bwSwitch()).toBeChecked();
+		expect(
+			screen.getByRole("button", { name: "Set 1 weight" }),
+		).toHaveTextContent("BW");
+		expect(
+			screen.getByText(/body weight/i, { selector: ".st-bw-line" }),
+		).toHaveTextContent("172 lbs · logged today");
+	});
+
+	it("a lift done before as body weight starts on, and turning it off makes it a normal lift", async () => {
+		render(
+			<Harness
+				initial={blank({ exerciseName: "Pull-ups" })}
+				lastSets={LAST_BW}
+				bodyWeight={BW}
+			/>,
+		);
+		expect(bwSwitch()).toBeChecked();
+		await userEvent.click(bwSwitch());
+		expect(latest.bodyweight).toBe(false);
+		expect(screen.getByLabelText("Set 1 weight").tagName).toBe("INPUT");
+	});
+
+	it("there's no floating Use body weight button any more", () => {
+		render(<Harness initial={newLift()} bodyWeight={BW} />);
+		expect(
+			screen.queryByRole("button", { name: /use body weight/i }),
+		).not.toBeInTheDocument();
+	});
+
+	it("the BW menu has no Regular weight option (the switch does that)", async () => {
+		render(
+			<Harness
+				initial={blank({ exerciseName: "Pull-ups" })}
+				lastSets={LAST_BW}
+				bodyWeight={BW}
+			/>,
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Set 1 weight" }));
+		expect(
+			screen.queryByRole("button", { name: /regular weight/i }),
+		).not.toBeInTheDocument();
+	});
+
+	it("the ✓ does nothing until the set has reps", async () => {
+		render(<Harness initial={newLift()} />);
+		const tick = screen.getByRole("button", { name: "Log set 1" });
+		expect(tick).toHaveAttribute("aria-disabled", "true");
+		await userEvent.click(tick);
+		expect(tick).toHaveAttribute("aria-pressed", "false");
+		await userEvent.type(screen.getByLabelText("Set 1 weight"), "20");
+		expect(tick).toHaveAttribute("aria-pressed", "false");
+		await userEvent.type(screen.getByLabelText("Set 1 reps"), "8");
+		expect(tick).toHaveAttribute("aria-pressed", "true");
+		expect(tick).not.toHaveAttribute("aria-disabled", "true");
 	});
 });

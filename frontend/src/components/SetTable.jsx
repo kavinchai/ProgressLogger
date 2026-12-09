@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import api from "../api";
 import SwipeRow from "./SwipeRow";
+import { Switch } from "./ios/Ios";
 import useWeightUnit from "../hooks/useWeightUnit";
 import { formatDayLabel, localDateStr } from "../utils/date";
 import { errorMessage } from "../utils/errors";
@@ -45,14 +46,6 @@ export default function SetTable({
 	const bodyweight = isBodyweightExercise(exercise, lastSets);
 	const rows = setRows(exercise, lastSets, unit);
 	const bwShown = bodyWeight ? round1(toDisplay(bodyWeight.weightLbs)) : null;
-	// A new exercise (never done, no weight typed) can be made bodyweight from
-	// a button under set 1. It doesn't follow focus: a button that vanished on
-	// blur would shift the sheet, and a tap on Save would miss.
-	const offerBodyweight =
-		!bodyweight &&
-		bwShown != null &&
-		lastSets.length === 0 &&
-		!exercise.sets.some((s) => String(s.weightLbs ?? "") !== "");
 
 	/** Change set `i`, filling in blank sets up to it. */
 	function patchSet(i, patch) {
@@ -77,6 +70,12 @@ export default function SetTable({
 		patchSet(i, { ...own, ...patch });
 	}
 
+	/** Type `value` into `field` of set `i`. A set counts (ticks) once it has reps. */
+	function typeInto(i, field, value) {
+		const reps = field === "reps" ? value : shown(rows[i], "reps");
+		editSet(i, { [field]: value, done: Number(reps) > 0 });
+	}
+
 	/** What a box shows: the set's own number once it has any, else last time's. */
 	const shown = (row, field) =>
 		typedAny(row.set) ? row.set[field] : row.value[field];
@@ -96,16 +95,6 @@ export default function SetTable({
 
 	return (
 		<div className="st">
-			{bodyweight && (
-				<BodyWeightLine
-					bodyWeight={bodyWeight}
-					shown={bwShown}
-					unit={unit}
-					date={date}
-					fromDisplay={fromDisplay}
-					onWeightLogged={onWeightLogged}
-				/>
-			)}
 			<div className="st-head" aria-hidden="true">
 				<span>Set</span>
 				<span>Last time</span>
@@ -118,6 +107,8 @@ export default function SetTable({
 				const n = rows.slice(0, i).filter((r) => !r.removed).length + 1;
 				const added = Number(row.value.added) || 0;
 				const ghost = row.ticked ? "" : " st-cell--ghost";
+				// Nothing to log until the set has reps (a ticked set can be unticked).
+				const canTick = row.ticked || Number(row.value.reps) > 0;
 				return (
 					<div key={i}>
 						<SwipeRow
@@ -161,9 +152,7 @@ export default function SetTable({
 										aria-label={`Set ${n} weight`}
 										placeholder={row.ghost?.weightLbs || "0"}
 										value={shown(row, "weightLbs")}
-										onChange={(e) =>
-											editSet(i, { weightLbs: e.target.value, done: true })
-										}
+										onChange={(e) => typeInto(i, "weightLbs", e.target.value)}
 									/>
 								)}
 								<input
@@ -174,30 +163,20 @@ export default function SetTable({
 									aria-label={`Set ${n} reps`}
 									placeholder={row.ghost?.reps || "0"}
 									value={shown(row, "reps")}
-									onChange={(e) =>
-										editSet(i, { reps: e.target.value, done: true })
-									}
+									onChange={(e) => typeInto(i, "reps", e.target.value)}
 								/>
 								<button
 									type="button"
 									className="st-check"
 									aria-label={`Log set ${n}`}
 									aria-pressed={row.ticked}
-									onClick={() => editSet(i, { done: !row.ticked })}
+									aria-disabled={canTick ? undefined : "true"}
+									onClick={() => canTick && editSet(i, { done: !row.ticked })}
 								>
 									<Check size={15} strokeWidth={3} aria-hidden="true" />
 								</button>
 							</div>
 						</SwipeRow>
-						{offerBodyweight && n === 1 && (
-							<button
-								type="button"
-								className="st-use-bw"
-								onClick={() => setBodyweight(true)}
-							>
-								Use body weight ({bwShown} {unit})
-							</button>
-						)}
 						{bodyweight && menuFor === i && (
 							<BodyWeightMenu
 								n={n}
@@ -210,16 +189,22 @@ export default function SetTable({
 									setMenuFor(null);
 								}}
 								onExtra={(v) => patchSet(i, { added: v, done: true })}
-								onRegular={() => {
-									setBodyweight(false);
-									setMenuFor(null);
-								}}
 								onDone={() => setMenuFor(null)}
 							/>
 						)}
 					</div>
 				);
 			})}
+			<BodyWeightLine
+				on={bodyweight}
+				onToggle={setBodyweight}
+				bodyWeight={bodyWeight}
+				shown={bwShown}
+				unit={unit}
+				date={date}
+				fromDisplay={fromDisplay}
+				onWeightLogged={onWeightLogged}
+			/>
 			<button type="button" className="btn btn-sm wbm-add-set" onClick={addSet}>
 				+ Set
 			</button>
@@ -241,7 +226,6 @@ function BodyWeightMenu({
 	added,
 	onPlain,
 	onExtra,
-	onRegular,
 	onDone,
 }) {
 	const extra = added === "0" ? "" : added;
@@ -272,10 +256,7 @@ function BodyWeightMenu({
 					{unit}
 				</span>
 			</label>
-			<button type="button" className="st-menu-row" onClick={onRegular}>
-				<span>Regular weight</span>
-				<small>machine, assisted, dumbbell…</small>
-			</button>
+
 			<button type="button" className="st-menu-done" onClick={onDone}>
 				Done
 			</button>
@@ -283,8 +264,14 @@ function BodyWeightMenu({
 	);
 }
 
-/** "Body weight 172 lbs · logged today", or a way to log one when there's none. */
+/**
+ * The "Body weight" switch row at the foot of the sets, iOS style. On, it says
+ * which weigh-in fills the BW boxes ("172 lbs · logged today"), or offers to
+ * log one when there's none.
+ */
 function BodyWeightLine({
+	on,
+	onToggle,
 	bodyWeight,
 	shown,
 	unit,
@@ -296,18 +283,6 @@ function BodyWeightLine({
 	const [value, setValue] = useState("");
 	const [saving, setSaving] = useState(false);
 	const [err, setErr] = useState("");
-
-	if (bodyWeight) {
-		return (
-			<div className="st-bw-line">
-				Body weight{" "}
-				<b>
-					{shown} {unit}
-				</b>{" "}
-				· {loggedLabel(bodyWeight.logDate)}
-			</div>
-		);
-	}
 
 	async function save() {
 		if (saving || !value) return;
@@ -327,37 +302,58 @@ function BodyWeightLine({
 		}
 	}
 
-	return (
-		<div className="st-bw-line">
-			No body weight yet ·{" "}
-			{open ? (
-				<span className="st-bw-log">
-					<input
-						className="st-cell"
-						type="number"
-						inputMode="decimal"
-						step="0.1"
-						min="0"
-						aria-label="Body weight"
-						value={value}
-						onChange={(e) => setValue(e.target.value)}
-					/>
-					{unit}
-					<button
-						type="button"
-						className="btn btn-sm btn-primary"
-						onClick={save}
-						disabled={saving}
-					>
-						Save weight
-					</button>
-					{err && <span className="st-bw-err">{err}</span>}
-				</span>
-			) : (
+	let detail = null;
+	if (on && bodyWeight) {
+		detail = (
+			<>
+				<b>
+					{shown} {unit}
+				</b>{" "}
+				· {loggedLabel(bodyWeight.logDate)}
+			</>
+		);
+	} else if (on && open) {
+		detail = (
+			<span className="st-bw-log">
+				<input
+					className="st-cell"
+					type="number"
+					inputMode="decimal"
+					step="0.1"
+					min="0"
+					aria-label="Body weight"
+					value={value}
+					onChange={(e) => setValue(e.target.value)}
+				/>
+				{unit}
+				<button
+					type="button"
+					className="btn btn-sm btn-primary"
+					onClick={save}
+					disabled={saving}
+				>
+					Save weight
+				</button>
+				{err && <span className="st-bw-err">{err}</span>}
+			</span>
+		);
+	} else if (on) {
+		detail = (
+			<>
+				No weigh-in yet ·{" "}
 				<button type="button" className="st-link" onClick={() => setOpen(true)}>
 					Log your weight
 				</button>
-			)}
+			</>
+		);
+	}
+
+	return (
+		<div className="st-bw-row">
+			<span className="st-bw-line">
+				Body weight {detail && <small className="st-bw-detail">{detail}</small>}
+			</span>
+			<Switch checked={on} onChange={onToggle} label="Body weight exercise" />
 		</div>
 	);
 }

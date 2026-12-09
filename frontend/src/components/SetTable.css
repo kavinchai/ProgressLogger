@@ -109,6 +109,11 @@
 	font-weight: var(--fw-normal);
 }
 
+/* While typing, the hint goes, so the cursor isn't drawn over it. */
+.st-row .st-cell:focus::placeholder {
+	color: transparent;
+}
+
 .st-bw {
 	display: flex;
 	flex-direction: column;
@@ -153,6 +158,12 @@
 		border-color var(--transition-fast);
 }
 
+/* Faded and inert until the set has reps. */
+.st-check[aria-disabled="true"] {
+	opacity: 0.4;
+	cursor: default;
+}
+
 .st-check[aria-pressed="true"] {
 	background: var(--success);
 	border-color: var(--success);
@@ -176,17 +187,44 @@
 	text-align: left;
 }
 
+/* "Body weight" switch row, at the foot of the sets above "+ Set". */
+.st-bw-row {
+	position: relative;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 46px;
+	padding: 6px calc(var(--st-inset, 0px) + 2px);
+}
+
+.st-bw-row::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: var(--st-inset, 0px);
+	border-top: 0.5px solid var(--border-strong);
+}
+
 .st-bw-line {
-	font-size: var(--fs-sm);
-	color: var(--muted);
-	padding: 0 4px 4px;
+	font-size: 15px;
+	color: var(--fg);
+	min-width: 0;
+}
+
+.st-bw-detail {
 	display: flex;
 	flex-wrap: wrap;
 	align-items: center;
 	gap: 4px;
+	margin-top: 2px;
+	font-size: var(--fs-xs);
+	color: var(--muted);
 }
 
-.st-bw-line b {
+.st-bw-detail b {
+	font-weight: var(--fw-semibold);
 	color: var(--fg);
 }
 
@@ -212,20 +250,6 @@
 
 .st-bw-err {
 	color: var(--danger);
-}
-
-.st-use-bw {
-	margin: 2px 0 4px auto;
-	display: block;
-	border: 1px solid var(--accent);
-	background: var(--bg-card);
-	color: var(--accent);
-	border-radius: 999px;
-	padding: 5px 12px;
-	font: inherit;
-	font-size: var(--fs-sm);
-	font-weight: var(--fw-semibold);
-	cursor: pointer;
 }
 
 .st-menu {

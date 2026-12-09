@@ -48,6 +48,14 @@ describe("WorkoutBuilderModal — rendering", () => {
 		expect(screen.queryByLabelText("Date")).not.toBeInTheDocument();
 	});
 
+	it("the remove-exercise button is an icon with a name", async () => {
+		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
+		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
+		const remove = screen.getByRole("button", { name: "Remove exercise" });
+		expect(remove.querySelector("svg")).not.toBeNull();
+		expect(remove).not.toHaveTextContent("×");
+	});
+
 	it("renders Session Name field", () => {
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
 		expect(
@@ -90,7 +98,7 @@ describe("WorkoutBuilderModal — exercise management", () => {
 		expect(screen.getByPlaceholderText(/exercise name/i)).toBeInTheDocument();
 
 		// The exercise's [x] is the only one; sets have no remove button
-		const xButtons = screen.getAllByRole("button", { name: /×/ });
+		const xButtons = screen.getAllByRole("button", { name: "Remove exercise" });
 		await userEvent.click(xButtons[0]); // exercise [x]
 		expect(
 			screen.queryByPlaceholderText(/exercise name/i),

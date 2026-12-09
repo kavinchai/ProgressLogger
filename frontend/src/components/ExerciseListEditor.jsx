@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { X } from "lucide-react";
 import api from "../api";
 import featuredConfig from "../config/featuredExercises.json";
 import {
@@ -180,10 +181,11 @@ export default function ExerciseListEditor({
 								</div>
 								<button
 									type="button"
-									className="btn btn-sm"
+									className="btn btn-sm wbm-remove"
+									aria-label="Remove exercise"
 									onClick={() => removeExercise(exerciseIndex)}
 								>
-									&times;
+									<X size={15} strokeWidth={2.5} aria-hidden="true" />
 								</button>
 							</div>
 

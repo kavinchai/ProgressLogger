@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronRight } from "lucide-react";
 import MoreMenu from "./MoreMenu";
 import { tapLight } from "../native/haptics";
@@ -7,6 +7,10 @@ import "./SwipeRow.css";
 const REVEAL = 80; // px the row slides to show Delete
 const DRAG_START = 8; // px before a touch counts as a swipe
 const LONG_PRESS_MS = 500;
+
+// The row whose Delete is showing, as iOS allows only one: opening another
+// closes it.
+let openRow = null;
 
 /**
  * A log entry, iOS style: tap it to edit, swipe left to reveal Delete, or
@@ -32,6 +36,16 @@ export default function SwipeRow({
 	// also open the editor. Cleared on the next touch.
 	const suppressClick = useRef(false);
 	const revealed = offset !== 0;
+	const close = useRef(() => setOffset(0));
+
+	useEffect(() => {
+		if (!revealed) return;
+		if (openRow && openRow !== close) openRow.current();
+		openRow = close;
+		return () => {
+			if (openRow === close) openRow = null;
+		};
+	}, [revealed]);
 
 	function cancelLongPress() {
 		clearTimeout(longPress.current);

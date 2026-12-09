@@ -89,11 +89,11 @@ public class WorkoutBuilderModal {
         return setRow(exerciseIdx, setIdx).locator(".st-last").innerText();
     }
 
-    /** Focuses the set's weight box and taps "Use body weight (…)" under it. */
+    /** Turns on the exercise's "Body weight" switch, so its weight boxes read BW. */
     public void useBodyWeight(int exerciseIdx, int setIdx) {
-        setRow(exerciseIdx, setIdx).locator("input[aria-label$=' weight']").click();
         page.locator(".wbm-exercise-block").nth(exerciseIdx)
-                .locator("button:has-text(\"Use body weight\")").click();
+                .getByRole(AriaRole.SWITCH, new Locator.GetByRoleOptions().setName("Body weight exercise"))
+                .click();
     }
 
     // ── Name matching ("Did you mean…?") ─────────────────────────────────────

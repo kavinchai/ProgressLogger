@@ -36,8 +36,11 @@
 }
 
 /* The × is a small grey circle, like an iOS clear button. */
-.wbm-exercise-header > .btn,
-.wbm-exercise-header > .btn:hover:not(:disabled) {
+.wbm-exercise-header > .wbm-remove,
+.wbm-exercise-header > .wbm-remove:hover:not(:disabled) {
+	display: flex;
+	align-items: center;
+	justify-content: center;
 	width: 26px;
 	height: 26px;
 	min-height: 0;
@@ -47,8 +50,6 @@
 	border-radius: 50%;
 	background: var(--hover-bg);
 	color: var(--text-muted);
-	font-size: 18px;
-	line-height: 1;
 }
 
 .wbm-exercise-name {
