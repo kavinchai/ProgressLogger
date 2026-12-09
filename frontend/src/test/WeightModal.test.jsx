@@ -125,24 +125,6 @@ describe("WeightModal — new entry", () => {
 		expect(onSaved).not.toHaveBeenCalled();
 	});
 
-	it("shows fallback error message when response has no message", async () => {
-		api.post.mockRejectedValue({});
-
-		render(
-			<WeightModal
-				prefillDate="2026-01-05"
-				onClose={onClose}
-				onSaved={onSaved}
-			/>,
-		);
-		await userEvent.type(screen.getByRole("spinbutton"), "180");
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
-
-		await waitFor(() =>
-			expect(screen.getByText(/failed to save/i)).toBeInTheDocument(),
-		);
-	});
-
 	it("Save button is disabled while saving", async () => {
 		let resolve;
 		api.post.mockReturnValue(

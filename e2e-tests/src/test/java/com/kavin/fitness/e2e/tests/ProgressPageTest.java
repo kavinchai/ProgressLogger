@@ -71,27 +71,6 @@ public class ProgressPageTest extends BaseTest {
         } catch (Exception ignored) {}
     }
 
-    @Test(priority = 1)
-    public void strengthPageLoadsWithoutCardioTabs() {
-        step("open /progress/strength");
-        progress.openStrength(baseUrl);
-
-        step("verify header rendered");
-        if (!progress.isStrengthHeaderVisible()) {
-            throw new AssertionError("Expected strength header");
-        }
-
-        step("verify the lift view rendered (seeded data exists, so no empty state)");
-        if (!progress.isLiftViewVisible()) {
-            throw new AssertionError("Expected the Choose lifts button");
-        }
-
-        step("verify the Strength / Cardio tabs are gone");
-        if (progress.hasProgressTabs()) {
-            throw new AssertionError("Did not expect Strength/Cardio tabs on /progress");
-        }
-    }
-
     @Test(priority = 2)
     public void cardioUrlRedirectsToStrength() {
         step("open the removed /progress/cardio URL");
@@ -106,7 +85,7 @@ public class ProgressPageTest extends BaseTest {
         }
     }
 
-    @Test(priority = 3, dependsOnMethods = "strengthPageLoadsWithoutCardioTabs")
+    @Test(priority = 3)
     public void chooseLiftsAddsSeededLiftCard() {
         step("tap the filter icon to open Choose lifts and search for the seeded lift");
         progress.openStrength(baseUrl);
@@ -165,29 +144,6 @@ public class ProgressPageTest extends BaseTest {
         String currentMax = progress.getCurrentMaxValue();
         if (!currentMax.contains("175")) {
             throw new AssertionError("Expected current max to contain '175', got: " + currentMax);
-        }
-    }
-
-    @Test(priority = 6, dependsOnMethods = "liftCardShowsSessionHistoryAndPR")
-    public void strengthRangeButtonsToggleActiveState() {
-        step("verify 3M is the default range");
-        if (!progress.isStrengthRangeActive("3M")) {
-            throw new AssertionError("Expected 3M to be active by default");
-        }
-
-        step("click 4W range");
-        progress.clickStrengthRange("4W");
-        if (!progress.isStrengthRangeActive("4W")) {
-            throw new AssertionError("Expected 4W to be active");
-        }
-        if (progress.isStrengthRangeActive("3M")) {
-            throw new AssertionError("Did not expect '3M' to be active");
-        }
-
-        step("click All");
-        progress.clickStrengthRange("All");
-        if (!progress.isStrengthRangeActive("All")) {
-            throw new AssertionError("Expected 'All' to be active after click");
         }
     }
 

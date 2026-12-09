@@ -162,11 +162,6 @@ describe("Strength page — states", () => {
 		expect(screen.queryByText(/loading/i)).not.toBeInTheDocument();
 		expect(screen.getByTestId("lift-grid")).toBeInTheDocument();
 	});
-
-	it("has no Cardio content", async () => {
-		await renderLoaded();
-		expect(screen.queryByText(/cardio/i)).not.toBeInTheDocument();
-	});
 });
 
 describe("Strength page — chosen lift cards", () => {

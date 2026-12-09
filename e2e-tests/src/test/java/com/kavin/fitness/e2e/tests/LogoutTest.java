@@ -22,15 +22,7 @@ public class LogoutTest extends BaseTest {
         nav.waitForSidebar();
     }
 
-    @Test(priority = 1)
-    public void logoutButtonIsVisibleInSidebar() {
-        step("verify Log out button is visible");
-        if (page.locator(".sidebar-logout").count() == 0) {
-            throw new AssertionError("Expected '.sidebar-logout' button to exist");
-        }
-    }
-
-    @Test(priority = 2, dependsOnMethods = "logoutButtonIsVisibleInSidebar")
+    @Test(priority = 2)
     public void clickingLogoutRedirectsAwayFromTodayPage() {
         step("click Log out");
         nav.clickLogout();

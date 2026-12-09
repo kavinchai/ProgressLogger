@@ -22,14 +22,6 @@ public class KeepSignedInTest extends BaseTest {
         }
     }
 
-    @Test(priority = 2)
-    public void untickedBoxSignsYouOutAfterADay() {
-        double days = signInAndGetCookieDays(false);
-        if (days < 0.9 || days > 1.1) {
-            throw new AssertionError("Expected the sign-in cookie to last ~1 day but it lasts " + days);
-        }
-    }
-
     private double signInAndGetCookieDays(boolean keep) {
         String username = System.getProperty("test.user.username", "qaf-test");
         String password = System.getProperty("test.user.password", "qaf-test-password");

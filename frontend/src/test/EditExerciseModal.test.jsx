@@ -29,33 +29,6 @@ beforeEach(() => {
 });
 
 describe("EditExerciseModal", () => {
-	it("renders exercise name in the title", () => {
-		render(
-			<EditExerciseModal
-				sessionId={SESSION_ID}
-				exerciseName={EXERCISE_NAME}
-				exerciseSets={EXERCISE_SETS}
-				onClose={onClose}
-				onSaved={onSaved}
-			/>,
-		);
-		expect(screen.getByText(/Bench Press/)).toBeInTheDocument();
-	});
-
-	it("renders all existing sets", () => {
-		render(
-			<EditExerciseModal
-				sessionId={SESSION_ID}
-				exerciseName={EXERCISE_NAME}
-				exerciseSets={EXERCISE_SETS}
-				onClose={onClose}
-				onSaved={onSaved}
-			/>,
-		);
-		expect(screen.getByLabelText("Set 1 weight")).toBeInTheDocument();
-		expect(screen.getByLabelText("Set 2 weight")).toBeInTheDocument();
-	});
-
 	it("pre-fills weight and reps from existing sets", () => {
 		render(
 			<EditExerciseModal

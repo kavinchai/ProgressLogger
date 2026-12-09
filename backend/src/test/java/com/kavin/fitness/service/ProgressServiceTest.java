@@ -3,7 +3,6 @@ package com.kavin.fitness.service;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
-import com.kavin.fitness.dto.MilestoneDTO;
 import com.kavin.fitness.dto.PREntryDTO;
 import com.kavin.fitness.dto.StrengthProgressDTO;
 import com.kavin.fitness.model.ExerciseSet;
@@ -404,23 +403,6 @@ class ProgressServiceTest {
     }
 
     // ── getMilestones ────────────────────────────────────────────────────────
-
-    @Test
-    void getMilestones_returnsHardcodedList() {
-        List<MilestoneDTO> milestones = progressService.getMilestones(1L);
-
-        assertFalse(milestones.isEmpty());
-        assertEquals("Transformation Begins", milestones.get(0).getTitle());
-    }
-
-    @Test
-    void getMilestones_containsMilestoneAndAchievementAndSetbackTypes() {
-        List<MilestoneDTO> milestones = progressService.getMilestones(1L);
-
-        assertTrue(milestones.stream().anyMatch(m -> "milestone".equals(m.getType())));
-        assertTrue(milestones.stream().anyMatch(m -> "achievement".equals(m.getType())));
-        assertTrue(milestones.stream().anyMatch(m -> "setback".equals(m.getType())));
-    }
 
     // ── helpers ───────────────────────────────────────────────────────────────
 

@@ -114,17 +114,4 @@ describe("main navigation", () => {
 			expect(mark).toHaveAttribute("alt", "");
 		}
 	});
-
-	it("desktop sidebar has no theme toggle (Settings owns the theme)", () => {
-		render(
-			<BrowserRouter>
-				<Sidebar />
-			</BrowserRouter>,
-		);
-
-		expect(
-			screen.queryByRole("button", { name: /dark mode|light mode/i }),
-		).not.toBeInTheDocument();
-		expect(screen.getByRole("button", { name: "Log Out" })).toBeInTheDocument();
-	});
 });

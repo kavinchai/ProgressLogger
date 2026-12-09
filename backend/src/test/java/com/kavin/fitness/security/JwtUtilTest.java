@@ -26,13 +26,6 @@ class JwtUtilTest {
     }
 
     @Test
-    void generateToken_returnsNonBlankToken() {
-        String token = jwtUtil.generateToken("alice");
-        assertNotNull(token);
-        assertFalse(token.isBlank());
-    }
-
-    @Test
     void extractUsername_returnsCorrectUsername() {
         String token = jwtUtil.generateToken("alice");
         assertEquals("alice", jwtUtil.extractUsername(token));

@@ -14,50 +14,6 @@ public class SettingsPageTest extends BaseTest {
         settings.open(baseUrl);
     }
 
-    @Test(priority = 1)
-    public void settingsPageLoadsWithTitle() {
-        step("verify page title is 'Settings'");
-        String title = settings.getPageTitle();
-        if (!"Settings".equals(title)) {
-            throw new AssertionError("Expected 'Settings' but got: " + title);
-        }
-    }
-
-    @Test(priority = 2)
-    public void settingsShowsGoalsSection() {
-        step("verify Goals section is visible");
-        if (!settings.isGoalsSectionVisible()) {
-            throw new AssertionError("Expected Goals section to be visible");
-        }
-    }
-
-    @Test(priority = 3)
-    public void settingsShowsPreferencesSection() {
-        step("verify Preferences section is visible");
-        if (!settings.isPreferencesSectionVisible()) {
-            throw new AssertionError("Expected Preferences section to be visible");
-        }
-    }
-
-    @Test(priority = 4)
-    public void settingsShowsIntegrationsSection() {
-        step("verify Integrations section is visible");
-        if (!settings.isIntegrationsSectionVisible()) {
-            throw new AssertionError("Expected Integrations section to be visible");
-        }
-    }
-
-    @Test(priority = 5)
-    public void goalsFormHasRequiredFields() {
-        step("verify training, rest, and protein inputs exist");
-        String training = settings.getTrainingCalories();
-        String rest = settings.getRestCalories();
-        String protein = settings.getProteinTarget();
-        if (training == null || rest == null || protein == null) {
-            throw new AssertionError("Expected goals fields to have values");
-        }
-    }
-
     // Save is only enabled when a value changed, so pick a training target
     // that differs from whatever an earlier run left behind.
     private String savedTraining;
@@ -114,29 +70,6 @@ public class SettingsPageTest extends BaseTest {
         step("toggle back");
         settings.clickUnitToggle();
         settings.waitForActiveUnit(initial);
-    }
-
-    @Test(priority = 8, dependsOnMethods = "weightUnitToggleSwitchesUnit")
-    public void weightUnitToggleWorksFromKeyboard() {
-        step("get current active unit");
-        String initial = settings.getActiveWeightUnit();
-        String other = "lbs".equals(initial) ? "kg" : "lbs";
-
-        step("press Enter on the focused, unselected unit");
-        settings.pressOnUnitToggle("Enter");
-        settings.waitForActiveUnit(other);
-
-        step("press Space on the other unit to switch back");
-        settings.pressOnUnitToggle("Space");
-        settings.waitForActiveUnit(initial);
-    }
-
-    @Test(priority = 9)
-    public void claudeIntegrationButtonVisible() {
-        step("verify Claude setup button is visible");
-        if (!settings.isClaudeSetupButtonVisible()) {
-            throw new AssertionError("Expected Claude integration button to be visible");
-        }
     }
 
     @Test(priority = 10)

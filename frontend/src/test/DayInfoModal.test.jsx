@@ -16,17 +16,6 @@ beforeEach(() => {
 });
 
 describe("DayInfoModal — new entry", () => {
-	it('renders "Day Info" title', () => {
-		render(
-			<DayInfoModal
-				prefillDate="2026-01-05"
-				onClose={onClose}
-				onSaved={onSaved}
-			/>,
-		);
-		expect(screen.getByText(/Day Info/)).toBeInTheDocument();
-	});
-
 	it('default day type is "training"', () => {
 		render(
 			<DayInfoModal
@@ -105,23 +94,6 @@ describe("DayInfoModal — new entry", () => {
 			expect(screen.getByText(/already logged/i)).toBeInTheDocument(),
 		);
 		expect(onSaved).not.toHaveBeenCalled();
-	});
-
-	it("shows fallback error when response has no message", async () => {
-		api.post.mockRejectedValue({});
-
-		render(
-			<DayInfoModal
-				prefillDate="2026-01-05"
-				onClose={onClose}
-				onSaved={onSaved}
-			/>,
-		);
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
-
-		await waitFor(() =>
-			expect(screen.getByText(/failed to save/i)).toBeInTheDocument(),
-		);
 	});
 });
 

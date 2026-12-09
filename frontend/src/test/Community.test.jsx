@@ -711,31 +711,6 @@ describe("Community — signed in", () => {
 
 // ── Calendar view ────────────────────────────────────────────────────────────
 
-describe("Community — header", () => {
-	it("shows no sharing count under the title on either tab", async () => {
-		const user = userEvent.setup();
-		signIn();
-		mockApiGet.mockImplementation((url) =>
-			Promise.resolve({
-				data:
-					url === "/shared-calendar"
-						? { totalUsers: 1, entries: [] }
-						: { ...DATA, me: ME },
-			}),
-		);
-		renderCommunity();
-		await screen.findByRole("group", { name: /days/i });
-		expect(screen.queryByText(/lifters sharing/)).not.toBeInTheDocument();
-		await user.click(
-			within(screen.getByRole("group", { name: "View" })).getByRole("button", {
-				name: "Leaderboard",
-			}),
-		);
-		await boardLoaded();
-		expect(screen.queryByText(/lifters sharing/)).not.toBeInTheDocument();
-	});
-});
-
 describe("Community — calendar view", () => {
 	it("signed in opens on Calendar, fetching /shared-calendar and showing entries", async () => {
 		signIn();

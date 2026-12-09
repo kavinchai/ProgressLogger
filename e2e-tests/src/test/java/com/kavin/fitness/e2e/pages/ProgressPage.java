@@ -9,8 +9,6 @@ import com.microsoft.playwright.options.WaitForSelectorState;
 public class ProgressPage {
     private final Page page;
 
-    private static final String PAGE_TABS = "nav.page-tabs";
-    private static final String RANGE_BTNS = "[role='group'][aria-label='Time range'] button";
     private static final String SESSION_TABLE = "[data-testid='session-history-table']";
     private static final String LOADING = ".loading-state";
 
@@ -61,22 +59,10 @@ public class ProgressPage {
                 new Page.GetByRoleOptions().setName("Progress").setExact(true)));
     }
 
-    /** The lift list (not the empty state) rendered: the filter button is there. */
-    public boolean isLiftViewVisible() {
-        return awaitVisible(chooseLiftsButton());
-    }
-
     /** The filter icon beside the title; it opens Choose lifts. */
     private Locator chooseLiftsButton() {
         return page.getByRole(AriaRole.BUTTON,
                 new Page.GetByRoleOptions().setName("Choose Lifts").setExact(true));
-    }
-
-    /** True when the old Strength / Cardio sub-tabs are on the page. */
-    public boolean hasProgressTabs() {
-        return page.locator(PAGE_TABS).count() > 0
-                || page.getByRole(AriaRole.LINK,
-                        new Page.GetByRoleOptions().setName("Cardio").setExact(true)).count() > 0;
     }
 
     // ── Choose lifts dialog ──────────────────────────────────────────────────
@@ -188,16 +174,4 @@ public class ProgressPage {
         return awaitVisible(SESSION_TABLE + " .strength-pr-tag");
     }
 
-    public void clickStrengthRange(String label) {
-        Locator btn = page.locator(RANGE_BTNS, new Page.LocatorOptions().setHasText(label));
-        if (btn.count() == 0) {
-            throw new AssertionError("Strength range '" + label + "' not found");
-        }
-        btn.first().click();
-    }
-
-    public boolean isStrengthRangeActive(String label) {
-        Locator btn = page.locator(RANGE_BTNS, new Page.LocatorOptions().setHasText(label));
-        return btn.count() > 0 && "true".equals(btn.first().getAttribute("aria-pressed"));
-    }
 }

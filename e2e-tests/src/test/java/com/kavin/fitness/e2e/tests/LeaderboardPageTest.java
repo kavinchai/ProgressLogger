@@ -20,31 +20,7 @@ public class LeaderboardPageTest extends BaseTest {
         leaderboard.open(baseUrl);
     }
 
-    @Test(priority = 1)
-    public void leaderboardPageLoadsWithTitle() {
-        step("verify page title rendered");
-        if (!leaderboard.isTitleVisible()) {
-            throw new AssertionError("Expected page title to render");
-        }
-        String title = leaderboard.getTitle();
-        if (!title.toLowerCase().contains("community")) {
-            throw new AssertionError("Expected page title to mention 'community', got: " + title);
-        }
-    }
-
-    @Test(priority = 2, dependsOnMethods = "leaderboardPageLoadsWithTitle")
-    public void liftChoicesRenderOrEmptyStateShown() {
-        // Either lift choices render (someone lifted this month) or an empty-state message is shown.
-        step("verify either lift choices render or empty state is shown");
-        boolean liftsPresent = leaderboard.hasLiftChoices();
-        boolean emptyShown = leaderboard.isEmptyMessageVisible();
-        if (!liftsPresent && !emptyShown) {
-            throw new AssertionError(
-                    "Expected either lift choices or an empty-state message to appear");
-        }
-    }
-
-    @Test(priority = 3, dependsOnMethods = "liftChoicesRenderOrEmptyStateShown")
+    @Test(priority = 3)
     public void switchBetweenThisMonthAndAllTime() {
         if (!leaderboard.hasPeriodSwitch()) {
             // No one in your circle shares, so there is no board and no period switch.

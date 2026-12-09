@@ -17,7 +17,6 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Today from "../pages/Today";
-import { tapSelection } from "../native/haptics";
 
 // ── Static mocks ─────────────────────────────────────────────────────────────
 
@@ -247,21 +246,6 @@ describe("Today — progress bar goals", () => {
 // ── Empty states ──────────────────────────────────────────────────────────────
 
 describe("Today — empty states", () => {
-	it("renders the daily progress bar at the top", () => {
-		setup();
-		render(<Today />);
-		expect(screen.getByTestId("daily-progress-bar")).toBeInTheDocument();
-	});
-
-	it('shows "No workout yet" in the workout card and an add row for weight', () => {
-		setup();
-		render(<Today />);
-		expect(screen.getByText("No workout yet")).toBeInTheDocument();
-		expect(
-			screen.getByRole("button", { name: /\+ add weight/i }),
-		).toBeInTheDocument();
-	});
-
 	it("shows + Add buttons for daily logs and a Start workout row when nothing logged", () => {
 		setup();
 		render(<Today />);
@@ -350,13 +334,6 @@ describe("Today — weight display", () => {
 // ── DISPLAY: workout / exercise section ───────────────────────────────────────
 
 describe("Today — workout display", () => {
-	it("shows exercise names when workout has exercises", () => {
-		setup({ workouts: [WORKOUT_ENTRY] });
-		render(<Today />);
-		expect(screen.getByText("Bench Press")).toBeInTheDocument();
-		expect(screen.getByText("OHP")).toBeInTheDocument();
-	});
-
 	it("shows each exercise's own weight and reps in its row", () => {
 		setup({ workouts: [WORKOUT_ENTRY] });
 		render(<Today />);
@@ -662,12 +639,6 @@ describe("Today — nutrition display", () => {
 		).toBeInTheDocument();
 	});
 
-	it("does not repeat the day type as a row in the nutrition section", () => {
-		setup({ nutrition: [NUTRITION_ENTRY] });
-		render(<Today />);
-		expect(screen.queryByText("Day Type")).not.toBeInTheDocument();
-	});
-
 	it("the day type switch shows Training or Rest for the day", () => {
 		setup({ nutrition: [NUTRITION_ENTRY] });
 		const { unmount } = render(<Today />);
@@ -770,15 +741,6 @@ describe("Today — opening modals", () => {
 				expect.objectContaining({ logDate: TODAY }),
 			);
 		});
-	});
-
-	it("there is no meal modal or per-meal Edit button any more", () => {
-		setup({ nutrition: [NUTRITION_ENTRY] });
-		render(<Today />);
-		expect(screen.queryByTestId("meal-modal")).not.toBeInTheDocument();
-		expect(
-			screen.queryByRole("button", { name: /add another meal/i }),
-		).not.toBeInTheDocument();
 	});
 
 	it("closing a modal removes it from the page", async () => {
@@ -1319,16 +1281,5 @@ describe("Today — earlier days", () => {
 				dayType: "rest",
 			}),
 		);
-	});
-});
-
-describe("Today — selection tick", () => {
-	it("the day type switch ticks when tapped", async () => {
-		setup({ nutrition: [NUTRITION_ENTRY] });
-		render(<Today />);
-		await userEvent.click(
-			screen.getByRole("button", { name: "Day type: Training day" }),
-		);
-		expect(tapSelection).toHaveBeenCalledTimes(1);
 	});
 });

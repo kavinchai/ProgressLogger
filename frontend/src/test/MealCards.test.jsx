@@ -122,12 +122,6 @@ describe("MealCards — rows", () => {
 			"Protein bar · 300 kcal · 23 g",
 		);
 	});
-
-	it("has no inline inputs; meals are edited in a sheet", () => {
-		setup(logWith([BREAKFAST]));
-		expect(screen.queryByRole("textbox")).not.toBeInTheDocument();
-		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-	});
 });
 
 describe("MealCards — adding and editing in the sheet", () => {

@@ -3,7 +3,6 @@ import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import Settings from "../pages/Settings";
-import { tapSelection } from "../native/haptics";
 import useAuthStore from "../store/authStore";
 import useUnitStore from "../store/unitStore";
 
@@ -783,23 +782,6 @@ describe("Settings — phone layout", () => {
 });
 
 describe("Settings — data export & import", () => {
-	it("renders the Data section with export and import controls", () => {
-		setupProfile();
-		renderSettings();
-		expect(
-			screen.getByText("Data", { selector: ".settings-group-title" }),
-		).toBeInTheDocument();
-		expect(
-			screen.getByRole("button", { name: /export.*xlsx/i }),
-		).toBeInTheDocument();
-		expect(
-			screen.getByRole("button", { name: /export.*json/i }),
-		).toBeInTheDocument();
-		expect(
-			screen.getByRole("button", { name: /choose json file/i }),
-		).toBeInTheDocument();
-	});
-
 	it("disables export buttons when no data is available", () => {
 		setupProfile();
 		renderSettings();
@@ -1140,22 +1122,6 @@ describe("Settings — privacy / data sharing", () => {
 		).toHaveAttribute("href", "/privacy");
 	});
 
-	it("renders the Privacy section heading", async () => {
-		setupProfile();
-		renderSettings();
-		await waitFor(() =>
-			expect(screen.getByText("Privacy")).toBeInTheDocument(),
-		);
-	});
-
-	it("shows the Show my lifts to friends label", async () => {
-		setupProfile();
-		renderSettings();
-		await waitFor(() =>
-			expect(screen.getByText(/show my lifts to friends/i)).toBeInTheDocument(),
-		);
-	});
-
 	it("toggle starts as Off when shareData is false", async () => {
 		setupProfile();
 		renderSettings();
@@ -1220,16 +1186,6 @@ describe("Settings — privacy / data sharing", () => {
 			expect(
 				screen.getByRole("switch", { name: "Toggle data sharing" }),
 			).toHaveAttribute("aria-checked", "true"),
-		);
-	});
-
-	it("shows the Show my calendar to friends label", async () => {
-		setupProfile();
-		renderSettings();
-		await waitFor(() =>
-			expect(
-				screen.getByText(/show my calendar to friends/i),
-			).toBeInTheDocument(),
 		);
 	});
 
@@ -1326,15 +1282,6 @@ describe("Settings — switches work from the keyboard", () => {
 				expect.objectContaining({ shareData: true }),
 			),
 		);
-	});
-
-	it("the calendar sharing switch is a focusable button", async () => {
-		setupProfile();
-		renderSettings();
-		const toggle = await screen.findByRole("switch", {
-			name: /toggle calendar sharing/i,
-		});
-		expect(toggle.tagName).toBe("BUTTON");
 	});
 
 	it("disables a privacy switch while its change is saving", async () => {
@@ -1806,16 +1753,5 @@ describe("Settings — deleting an Apple account fails", () => {
 		expect(
 			screen.getByRole("button", { name: /permanently delete/i }),
 		).toBeEnabled();
-	});
-});
-
-describe("Settings — selection ticks", () => {
-	it("picking another weight unit ticks", async () => {
-		tapSelection.mockClear();
-		setupProfile();
-		renderSettings();
-		const group = screen.getByRole("group", { name: /weight unit/i });
-		await userEvent.click(within(group).getByRole("button", { name: "kg" }));
-		expect(tapSelection).toHaveBeenCalledTimes(1);
 	});
 });

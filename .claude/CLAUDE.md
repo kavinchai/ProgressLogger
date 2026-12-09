@@ -85,16 +85,27 @@ When implementing a new feature or behavior change:
    - Backend:  `cd backend && gradle test`
    - E2E:      `cd e2e-tests && gradle test` (requires frontend dev server + backend running)
 4. **Do not break existing tests** — If a new feature changes behavior that existing tests cover, do NOT silently modify those tests. Instead, ask the user for confirmation before updating any pre-existing test. Explain what changed and why the old test expectation is no longer valid.
-5. **Review existing tests across all three layers on every change** — Whenever code is modified (feature, fix, refactor, rename, or UI tweak), audit the existing frontend, backend, AND e2e tests for updates they may need, then run all three suites (per item 3). Delegate this to the `test-reviewer` agent, which owns the detailed guidance — cross-layer impact, selectors/labels that *pass by coincidence*, and `waitFor` visibility checks — along with its reporting rules.
+5. **Review existing tests across all three layers on every change** — Whenever code is modified (feature, fix, refactor, rename, or UI tweak), audit the existing frontend, backend, AND e2e tests for updates they may need, then run all three suites (per item 3). This is about keeping existing tests correct, not about adding a test in every layer. Delegate this to the `test-reviewer` agent, which owns the detailed guidance — cross-layer impact, selectors/labels that *pass by coincidence*, `waitFor` visibility checks, and duplicate tests — along with its reporting rules.
 6. **Use as much existing code as possible** — Look through the project for all existing code and try to reuse as much as possible before generating new code.
 
 ### Test expectations
 
-- Frontend tests live in `frontend/src/test/` and use Vitest + React Testing Library.
-- Backend tests live in `backend/src/test/java/` and use JUnit + Spring Boot Test (run with `gradle test`).
-- E2E tests live in `e2e-tests/src/test/java/com/kavin/fitness/e2e/` and use Playwright + TestNG via the page-object pattern (`pages/` for selectors and actions, `tests/` for assertions). New user-facing flows should add a page-object method *and* a test class.
-- Every new user-facing feature should have at least one integration-style test that simulates the user interaction end-to-end (open modal → fill form → submit → verify API call / display).
+Test each behaviour once, in the lowest layer that can catch the bug. This follows the test pyramid and the "testing trophy": most tests are fast component and service tests, and e2e stays a thin layer for critical journeys.
+
+- **Frontend** (`frontend/src/test/`, Vitest + React Testing Library) — the default for UI behaviour. Every new user-facing feature gets at least one interaction test here (open modal → fill form → submit → verify the API call and what's shown).
+- **Backend** (`backend/src/test/java/`, JUnit + Spring Boot Test) — service unit tests for logic; integration (`*FlowIT`) tests for API contracts, auth, permissions and data that crosses users.
+- **E2E** (`e2e-tests/src/test/java/com/kavin/fitness/e2e/`, Playwright + TestNG, page objects in `pages/`, assertions in `tests/`) — only for:
+  - critical journeys: sign in/up/out, logging data and seeing it after a reload, delete + Undo, sharing/privacy between two accounts, offline;
+  - things jsdom can't check: real layout and sizing, cookies and sessions, real routing and redirects.
+  Extend an existing e2e class before adding a new one. A new feature doesn't need an e2e test unless it fits one of these. Keep e2e to roughly 10% of all tests.
 - Unit tests for utility functions when non-trivial logic is added.
+
+**Don't write tests that:**
+- only check that static text, a heading or a label renders (another test that uses the element already covers it);
+- repeat a test in another layer or the same file — extend the existing test instead;
+- check that a removed feature stays removed;
+- re-test a shared helper's behaviour (e.g. `utils/errors` fallback wording) from every screen that uses it;
+- assert CSS classes, animations or other implementation details instead of what the user sees or what gets saved.
 
 ### E2E page objects
 

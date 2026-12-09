@@ -17,7 +17,6 @@ public class LeaderboardPage {
     private static final String LIFT_CHOICES = "[role='group'][aria-label='Lift']";
     // This month | All time switch in the board card.
     private static final String PERIOD = "[role='group'][aria-label='Period']";
-    private static final String EMPTY = ".lb-empty";
     // Signed in, Community opens on Calendar; this tab shows the boards.
     private static final String VIEW_LEADERBOARD =
             "[role='group'][aria-label='View'] button:text-is(\"Leaderboard\")";
@@ -74,16 +73,8 @@ public class LeaderboardPage {
                 .hasAttribute("aria-pressed", "true");
     }
 
-    public boolean isTitleVisible() {
-        return awaitVisible(TITLE);
-    }
-
     public String getTitle() {
         return page.locator(TITLE).innerText();
-    }
-
-    public boolean hasLiftChoices() {
-        return awaitVisible(LIFT_CHOICES);
     }
 
     public boolean hasPeriodSwitch() {
@@ -105,10 +96,6 @@ public class LeaderboardPage {
 
     public void waitForActivePeriod(String label) {
         assertPressed(periodButton(label));
-    }
-
-    public boolean isEmptyMessageVisible() {
-        return awaitVisible(EMPTY);
     }
 
     private Locator boardRow(String username) {

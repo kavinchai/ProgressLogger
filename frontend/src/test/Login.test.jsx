@@ -36,12 +36,6 @@ function renderLogin(path = "/login") {
 // ── Login mode ────────────────────────────────────────────────────────────────
 
 describe("Login — login mode", () => {
-	it("renders username and password fields", () => {
-		renderLogin();
-		expect(screen.getByLabelText(/username/i)).toBeInTheDocument();
-		expect(screen.getByLabelText(/password/i)).toBeInTheDocument();
-	});
-
 	it("stops phones from capitalizing or autocorrecting the username", () => {
 		renderLogin();
 		const input = screen.getByLabelText(/username/i);
@@ -94,13 +88,6 @@ describe("Login — login mode", () => {
 	it("does NOT render an email field in login mode", () => {
 		renderLogin();
 		expect(screen.queryByLabelText(/email/i)).not.toBeInTheDocument();
-	});
-
-	it("renders a Sign In button", () => {
-		renderLogin();
-		expect(
-			screen.getByRole("button", { name: /sign in/i }),
-		).toBeInTheDocument();
 	});
 
 	it("calls login and stores authenticated state on success", async () => {
@@ -191,13 +178,6 @@ describe("Login — signup mode", () => {
 	it('clicking "sign up" link shows the email field', async () => {
 		await switchToSignup();
 		expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-	});
-
-	it("renders a Create Account submit button in signup mode", async () => {
-		await switchToSignup();
-		expect(
-			screen.getByRole("button", { name: /create account/i }),
-		).toBeInTheDocument();
 	});
 
 	it("successful signup calls /auth/register with email and stores auth state", async () => {

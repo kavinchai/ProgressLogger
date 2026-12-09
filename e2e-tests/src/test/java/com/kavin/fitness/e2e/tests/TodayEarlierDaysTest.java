@@ -40,14 +40,6 @@ public class TodayEarlierDaysTest extends BaseTest {
         if (api != null) api.deleteWeightOnDate(yesterday);
     }
 
-    @Test(priority = 1)
-    public void cannotSwipePastToday() {
-        step("swipe left on today");
-        today.swipeDay("left");
-        page.waitForTimeout(600);
-        Assert.assertTrue(today.waitForTitle(todayTitle), "Expected to stay on today");
-    }
-
     @Test(priority = 2)
     public void swipingRightShowsYesterday() {
         step("swipe right");

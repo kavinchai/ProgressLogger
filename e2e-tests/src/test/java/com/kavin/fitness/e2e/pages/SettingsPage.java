@@ -22,20 +22,9 @@ public class SettingsPage {
     private static final String SAVED_MESSAGE = ".settings-saved:has-text(\"Saved!\")";
     private static final String UNIT_GROUP = "[role='group'][aria-label='Weight Unit']";
     private static final String THEME_GROUP = "[role='group'][aria-label='Theme']";
-    private static final String CLAUDE_SETUP_BTN = "button:has-text(\"Claude Integration\")";
 
     public SettingsPage(Page page) {
         this.page = page;
-    }
-
-    private boolean awaitVisible(String selector) {
-        try {
-            page.locator(selector).first().waitFor(
-                    new Locator.WaitForOptions().setTimeout(5000));
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
     }
 
     private static String groupTitle(String title) {
@@ -45,22 +34,6 @@ public class SettingsPage {
     public void open(String baseUrl) {
         page.navigate(baseUrl + "/settings");
         page.locator(PAGE_TITLE).waitFor();
-    }
-
-    public String getPageTitle() {
-        return page.locator(PAGE_TITLE).innerText();
-    }
-
-    public boolean isGoalsSectionVisible() {
-        return awaitVisible(groupTitle("Goals"));
-    }
-
-    public boolean isPreferencesSectionVisible() {
-        return awaitVisible(groupTitle("Preferences"));
-    }
-
-    public boolean isIntegrationsSectionVisible() {
-        return awaitVisible(groupTitle("Integrations"));
     }
 
     // ── Goals row ────────────────────────────────────────────────────────────
@@ -138,13 +111,6 @@ public class SettingsPage {
         page.locator(UNIT_GROUP + " button[aria-pressed='false']").click();
     }
 
-    /** Focuses the unselected unit and presses a key on it (no mouse). */
-    public void pressOnUnitToggle(String key) {
-        Locator other = page.locator(UNIT_GROUP + " button[aria-pressed='false']");
-        other.focus();
-        other.press(key);
-    }
-
     public void waitForActiveUnit(String unit) {
         page.locator(UNIT_GROUP + " button[aria-pressed='true']:has-text(\"" + unit + "\")").waitFor();
     }
@@ -165,30 +131,11 @@ public class SettingsPage {
                 new Locator.WaitForOptions().setState(WaitForSelectorState.ATTACHED));
     }
 
-    public boolean isClaudeSetupButtonVisible() {
-        return awaitVisible(CLAUDE_SETUP_BTN);
-    }
-
     // ── Account rows ─────────────────────────────────────────────────────────
 
     private Locator accountRow(String label) {
         return page.locator("button.settings-row-button", new Page.LocatorOptions().setHas(
                 page.locator(".settings-row-label", new Page.LocatorOptions().setHasText(label))));
-    }
-
-    /** Whether a row with exactly this label is on the page. Call after open(). */
-    public boolean hasRow(String label) {
-        return page.locator(".settings-row-label:text-is(\"" + label + "\")").count() > 0;
-    }
-
-    /** Waits for the account email to load, after which the page's checks have all settled. */
-    public void waitForEmailLoaded() {
-        page.locator(".settings-value:has-text(\"@\")").first().waitFor();
-    }
-
-    /** Whether a settings group with this title is on the page. Call after open(). */
-    public boolean hasGroup(String title) {
-        return page.locator(groupTitle(title)).count() > 0;
     }
 
     public void openAccountRow(String label) {

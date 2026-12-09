@@ -11,7 +11,6 @@ import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import History from "../pages/History";
-import { tapSelection } from "../native/haptics";
 
 vi.mock("../native/haptics", () => ({
 	tapSuccess: vi.fn(),
@@ -346,29 +345,6 @@ describe("History — always six weeks", () => {
 		expect(monthDays()).toHaveLength(42);
 		expect(day("2025-12-06")).toHaveClass("is-outside");
 		expect(screen.queryByTestId("calendar-day-2025-12-07")).toBeNull();
-	});
-});
-
-describe("History — selection ticks", () => {
-	it("a calendar chip and the week/month button tick when tapped", async () => {
-		renderHistory();
-		const chips = screen.getByRole("group", { name: "Show on calendar" });
-		await userEvent.click(within(chips).getAllByRole("button")[0]);
-		expect(tapSelection).toHaveBeenCalledTimes(1);
-		await userEvent.click(screen.getByRole("button", { name: "Show week" }));
-		expect(tapSelection).toHaveBeenCalledTimes(2);
-	});
-});
-
-describe("History — no trends", () => {
-	it("shows no Trends section or time range", () => {
-		renderHistory();
-		expect(
-			screen.queryByRole("heading", { name: "Trends" }),
-		).not.toBeInTheDocument();
-		expect(
-			screen.queryByRole("group", { name: "Time range" }),
-		).not.toBeInTheDocument();
 	});
 });
 

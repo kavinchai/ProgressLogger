@@ -44,63 +44,6 @@ public class LoginPageTest {
         Reporter.log(msg, false);
     }
 
-    @Test(priority = 1)
-    public void loginPageDisplaysFormElements() {
-        step("navigate to /login");
-        page.navigate(baseUrl + "/login");
-        page.locator("#username").waitFor();
-
-        step("verify username input, password input, and submit button exist");
-        assertElementExists("#username", "username input");
-        assertElementExists("#password", "password input");
-        assertElementExists("button.login-btn[type='submit']", "submit button");
-    }
-
-    @Test(priority = 2)
-    public void loginPageShowsTitle() {
-        step("navigate to /login");
-        page.navigate(baseUrl + "/login");
-        page.locator(".login-title").waitFor();
-
-        step("verify title text");
-        String title = page.locator(".login-title").innerText();
-        if (!"Progress Logger".equals(title)) {
-            throw new AssertionError("Expected title 'Progress Logger' but got: " + title);
-        }
-    }
-
-    @Test(priority = 3)
-    public void loginPageShowsSignUpToggle() {
-        step("navigate to /login");
-        page.navigate(baseUrl + "/login");
-        page.locator(".login-switch-btn").waitFor();
-
-        step("verify sign up toggle text");
-        String switchText = page.locator(".login-switch-btn").innerText();
-        if (!switchText.contains("Sign up")) {
-            throw new AssertionError("Expected switch button to contain 'Sign up' but got: " + switchText);
-        }
-    }
-
-    @Test(priority = 4)
-    public void switchToSignUpShowsEmailField() {
-        step("navigate to /login");
-        page.navigate(baseUrl + "/login");
-        page.locator(".login-switch-btn").waitFor();
-
-        step("verify email field is NOT visible in login mode");
-        Locator email = page.locator("#email");
-        if (email.count() > 0 && email.first().isVisible()) {
-            throw new AssertionError("Email field should not be visible in login mode");
-        }
-
-        step("click switch to sign up");
-        page.locator(".login-switch-btn").click();
-
-        step("verify email field IS visible in sign up mode");
-        page.locator("#email").waitFor();
-    }
-
     @Test(priority = 5)
     public void invalidLoginShowsError() {
         step("navigate to /login");

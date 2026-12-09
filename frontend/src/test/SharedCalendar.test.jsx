@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import SharedCalendar from "../pages/SharedCalendar";
@@ -88,14 +88,6 @@ describe("SharedCalendar — states", () => {
 		expect(screen.getByText(/loading shared calendar/i)).toBeInTheDocument();
 	});
 
-	it("calls GET /shared-calendar on mount", async () => {
-		mockApiGet.mockResolvedValue({ data: CALENDAR_DATA });
-		renderCalendar();
-		await waitFor(() =>
-			expect(mockApiGet).toHaveBeenCalledWith("/shared-calendar"),
-		);
-	});
-
 	it("says there's nothing to show when no one shares their calendar", async () => {
 		mockApiGet.mockResolvedValue({ data: { totalUsers: 0, entries: [] } });
 		renderCalendar();
@@ -127,14 +119,6 @@ describe("SharedCalendar — month grid", () => {
 				.getAllByRole("button")
 				.filter((b) => /:/.test(b.getAttribute("aria-label"))),
 		).toHaveLength(DAYS_IN_MONTH);
-	});
-
-	it("renders weekday headers", async () => {
-		mockApiGet.mockResolvedValue({ data: CALENDAR_DATA });
-		renderCalendar();
-		const grid = await screen.findByRole("group", { name: /days/i });
-		for (const d of ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"])
-			expect(within(grid).getByText(d)).toBeInTheDocument();
 	});
 
 	it("each day says how many lifters trained, with their initials", async () => {

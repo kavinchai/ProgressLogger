@@ -319,20 +319,6 @@ describe("SetTable — body weight switch, ticks and the × fixes", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("the BW menu has no Regular weight option (the switch does that)", async () => {
-		render(
-			<Harness
-				initial={blank({ exerciseName: "Pull-ups" })}
-				lastSets={LAST_BW}
-				bodyWeight={BW}
-			/>,
-		);
-		await userEvent.click(screen.getByRole("button", { name: "Set 1 weight" }));
-		expect(
-			screen.queryByRole("button", { name: /regular weight/i }),
-		).not.toBeInTheDocument();
-	});
-
 	it("the ✓ does nothing until the set has reps", async () => {
 		render(<Harness initial={newLift()} />);
 		const tick = screen.getByRole("button", { name: "Log set 1" });

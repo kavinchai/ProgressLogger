@@ -32,35 +32,12 @@ beforeEach(() => {
 });
 
 describe("WorkoutBuilderModal — rendering", () => {
-	it('renders "Log Workout" title', () => {
-		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-		expect(screen.getByText(/Log Workout/)).toBeInTheDocument();
-	});
-
-	it("has no date field: the workout goes on the day the sheet was opened for", () => {
-		render(
-			<WorkoutBuilderModal
-				prefillDate="2026-01-05"
-				onClose={onClose}
-				onSaved={onSaved}
-			/>,
-		);
-		expect(screen.queryByLabelText("Date")).not.toBeInTheDocument();
-	});
-
 	it("the remove-exercise button is an icon with a name", async () => {
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
 		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
 		const remove = screen.getByRole("button", { name: "Remove exercise" });
 		expect(remove.querySelector("svg")).not.toBeNull();
 		expect(remove).not.toHaveTextContent("×");
-	});
-
-	it("renders Session Name field", () => {
-		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-		expect(
-			screen.getByPlaceholderText(/push, pull, legs/i),
-		).toBeInTheDocument();
 	});
 
 	it("Cancel button calls onClose", async () => {
@@ -115,24 +92,6 @@ describe("WorkoutBuilderModal — exercise management", () => {
 		await userEvent.click(screen.getByRole("button", { name: /\+ set/i }));
 
 		expect(screen.getAllByRole("button", { name: /^Log set/ })).toHaveLength(2);
-	});
-});
-
-describe("WorkoutBuilderModal — lifts only", () => {
-	it("has no Run / Timed exercise types or cardio fields", async () => {
-		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
-
-		for (const name of [
-			/^lifting$/i,
-			/^timed$/i,
-			/^run$/i,
-			/\+ run/i,
-			/\+ timed/i,
-		])
-			expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
-		expect(screen.queryByText(/distance/i)).not.toBeInTheDocument();
-		expect(screen.getByRole("button", { name: /\+ set/i })).toBeInTheDocument();
 	});
 });
 
@@ -510,23 +469,6 @@ describe("WorkoutBuilderModal — form submission", () => {
 			expect(screen.getByText(/validation error/i)).toBeInTheDocument(),
 		);
 		expect(onSaved).not.toHaveBeenCalled();
-	});
-
-	it("shows fallback error message when response has no message", async () => {
-		api.post.mockRejectedValue({});
-
-		render(
-			<WorkoutBuilderModal
-				prefillDate="2026-01-05"
-				onClose={onClose}
-				onSaved={onSaved}
-			/>,
-		);
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
-
-		await waitFor(() =>
-			expect(screen.getByText(/failed to save/i)).toBeInTheDocument(),
-		);
 	});
 });
 

@@ -119,53 +119,6 @@ public class HistoryPageTest extends BaseTest {
         }
     }
 
-    @Test(priority = 2, dependsOnMethods = "weekViewOpensFromTheOldWeeklyLink")
-    public void weekChartHasOneColumnPerDay() {
-        step("verify the week chart has 7 day columns");
-        int columns = history.getWeekChartColumnCount();
-        if (columns != 7) {
-            throw new AssertionError("Expected 7 week chart columns, got: " + columns);
-        }
-    }
-
-    @Test(priority = 3, dependsOnMethods = "weekViewOpensFromTheOldWeeklyLink")
-    public void weekSelectsTodayByDefault() {
-        step("today is marked and selected, and the card shows it");
-        if (!history.isTodayMarked()) {
-            throw new AssertionError("Expected today to be marked in the calendar");
-        }
-        history.waitForDaySelected(todayDate);
-        history.waitForDayCardTitle(longDay(LocalDate.now()));
-
-        step("the card names today's seeded workout");
-        if (!history.dayCardContains("History E2E Today")) {
-            throw new AssertionError("Expected the card to show the seeded 'History E2E Today' workout");
-        }
-    }
-
-    @Test(priority = 4, dependsOnMethods = "weekViewOpensFromTheOldWeeklyLink")
-    public void chipsChangeTheWeekBars() {
-        String today = dayLabel(LocalDate.now());
-
-        step("Steps is off by default: no steps bar");
-        if (history.isChipPressed("Steps")) {
-            throw new AssertionError("Expected the Steps chip to be off by default");
-        }
-        history.waitForWeekBar(today, "steps", false);
-
-        step("turn Steps on: today's 8,500 steps get a bar");
-        history.toggleChip("Steps");
-        history.waitForWeekBar(today, "steps", true);
-        page.waitForTimeout(700); // the bar grows into place
-        if (history.weekBarHeight(today, "steps") <= 0) {
-            throw new AssertionError("Expected today's steps bar to have a height");
-        }
-
-        step("turn Steps back off for the tests that follow");
-        history.toggleChip("Steps");
-        history.waitForWeekBar(today, "steps", false);
-    }
-
     @Test(priority = 5, dependsOnMethods = "weekViewOpensFromTheOldWeeklyLink")
     public void weekSwipesAWeekAtATime() {
         history.openWeekly(baseUrl);
@@ -233,37 +186,6 @@ public class HistoryPageTest extends BaseTest {
         }
     }
 
-    @Test(priority = 8, dependsOnMethods = "monthViewOpensFromTheOldTotalLink")
-    public void monthHasADayForEachDateOfTheMonth() {
-        step("count the days of this month in the calendar");
-        int days = history.getMonthDayCount();
-        int expected = LocalDate.now().lengthOfMonth();
-        if (days != expected) {
-            throw new AssertionError("Expected " + expected + " days in the calendar, got: " + days);
-        }
-    }
-
-    @Test(priority = 9, dependsOnMethods = "monthViewOpensFromTheOldTotalLink")
-    public void selectingADayShowsItInTheCard() {
-        LocalDate now = LocalDate.now();
-        LocalDate yesterday = now.minusDays(1);
-
-        if (yesterday.getMonthValue() != now.getMonthValue()) {
-            step("on the 1st, swipe back to last month first");
-            history.swipeCalendar("right");
-            history.waitForTitle(monthTitle(yesterday));
-        }
-
-        step("tap yesterday: the card shows it");
-        history.clickCalendarDay(yesterday.toString());
-        history.waitForDaySelected(yesterday.toString());
-        history.waitForDayCardTitle(longDay(yesterday));
-
-        step("Today brings the card back to today");
-        history.clickToday();
-        history.waitForDayCardTitle(longDay(now));
-    }
-
     @Test(priority = 10, dependsOnMethods = "monthViewOpensFromTheOldTotalLink")
     public void cardOpensTheEditableDay() {
         String sheet = dayLabel(LocalDate.now());
@@ -278,33 +200,6 @@ public class HistoryPageTest extends BaseTest {
 
         step("close the sheet");
         history.closeDaySheet();
-    }
-
-    @Test(priority = 11, dependsOnMethods = "monthViewOpensFromTheOldTotalLink")
-    public void stepsChipAddsAStepsRing() {
-        step("turn Steps on: today gets a steps ring");
-        history.openTotal(baseUrl);
-        history.toggleChip("Steps");
-        if (!history.isChipPressed("Steps")) {
-            throw new AssertionError("Expected the Steps chip to be on");
-        }
-        history.waitForRing(todayDate, "steps");
-        if (!history.dayCardContains("8,500")) {
-            throw new AssertionError("Expected the card to show today's 8,500 steps");
-        }
-
-        step("turn Steps back off: the ring goes away");
-        history.toggleChip("Steps");
-        history.waitForNoRing(todayDate, "steps");
-    }
-
-    @Test(priority = 12, dependsOnMethods = "monthViewOpensFromTheOldTotalLink")
-    public void workoutDaysHaveADotAndTheSessionName() {
-        step("today's cell is labelled with the seeded session and has a workout dot");
-        history.waitForCalendarDayLabel(todayDate, "workout: History E2E Today");
-        if (!history.hasWorkoutDot(todayDate)) {
-            throw new AssertionError("Expected a workout dot under today's date");
-        }
     }
 
     @Test(priority = 13, dependsOnMethods = "monthViewOpensFromTheOldTotalLink")

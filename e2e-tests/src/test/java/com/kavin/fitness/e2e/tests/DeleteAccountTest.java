@@ -48,15 +48,4 @@ public class DeleteAccountTest extends BaseTest {
         page.waitForCondition(() -> page.locator(".sidebar").count() == 0);
     }
 
-    @Test(priority = 2, dependsOnMethods = "deletingTheAccountSignsOut")
-    public void deletedCredentialsNoLongerLogIn() {
-        step("log in with the deleted account's credentials via the API");
-        // Fresh client: `api` still holds the register cookie, which would 401 for another reason.
-        TestApiClient fresh = new TestApiClient(System.getProperty("env.apiurl", "http://localhost:8080/api"));
-        int status = fresh.post("/auth/login",
-                "{\"username\":\"" + username + "\",\"password\":\"" + PASSWORD + "\"}").statusCode();
-        if (status != 401) {
-            throw new AssertionError("Expected HTTP 401 for a deleted account but got: " + status);
-        }
-    }
 }

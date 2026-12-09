@@ -114,11 +114,6 @@ public class HistoryPage {
                 + "}", direction);
     }
 
-    /** The Today button beside the title, shown while another day is selected. */
-    public void clickToday() {
-        button("Today").click();
-    }
-
     // ── Chips ───────────────────────────────────────────────────────────────
 
     private Locator chip(String label) {
@@ -130,36 +125,14 @@ public class HistoryPage {
         chip(label).click();
     }
 
-    public boolean isChipPressed(String label) {
-        return "true".equals(chip(label).getAttribute("aria-pressed"));
-    }
-
     // ── Month calendar ──────────────────────────────────────────────────────
 
     public boolean isCalendarVisible() {
         return awaitVisible(MONTH_DAYS);
     }
 
-    public int getMonthDayCount() {
-        return page.locator(MONTH_DAYS).count();
-    }
-
     public void clickCalendarDay(String isoDate) {
         day(isoDate).click();
-    }
-
-    /** Waits until a calendar day's accessible label contains {@code text}. */
-    public void waitForCalendarDayLabel(String isoDate, String text) {
-        page.locator("[data-testid='calendar-day-" + isoDate + "'][aria-label*='" + text + "']")
-                .waitFor();
-    }
-
-    public boolean isTodayMarked() {
-        return awaitVisible(".hcal-day[aria-current='date']");
-    }
-
-    public void waitForDaySelected(String isoDate) {
-        assertThat(day(isoDate)).hasAttribute("aria-pressed", "true");
     }
 
     /** Waits for a goal ring ("calories", "protein", "steps") on a day. */
@@ -173,16 +146,6 @@ public class HistoryPage {
                 new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
     }
 
-    public boolean hasWorkoutDot(String isoDate) {
-        return awaitVisible(day(isoDate).locator(".hcal-dot"));
-    }
-
-    // ── Week chart ──────────────────────────────────────────────────────────
-
-    public int getWeekChartColumnCount() {
-        return page.locator(WEEK_CHART + " button.hcal-col").count();
-    }
-
     /** One day's column, by its label (e.g. "Sun, Dec 6"). */
     private Locator weekColumn(String dayLabel) {
         return page.locator(WEEK_CHART + " button.hcal-col[aria-label='" + dayLabel + "']");
@@ -192,28 +155,11 @@ public class HistoryPage {
         weekColumn(dayLabel).click();
     }
 
-    /** Height in px of a day's bar for a measure, or -1 when there's no such bar. */
-    public double weekBarHeight(String dayLabel, String metric) {
-        Locator bar = weekColumn(dayLabel).locator("[data-bar='" + metric + "']");
-        if (bar.count() == 0) return -1;
-        return ((Number) bar.evaluate("el => el.getBoundingClientRect().height")).doubleValue();
-    }
-
-    public void waitForWeekBar(String dayLabel, String metric, boolean shown) {
-        weekColumn(dayLabel).locator("[data-bar='" + metric + "']").waitFor(
-                new Locator.WaitForOptions().setState(
-                        shown ? WaitForSelectorState.ATTACHED : WaitForSelectorState.DETACHED));
-    }
-
     // ── Day card and sheet ──────────────────────────────────────────────────
 
     /** Waits until the card's title contains e.g. "Sunday, December 6". */
     public void waitForDayCardTitle(String text) {
         assertThat(page.locator(DAY_CARD + " .hcal-card-title")).containsText(text);
-    }
-
-    public boolean dayCardContains(String text) {
-        return awaitVisible(page.locator(DAY_CARD).getByText(text).first());
     }
 
     /** Taps the card: the editable day opens in a sheet titled e.g. "Sun, Dec 6". */
