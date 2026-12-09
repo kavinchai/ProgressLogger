@@ -7,6 +7,7 @@ import {
 	emptyExercise,
 	exercisesToForm,
 	exercisesToPayload,
+	setsForExercise,
 } from "../utils/workout";
 
 describe("canonicalExerciseName", () => {
@@ -112,6 +113,27 @@ describe("groupByExercise", () => {
 		];
 		const result = groupByExercise(sets);
 		expect(result[0].weight).toBe(95.5);
+	});
+});
+
+describe("setsForExercise", () => {
+	const set = (id, exerciseName, setNumber, _sessionId) => ({
+		id,
+		exerciseName,
+		setNumber,
+		_sessionId,
+	});
+
+	it("gathers one exercise's sets in that session, in set order", () => {
+		const sets = [
+			set(1, "Lateral Raises", 2, 10),
+			set(2, "Lat raises", 1, 10),
+			set(3, "Lateral Raises", 1, 11),
+			set(4, "Squat", 1, 10),
+		];
+		expect(
+			setsForExercise(sets, "Lateral Raises", 10).map((s) => s.id),
+		).toEqual([2, 1]);
 	});
 });
 

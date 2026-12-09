@@ -88,11 +88,12 @@ vi.mock("../components/WorkoutBuilderModal", () => ({
 	),
 }));
 vi.mock("../components/EditExerciseModal", () => ({
-	default: ({ exerciseName, sessionId, onClose }) => (
+	default: ({ exerciseName, sessionId, exerciseSets, onClose }) => (
 		<div
 			data-testid="edit-exercise-modal"
 			data-name={exerciseName}
 			data-session={sessionId}
+			data-sets={exerciseSets.map((s) => s.id).join(",")}
 		>
 			<button onClick={onClose}>modal-close</button>
 		</div>
@@ -717,6 +718,41 @@ describe("Today — opening modals", () => {
 		expect(modal).toBeInTheDocument();
 		expect(modal.dataset.name).toBe("Bench Press");
 		expect(modal.dataset.session).toBe("10");
+	});
+
+	it("keeps a row per weight, but either row opens the whole exercise", async () => {
+		const mixed = {
+			id: 10,
+			sessionDate: TODAY,
+			sessionName: "Push",
+			exerciseSets: [
+				{
+					id: 2,
+					exerciseName: "Bench Press",
+					setNumber: 2,
+					reps: 8,
+					weightLbs: 155,
+				},
+				{
+					id: 1,
+					exerciseName: "Bench Press",
+					setNumber: 1,
+					reps: 27,
+					weightLbs: 100,
+				},
+			],
+		};
+		setup({ workouts: [mixed] });
+		render(<Today />);
+		const rows = screen.getAllByRole("button", { name: "Edit Bench Press" });
+		expect(rows).toHaveLength(2);
+		for (const row of rows) {
+			await userEvent.click(row);
+			expect(screen.getByTestId("edit-exercise-modal").dataset.sets).toBe(
+				"1,2",
+			);
+			await userEvent.click(screen.getByText("modal-close"));
+		}
 	});
 
 	it("Edit day (••• menu) opens DayInfoModal with the existing nutrition entry", async () => {

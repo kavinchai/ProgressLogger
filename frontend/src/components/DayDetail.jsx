@@ -20,6 +20,7 @@ import {
 	exerciseSummary,
 	groupByExercise,
 	lastTimeSets,
+	setsForExercise,
 } from "../utils/workout";
 
 export default function DayDetail({
@@ -289,7 +290,11 @@ export default function DayDetail({
 										setEditExercise({
 											sessionId,
 											name: g.name,
-											sets: g.sets,
+											sets: setsForExercise(
+												workoutEntry.exerciseSets,
+												g.name,
+												sessionId,
+											),
 										})
 									}
 									onDelete={deleter(

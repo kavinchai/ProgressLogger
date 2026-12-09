@@ -28,6 +28,7 @@ import {
 	exerciseSummary,
 	groupByExercise,
 	lastTimeSets,
+	setsForExercise,
 } from "../utils/workout";
 import { mergeWorkoutSessions } from "../utils/stats";
 import useWeightUnit from "../hooks/useWeightUnit";
@@ -520,7 +521,11 @@ export default function Today() {
 													setEditExercise({
 														sessionId,
 														name: g.name,
-														sets: g.sets,
+														sets: setsForExercise(
+															todayWorkoutEntry.exerciseSets,
+															g.name,
+															sessionId,
+														),
 													})
 												}
 												onDelete={() =>

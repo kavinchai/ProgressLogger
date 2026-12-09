@@ -46,6 +46,20 @@ export function groupByExercise(exerciseSets) {
 		}));
 }
 
+/**
+ * Every set of one exercise in one session, in set order. Its rows split by
+ * weight, but the edit sheet saves (and so replaces) all of them at once.
+ */
+export function setsForExercise(exerciseSets, name, sessionId) {
+	return (exerciseSets ?? [])
+		.filter(
+			(s) =>
+				canonicalExerciseName(s.exerciseName) === name &&
+				(s._sessionId ?? sessionId) === sessionId,
+		)
+		.sort((a, b) => a.setNumber - b.setNumber);
+}
+
 /** "185 lbs", or "BW" / "BW + 25 lbs" for a bodyweight group. */
 export function weightLabel(group, unit, toDisplay) {
 	if (!group.bodyweight) return `${toDisplay(group.weight)} ${unit}`;
