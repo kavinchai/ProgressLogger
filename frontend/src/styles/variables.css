@@ -84,6 +84,17 @@
 	--transition-fast: 120ms ease;
 	--transition-normal: 200ms ease;
 	--transition-slow: 300ms ease;
+
+	/* ── Springs (utils/spring.js swaps in the exact curves where the browser
+	   has linear(); these are close fallbacks for older iPhones) ── */
+	--spring-snappy: cubic-bezier(0.2, 1.08, 0.4, 1);
+	--spring-snappy-ms: 336ms;
+	--spring-standard: cubic-bezier(0.25, 1, 0.3, 1);
+	--spring-standard-ms: 458ms;
+	--spring-sheet: cubic-bezier(0.25, 1, 0.3, 1);
+	--spring-sheet-ms: 486ms;
+	--spring-segment: cubic-bezier(0.22, 1.04, 0.36, 1);
+	--spring-segment-ms: 385ms;
 }
 
 /* iPhone app: Apple's system font (San Francisco) so it looks native.

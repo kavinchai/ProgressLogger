@@ -15,21 +15,28 @@
 
 /* The check pops in when something is logged. */
 .status-row-icon--pop {
-	animation: status-pop 420ms cubic-bezier(0.32, 0.72, 0, 1);
+	animation: status-pop var(--spring-snappy-ms) var(--spring-snappy);
+}
+.status-row-icon--pop path {
+	stroke-dasharray: 12;
+	animation: status-draw 260ms 60ms ease-out both;
 }
 @keyframes status-pop {
-	0% {
-		transform: scale(0.4);
+	from {
+		transform: scale(0.5);
 	}
-	55% {
-		transform: scale(1.18);
+}
+@keyframes status-draw {
+	from {
+		stroke-dashoffset: 12;
 	}
-	100% {
-		transform: scale(1);
+	to {
+		stroke-dashoffset: 0;
 	}
 }
 @media (prefers-reduced-motion: reduce) {
-	.status-row-icon--pop {
+	.status-row-icon--pop,
+	.status-row-icon--pop path {
 		animation: none;
 	}
 }

@@ -17,13 +17,23 @@
 	font-size: var(--fs);
 	font-weight: var(--fw-semibold);
 	cursor: pointer;
+	/* "Delete" stays at the right as the action grows, then jumps to follow
+	   the row's edge once letting go will delete, like iOS. */
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	padding: 0 14px 0 0;
+	transition: padding var(--spring-snappy-ms) var(--spring-snappy);
+}
+.swipe-row-delete--full {
+	padding-right: calc(100% - 66px);
 }
 
 /* Hidden while the row is closed, so no red hairline shows at its edges;
    it hides only after the row has finished sliding back. */
 .swipe-row--closed .swipe-row-delete {
 	visibility: hidden;
-	transition: visibility 0s 200ms;
+	transition: visibility 0s var(--spring-standard-ms);
 }
 
 .swipe-row-front {
@@ -31,7 +41,7 @@
 	display: flex;
 	align-items: center;
 	background: var(--bg-card);
-	transition: transform 200ms ease;
+	transition: transform var(--spring-standard-ms) var(--spring-standard);
 	touch-action: pan-y;
 }
 

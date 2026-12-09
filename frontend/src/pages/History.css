@@ -10,7 +10,6 @@
 	--c-workout: #534ab7;
 	--c-weight: #8e8e93;
 	--c-steps: #d85a30;
-	--hcal-ease: cubic-bezier(0.32, 0.72, 0, 1);
 	--hcal-row: 60px;
 }
 /* Phones: the six calendar rows share whatever height the screen has left
@@ -104,7 +103,7 @@
 	stroke-linecap: round;
 	transition:
 		opacity 250ms ease,
-		transform 380ms var(--hcal-ease);
+		transform var(--spring-standard-ms) var(--spring-standard);
 }
 .hcal-icon-grid,
 .is-week .hcal-icon-bars {
@@ -185,7 +184,7 @@
 	height: var(--hcal-row);
 	overflow: hidden;
 	transition:
-		height 380ms var(--hcal-ease),
+		height var(--spring-standard-ms) var(--spring-standard),
 		opacity 240ms ease;
 }
 .is-week .hcal-week.is-selected {
@@ -256,7 +255,7 @@
 .hcal-fill {
 	stroke: var(--c);
 	stroke-linecap: round;
-	transition: stroke-dasharray 450ms var(--hcal-ease);
+	transition: stroke-dasharray var(--spring-standard-ms) var(--spring-standard);
 }
 .hcal-num {
 	/* Centered in the ring whatever its size. */
@@ -323,9 +322,9 @@
 	opacity: 0;
 	overflow: hidden;
 	transition:
-		height 380ms var(--hcal-ease),
+		height var(--spring-standard-ms) var(--spring-standard),
 		opacity 320ms ease,
-		margin 380ms var(--hcal-ease);
+		margin var(--spring-standard-ms) var(--spring-standard);
 }
 .is-week .hcal-chart {
 	height: 200px;
@@ -381,7 +380,7 @@
 	height: calc(var(--h) * 150px);
 	border-radius: 999px;
 	background: var(--c);
-	transition: height 500ms var(--hcal-ease);
+	transition: height var(--spring-standard-ms) var(--spring-standard);
 }
 .hcal-bar:only-child {
 	width: 14px;

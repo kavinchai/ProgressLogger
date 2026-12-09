@@ -110,7 +110,7 @@
 	border-radius: 999px;
 	background: var(--accent);
 	cursor: pointer;
-	transition: background 0.3s var(--ios-spring);
+	transition: background var(--spring-standard-ms) var(--spring-standard);
 }
 
 /* Looks small but takes a full 44px-tall tap. */
@@ -138,7 +138,7 @@
 	color: var(--accent);
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
 	transition:
-		transform 0.3s var(--ios-spring),
+		transform var(--spring-snappy-ms) var(--spring-snappy),
 		color 0.3s;
 }
 
@@ -202,11 +202,7 @@
 	box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
 	cursor: pointer;
 	white-space: nowrap;
-	animation: today-fab-in 0.32s var(--ios-spring);
-}
-
-.today-back-fab:active {
-	transform: translateX(-50%) scale(0.96);
+	animation: today-fab-in var(--spring-standard-ms) var(--spring-standard);
 }
 
 @keyframes today-fab-in {

@@ -84,4 +84,44 @@ describe("useTheme", () => {
 		expect(b.result.current[0]).toBe(true);
 		expect(b.result.current[2]).toBe("dark");
 	});
+
+	describe("switching fades", () => {
+		afterEach(() => {
+			vi.useRealTimers();
+			document.documentElement.classList.remove("theme-fade");
+		});
+
+		it("cross-fades the colours for a moment when the theme changes", () => {
+			vi.useFakeTimers();
+			const { result } = renderHook(() => useTheme());
+			act(() => result.current[1](true));
+			const root = document.documentElement;
+			expect(root.classList.contains("theme-fade")).toBe(true);
+			act(() => vi.advanceTimersByTime(300));
+			expect(root.classList.contains("theme-fade")).toBe(false);
+			expect(root.classList.contains("dark")).toBe(true);
+		});
+
+		it("doesn't fade when the app opens in dark mode", () => {
+			localStorage.setItem("theme", "dark");
+			renderHook(() => useTheme());
+			expect(document.documentElement.classList.contains("theme-fade")).toBe(
+				false,
+			);
+		});
+
+		it("switches at once with Reduce Motion on", () => {
+			window.matchMedia = (q) => ({
+				matches: q.includes("reduce"),
+				addEventListener() {},
+				removeEventListener() {},
+			});
+			const { result } = renderHook(() => useTheme());
+			act(() => result.current[1](true));
+			expect(document.documentElement.classList.contains("theme-fade")).toBe(
+				false,
+			);
+			delete window.matchMedia;
+		});
+	});
 });

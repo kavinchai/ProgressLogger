@@ -356,3 +356,48 @@ a:hover {
 	user-select: none;
 	-webkit-user-select: none;
 }
+
+/* An icon that replaces another (key it so it remounts): it turns and grows
+   in on the snappy spring, like an SF Symbol replace. */
+.icon-swap {
+	animation: icon-swap var(--spring-snappy-ms) var(--spring-snappy);
+}
+@keyframes icon-swap {
+	from {
+		opacity: 0;
+		transform: scale(0.5) rotate(-30deg);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.icon-swap {
+		animation: none;
+	}
+}
+
+/* Read out by screen readers, never seen. */
+.sr-only {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+/* Switching light/dark: every colour cross-fades for a moment (useTheme).
+   The segmented control's highlight keeps its own slide. */
+.theme-fade,
+.theme-fade *:not(.ios-seg-thumb),
+.theme-fade *::before,
+.theme-fade *::after {
+	transition:
+		background-color 200ms ease,
+		color 200ms ease,
+		border-color 200ms ease,
+		fill 200ms ease,
+		stroke 200ms ease,
+		box-shadow 200ms ease !important;
+}

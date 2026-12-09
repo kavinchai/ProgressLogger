@@ -273,8 +273,11 @@ function EditRow({
 					{saved && <span className="settings-saved">Saved!</span>}
 					<span className="settings-value">{value}</span>
 				</span>
-				<span className="settings-chevron" aria-hidden="true">
-					{open && !isMobile ? "⌃" : "›"}
+				<span
+					className={"settings-chevron" + (open && !isMobile ? " is-open" : "")}
+					aria-hidden="true"
+				>
+					›
 				</span>
 			</button>
 			{open &&
@@ -310,15 +313,17 @@ function Segmented({ label, options, value, onChange }) {
 	);
 }
 
+// Flips at once like iOS; while it saves, taps are ignored and "Saving…" is
+// only read out, so nothing appears beside it and the row doesn't re-wrap.
 function Switch({ ariaLabel, on, saving, onToggle }) {
 	return (
 		<>
-			{saving && <span className="settings-saved">Saving…</span>}
+			{saving && <span className="settings-saved sr-only">Saving…</span>}
 			<IosSwitch
 				checked={on}
-				onChange={() => onToggle()}
+				onChange={() => !saving && onToggle()}
 				label={ariaLabel}
-				disabled={saving}
+				busy={saving}
 			/>
 		</>
 	);

@@ -288,9 +288,9 @@ fieldset.sheet-group:disabled {
 		border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 		border-bottom: none;
 		padding-bottom: env(safe-area-inset-bottom, 0px);
-		animation: modalSheetUp 280ms cubic-bezier(0.32, 0.72, 0, 1);
+		animation: modalSheetUp var(--spring-sheet-ms) var(--spring-sheet);
 		/* Springs back after a short drag (see Modal.jsx). */
-		transition: transform 200ms ease;
+		transition: transform var(--spring-sheet-ms) var(--spring-sheet);
 	}
 
 	/* Header and handle are the drag area; stop the page scrolling under it. */
@@ -402,4 +402,34 @@ fieldset.sheet-group:disabled {
 /* Form sheets sit on the grouped gray, so their white rows stand out. */
 .modal-box--sheet {
 	background: var(--bg);
+}
+
+/* Phones: while a sheet is open the page behind shrinks back with rounded
+   corners (Modal.jsx pins it where it was scrolled to first). */
+@media (max-width: 640px) {
+	#root.page-pinned {
+		position: fixed;
+		top: env(safe-area-inset-top, 0px);
+		right: 0;
+		bottom: 0;
+		left: 0;
+		overflow: hidden;
+		transform-origin: 50% 0;
+		transition:
+			transform var(--spring-sheet-ms) var(--spring-sheet),
+			border-radius var(--spring-sheet-ms) var(--spring-sheet);
+	}
+	html.sheet-behind #root.page-pinned {
+		transform: translateY(10px) scale(0.94);
+		border-radius: 12px;
+	}
+	html.sheet-behind body {
+		background: #000;
+	}
+}
+@media (max-width: 640px) and (prefers-reduced-motion: reduce) {
+	html.sheet-behind #root.page-pinned {
+		transform: none;
+		border-radius: 0;
+	}
 }

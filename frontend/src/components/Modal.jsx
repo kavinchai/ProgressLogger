@@ -1,8 +1,54 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { springEasing } from "../utils/spring";
 import "./Modal.css";
 
 const DRAG_CLOSE_PX = 80; // drag the sheet down this far to close it
-const SPRING = "cubic-bezier(0.32, 0.72, 0, 1)";
+const FLICK_PX_PER_MS = 0.5; // or flick it down at least this fast
+const FLICK_MIN_MS = 40; // a real flick takes at least this long
+const PHONE = "(max-width: 640px)";
+const BEHIND_MS = 500; // the page behind springs back in about this long
+
+/**
+ * On a phone, while a sheet is open the page behind shrinks back with
+ * rounded corners, like iOS (CSS: html.sheet-behind in Modal.css). The page
+ * is pinned where it was scrolled to so it can shrink without jumping, and
+ * unpinned once it has grown back.
+ */
+let openSheets = 0;
+let unpinTimer;
+let pinnedY = 0;
+function pushPageBehind() {
+	if (!window.matchMedia?.(PHONE).matches) return false;
+	const root = document.getElementById("root");
+	if (openSheets++ === 0 && root) {
+		clearTimeout(unpinTimer);
+		if (!root.classList.contains("page-pinned")) {
+			pinnedY = window.scrollY;
+			root.classList.add("page-pinned");
+			root.scrollTop = pinnedY;
+		}
+	}
+	document.documentElement.classList.add("sheet-behind");
+	return true;
+}
+function popPageBehind() {
+	if (--openSheets > 0) return;
+	document.documentElement.classList.remove("sheet-behind");
+	const root = document.getElementById("root");
+	if (!root) return;
+	unpinTimer = setTimeout(() => {
+		root.classList.remove("page-pinned");
+		// Marked so the tab bar doesn't take the jump back for a scroll down.
+		document.documentElement.dataset.restoringScroll = "1";
+		window.scrollTo(0, pinnedY);
+		requestAnimationFrame(() =>
+			requestAnimationFrame(
+				() => delete document.documentElement.dataset.restoringScroll,
+			),
+		);
+	}, BEHIND_MS);
+}
 
 // The page's styles as constructable sheets, for the closing copy below.
 function pageStyles() {
@@ -54,9 +100,10 @@ function animateClose(overlay) {
 	box.style.animation = "none";
 	const from = box.style.transform || "translateY(0)";
 	const sheet = window.matchMedia?.("(max-width: 640px)").matches;
+	const spring = springEasing("sheet");
 	ghost.animate([{ opacity: 1 }, { opacity: 0 }], {
 		duration: 300,
-		easing: SPRING,
+		easing: "ease",
 		fill: "forwards",
 	});
 	box
@@ -67,7 +114,9 @@ function animateClose(overlay) {
 						{ opacity: 1, transform: "scale(1)" },
 						{ opacity: 0, transform: "scale(0.97)" },
 					],
-			{ duration: sheet ? 340 : 180, easing: SPRING, fill: "forwards" },
+			sheet
+				? { ...spring, fill: "forwards" }
+				: { duration: 180, easing: "ease", fill: "forwards" },
 		)
 		.finished.finally(() => host.remove());
 }
@@ -82,9 +131,14 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 	const modalRef = useRef(null);
 	const closeButtonRef = useRef(null);
 	const previousActiveElement = useRef(null);
-	const drag = useRef(null); // { startY, y } while a finger is down
+	const drag = useRef(null); // { startY, y, samples } while a finger is down
 	const [dragY, setDragY] = useState(0);
 	const overlayRef = useRef(null);
+	const [outside] = useState(
+		() =>
+			Boolean(window.matchMedia?.(PHONE).matches) &&
+			Boolean(document.getElementById("root")),
+	);
 
 	useLayoutEffect(() => {
 		const overlay = overlayRef.current;
@@ -147,6 +201,14 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 		return () => document.removeEventListener("keydown", handler);
 	}, []);
 
+	// On a phone the page behind shrinks back while the sheet is open.
+	useEffect(() => {
+		const pushed = pushPageBehind();
+		return () => {
+			if (pushed) popPageBehind();
+		};
+	}, []);
+
 	// Hide body scrollbar and restore focus on close
 	useEffect(() => {
 		document.body.style.overflow = "hidden";
@@ -162,21 +224,55 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 		};
 	}, []);
 
-	// Drag the handle or header down to close, like an iOS sheet. A short
-	// drag springs back.
+	// Drag the handle or header down to close, like an iOS sheet: it follows
+	// the finger 1:1 and closes if dragged far enough or flicked down; anything
+	// else springs back. Grabbing it while it's still rising catches it where
+	// it is.
 	const dragHandlers = {
 		onTouchStart: (e) => {
-			drag.current = { startY: e.touches[0].clientY, y: 0 };
+			const box = modalRef.current;
+			let from = 0;
+			if (box?.getAnimations) {
+				const t = getComputedStyle(box).transform;
+				from = t && t !== "none" ? Math.max(new DOMMatrix(t).m42, 0) : 0;
+				box.getAnimations().forEach((a) => a.cancel());
+			}
+			const y = e.touches[0].clientY;
+			drag.current = {
+				startY: y - from,
+				from,
+				y: from,
+				samples: [{ y, t: performance.now() }],
+			};
+			if (from > 0) setDragY(from);
 		},
 		onTouchMove: (e) => {
 			if (!drag.current) return;
-			drag.current.y = Math.max(e.touches[0].clientY - drag.current.startY, 0);
+			const y = e.touches[0].clientY;
+			drag.current.y = Math.max(y - drag.current.startY, 0);
+			drag.current.samples = [
+				...drag.current.samples.slice(-4),
+				{ y, t: performance.now() },
+			];
 			setDragY(drag.current.y);
 		},
 		onTouchEnd: () => {
-			const dragged = drag.current?.y ?? 0;
+			const d = drag.current;
 			drag.current = null;
-			if (dragged >= DRAG_CLOSE_PX) onClose();
+			if (!d) return;
+			// Speed over the last 100ms of the drag (px/ms, down is positive).
+			const now = performance.now();
+			const recent = d.samples.filter((s) => now - s.t <= 100);
+			const first = recent[0];
+			const last = d.samples[d.samples.length - 1];
+			const dt = first ? last.t - first.t : 0;
+			const speed = dt >= 8 ? (last.y - first.y) / dt : 0;
+			const flick =
+				d.y > 0 &&
+				speed >= FLICK_PX_PER_MS &&
+				now - d.samples[0].t >= FLICK_MIN_MS;
+			// Caught while still rising, only the finger's own travel counts.
+			if (d.y - d.from >= DRAG_CLOSE_PX || flick) onClose();
 			else setDragY(0);
 		},
 	};
@@ -184,7 +280,7 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 
 	const titleId = `modal-title-${Math.random().toString(36).slice(2, 9)}`;
 
-	return (
+	const sheet = (
 		<div className="modal-overlay" ref={overlayRef} onClick={onClose}>
 			<dialog
 				open
@@ -247,4 +343,7 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 			</dialog>
 		</div>
 	);
+	// On a phone the sheet sits outside the app so the page behind can shrink
+	// without taking the sheet with it.
+	return outside ? createPortal(sheet, document.body) : sheet;
 }

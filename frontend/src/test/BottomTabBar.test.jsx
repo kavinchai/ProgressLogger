@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import BottomTabBar from "../components/layout/BottomTabBar";
@@ -76,5 +76,51 @@ describe("BottomTabBar — switching tabs", () => {
 		});
 		expect(tapSelection).toHaveBeenCalledTimes(1);
 		expect(navTransition).not.toHaveBeenCalled();
+	});
+});
+
+describe("BottomTabBar — tucks away while scrolling", () => {
+	const scrollTo = (y) => {
+		window.scrollY = y;
+		fireEvent.scroll(window);
+	};
+	const bar = () => screen.getByRole("navigation", { name: "Primary" });
+	afterEach(() => {
+		fireEvent.touchEnd(document);
+		window.scrollY = 0;
+	});
+
+	it("hides when you scroll down with a finger and comes back on the way up", () => {
+		renderAt("/today");
+		fireEvent.touchStart(document);
+		scrollTo(40);
+		scrollTo(200);
+		expect(bar()).toHaveClass("is-tucked");
+		scrollTo(180);
+		expect(bar()).not.toHaveClass("is-tucked");
+	});
+
+	it("stays near the top of the page", () => {
+		renderAt("/today");
+		fireEvent.touchStart(document);
+		scrollTo(30);
+		expect(bar()).not.toHaveClass("is-tucked");
+	});
+
+	it("stays put when the page scrolls without a finger (mouse, keyboard)", () => {
+		renderAt("/today");
+		scrollTo(40);
+		scrollTo(400);
+		expect(bar()).not.toHaveClass("is-tucked");
+	});
+
+	it("stays put when a closed sheet puts the page back where it was", () => {
+		renderAt("/today");
+		fireEvent.touchStart(document);
+		fireEvent.touchEnd(document);
+		document.documentElement.dataset.restoringScroll = "1";
+		scrollTo(400);
+		delete document.documentElement.dataset.restoringScroll;
+		expect(bar()).not.toHaveClass("is-tucked");
 	});
 });

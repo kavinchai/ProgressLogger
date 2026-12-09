@@ -1152,6 +1152,25 @@ describe("Settings — privacy / data sharing", () => {
 		);
 	});
 
+	it("flips at once while saving, without squeezing the row or dimming", async () => {
+		let finish;
+		api.put.mockReturnValue(new Promise((r) => (finish = r)));
+		setupProfile();
+		renderSettings();
+		const toggle = await screen.findByRole("switch", {
+			name: /toggle data sharing/i,
+		});
+		await userEvent.click(toggle);
+		expect(toggle).toHaveAttribute("aria-checked", "true");
+		expect(toggle).not.toBeDisabled();
+		expect(toggle).toHaveAttribute("aria-busy", "true");
+		expect(screen.getByText("Saving…")).toHaveClass("sr-only");
+		await userEvent.click(toggle); // ignored until the save finishes
+		expect(api.put).toHaveBeenCalledTimes(1);
+		finish({ data: {} });
+		await waitFor(() => expect(toggle).not.toHaveAttribute("aria-busy"));
+	});
+
 	it("reverts the toggle on PUT failure", async () => {
 		api.put.mockRejectedValue({
 			response: { data: { message: "Server error" } },
@@ -1284,7 +1303,7 @@ describe("Settings — switches work from the keyboard", () => {
 		);
 	});
 
-	it("disables a privacy switch while its change is saving", async () => {
+	it("keeps a privacy switch enabled but busy while its change is saving", async () => {
 		let finish;
 		api.put.mockReturnValue(new Promise((resolve) => (finish = resolve)));
 		setupProfile();
@@ -1294,10 +1313,11 @@ describe("Settings — switches work from the keyboard", () => {
 		});
 
 		await userEvent.click(toggle);
-		expect(toggle).toBeDisabled();
+		expect(toggle).toBeEnabled();
+		expect(toggle).toHaveAttribute("aria-busy", "true");
 
 		finish({});
-		await waitFor(() => expect(toggle).toBeEnabled());
+		await waitFor(() => expect(toggle).not.toHaveAttribute("aria-busy"));
 	});
 });
 

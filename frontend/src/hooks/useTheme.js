@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 
 // Theme mode: "light" | "dark" | "system" (follows the OS setting).
 // Every useTheme caller (app layout, Settings) stays in sync
@@ -11,6 +11,24 @@ function readMode() {
 	return saved === "dark" || saved === "system" ? saved : "light";
 }
 
+// Switching theme cross-fades every colour quickly, like iOS (CSS in
+// global.css). The first time a page applies the theme it just sets it.
+const FADE_MS = 250;
+let fadeTimer;
+function applyTheme(dark, fade) {
+	const root = document.documentElement;
+	if (root.classList.contains("dark") === dark) return;
+	const reduce = window.matchMedia?.(
+		"(prefers-reduced-motion: reduce)",
+	).matches;
+	if (fade && !reduce) {
+		root.classList.add("theme-fade");
+		clearTimeout(fadeTimer);
+		fadeTimer = setTimeout(() => root.classList.remove("theme-fade"), FADE_MS);
+	}
+	root.classList.toggle("dark", dark);
+}
+
 const systemPrefersDark = () =>
 	window.matchMedia?.(DARK_QUERY).matches ?? false;
 
@@ -19,8 +37,10 @@ export default function useTheme() {
 	const [systemDark, setSystemDark] = useState(systemPrefersDark);
 	const dark = mode === "dark" || (mode === "system" && systemDark);
 
+	const applied = useRef(false);
 	useEffect(() => {
-		document.documentElement.classList.toggle("dark", dark);
+		applyTheme(dark, applied.current);
+		applied.current = true;
 	}, [dark]);
 
 	useEffect(() => {

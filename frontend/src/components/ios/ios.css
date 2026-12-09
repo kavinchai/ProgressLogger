@@ -113,7 +113,7 @@
 	background: var(--bg-card);
 	border-radius: 7px;
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-	transition: transform 300ms var(--ios-spring);
+	transition: transform var(--spring-segment-ms) var(--spring-segment);
 }
 
 /* Inset grouped list */
@@ -163,9 +163,6 @@
 }
 .ios-row--button {
 	cursor: pointer;
-}
-.ios-row--button:active {
-	background: var(--hover-bg);
 }
 .ios-row--destructive {
 	justify-content: center;
@@ -228,13 +225,25 @@
 	border-radius: 50%;
 	background: #fff;
 	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-	transition: transform 0.2s;
+	transition: transform var(--spring-snappy-ms) var(--spring-snappy);
 }
 .ios-switch.on {
 	background: var(--accent);
 }
 .ios-switch.on::after {
 	transform: translateX(20px);
+}
+/* Held down, the knob stretches toward the middle like UIKit's. */
+.ios-switch::after {
+	transition:
+		transform var(--spring-snappy-ms) var(--spring-snappy),
+		width var(--spring-snappy-ms) var(--spring-snappy);
+}
+.ios-switch[data-pressed]::after {
+	width: 33px;
+}
+.ios-switch.on[data-pressed]::after {
+	transform: translateX(14px);
 }
 .ios-switch:disabled {
 	opacity: 0.5;
@@ -296,9 +305,6 @@
 }
 .ios-menu-section .ios-menu-item:last-child {
 	border-bottom: 0;
-}
-.ios-menu-item:active {
-	background: var(--hover-bg);
 }
 .ios-menu-check {
 	width: 18px;
@@ -369,10 +375,6 @@
 }
 
 /* ── Motion ── */
-:root {
-	--ios-spring: cubic-bezier(0.32, 0.72, 0, 1);
-}
-
 /* Push and pop between screens (utils/navTransition.js). The whole screen
    (as you see it, not the full scroll height) slides; the tab bar and
    sidebar are snapshotted on their own so they stay put. */
@@ -384,14 +386,14 @@
 }
 :root[data-nav]::view-transition-old(root),
 :root[data-nav]::view-transition-new(root) {
-	animation-duration: 420ms;
-	animation-timing-function: var(--ios-spring);
+	animation-duration: var(--spring-standard-ms);
+	animation-timing-function: var(--spring-standard);
 	animation-fill-mode: both;
 }
 :root[data-nav="tab"]::view-transition-old(root),
 :root[data-nav="tab"]::view-transition-new(root) {
 	/* Switching tabs: a quick cross-fade (the browser's default fade). */
-	animation-duration: 110ms;
+	animation-duration: 180ms;
 	animation-timing-function: ease;
 }
 :root[data-nav="push"]::view-transition-old(root) {
@@ -401,12 +403,8 @@
 	animation-name: ios-nav-over;
 	box-shadow: -10px 0 24px rgba(0, 0, 0, 0.12);
 }
-/* Going back: shorter, and run forwards (not the push played in reverse,
-   which starts slowly and feels sluggish). */
-:root[data-nav="pop"]::view-transition-old(root),
-:root[data-nav="pop"]::view-transition-new(root) {
-	animation-duration: 280ms;
-}
+/* Going back runs forwards on the same spring (not the push played in
+   reverse, which starts slowly and feels sluggish). */
 :root[data-nav="pop"]::view-transition-old(root) {
 	animation-name: ios-nav-away;
 	z-index: 2;
@@ -452,8 +450,9 @@
 	}
 }
 
-/* Press feedback: rows go gray as soon as they're touched and fade back on
-   release; text buttons dim and shrink; cards shrink a little. */
+/* Press feedback (utils/press.js): the touched control gets data-pressed.
+   Buttons and cards shrink and dim on the snappy spring in JS; list rows
+   go grey here instead, at once, and fade back on release. */
 .ios-row--button,
 .lift-row,
 .badge-cell,
@@ -462,102 +461,30 @@
 .status-add-chip,
 .swipe-row-main,
 .sc-row-button,
-.sc-cell {
+.sc-cell,
+.settings-row-button,
+.sidebar a,
+.st .wbm-add-set {
 	transition: background-color 280ms ease;
 }
-.ios-row--button:active,
-.lift-row:active,
-.badge-cell:active,
-.ios-menu-item:active,
-.status-add-row:active,
-.status-add-chip:active,
-.swipe-row-main:active,
-.sc-row-button:active,
-.sc-cell:active {
+.ios-row--button[data-pressed],
+.lift-row[data-pressed],
+.ios-menu-item[data-pressed],
+.status-add-row[data-pressed],
+.status-add-chip[data-pressed],
+.swipe-row-main[data-pressed],
+.sc-row-button[data-pressed],
+.sc-cell[data-pressed],
+.settings-row-button[data-pressed],
+.sidebar a[data-pressed],
+.st .wbm-add-set[data-pressed] {
 	background-color: var(--active-bg);
 	transition: none;
 }
-.ios-title-trailing button,
-.ios-header-below button,
-.ios-link,
-.ios-back,
-.ios-pulldown,
-.ios-period-nav button,
-.modal-header-btn,
-.lb-chip,
-.sc-chip {
-	transition:
-		opacity 160ms ease,
-		transform 160ms var(--ios-spring),
-		background-color 200ms ease,
-		color 200ms ease;
-}
-.ios-title-trailing button:active:not(:disabled),
-.ios-header-below button:active:not(:disabled),
-.ios-link:active,
-.ios-back:active,
-.ios-pulldown:active,
-.ios-period-nav button:active:not(:disabled),
-.modal-header-btn:active:not(:disabled),
-.lb-chip:active,
-.sc-chip:active {
-	opacity: 0.5;
-	transform: scale(0.96);
-	transition: none;
-}
-/* Buttons and chips shrink a little while pressed and spring back. */
-html .btn,
-html .hcal-chip,
-html .modal-close {
-	transition:
-		transform 200ms var(--ios-spring),
-		background 200ms ease,
-		color 200ms ease,
-		border-color 200ms ease;
-}
-html .btn:active:not(:disabled),
-html .hcal-chip:active,
-html .modal-close:active {
-	transform: scale(0.96);
-	transition: none;
-}
-.achievements-entry,
-.volume-card,
-.lb-stand {
-	transition:
-		transform 240ms var(--ios-spring),
-		box-shadow 200ms ease;
-}
-.achievements-entry:active,
-.volume-card:active,
-.lb-stand:active {
-	transform: scale(0.97);
-	transition: transform 120ms var(--ios-spring);
-}
 
 @media (prefers-reduced-motion: reduce) {
-	.ios-seg-thumb,
-	.achievements-entry,
-	.volume-card,
-	.lb-stand {
+	.ios-seg-thumb {
 		transition: none;
-	}
-	.achievements-entry:active,
-	.volume-card:active,
-	.lb-stand:active,
-	.lb-chip:active,
-	.sc-chip:active,
-	.ios-title-trailing button:active,
-	.ios-header-below button:active,
-	.ios-link:active,
-	.ios-back:active,
-	.ios-pulldown:active,
-	.ios-period-nav button:active,
-	.modal-header-btn:active,
-	html .btn:active,
-	html .hcal-chip:active,
-	html .modal-close:active {
-		transform: none;
 	}
 }
 
@@ -571,4 +498,62 @@ html .modal-close:active {
 	/* Taller to tap than it looks, without moving the text around it. */
 	padding: 10px 0;
 	margin: -10px 0;
+}
+
+/* Small title bar (PageHeader): on phones, once the large title scrolls
+   under the top it fades in with the title, blur and a hairline. */
+.ios-compact-bar {
+	display: none;
+}
+@media (max-width: 640px) {
+	.ios-compact-bar {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		position: fixed;
+		top: 0;
+		left: 0;
+		right: 0;
+		z-index: 101;
+		height: calc(44px + env(safe-area-inset-top, 0px));
+		padding: env(safe-area-inset-top, 0px) 56px 0;
+		background: color-mix(in srgb, var(--bg) 82%, transparent);
+		-webkit-backdrop-filter: saturate(180%) blur(20px);
+		backdrop-filter: saturate(180%) blur(20px);
+		border-bottom: 0.5px solid var(--border-strong);
+		opacity: 0;
+		pointer-events: none;
+		transition: opacity 180ms ease;
+	}
+	.ios-compact-bar.is-shown {
+		opacity: 1;
+		pointer-events: auto;
+	}
+	.ios-compact-title {
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+		font-size: 1.0625rem;
+		font-weight: var(--fw-semibold);
+		color: var(--fg);
+		animation: ios-compact-title-in var(--spring-standard-ms)
+			var(--spring-standard);
+	}
+	@keyframes ios-compact-title-in {
+		from {
+			transform: translateY(6px);
+		}
+	}
+	.ios-compact-back {
+		position: absolute;
+		left: 4px;
+		bottom: 0;
+		height: 44px;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.ios-compact-title {
+		animation: none;
+	}
 }

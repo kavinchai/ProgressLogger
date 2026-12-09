@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import useEdgeSwipeBack from "../../hooks/useEdgeSwipeBack";
 import { tapSelection } from "../../native/haptics";
 import "./ios.css";
 
@@ -17,8 +18,58 @@ export function PageHeader({
 	below,
 	titleClassName = "",
 }) {
+	useEdgeSwipeBack(back?.onClick);
+	const titleRef = useRef(null);
+	const barRef = useRef(null);
+	const [collapsed, setCollapsed] = useState(false);
+
+	// Once the large title has scrolled under the small bar at the top, the
+	// bar shows the title (and the back button) with a blurred background.
+	useEffect(() => {
+		const check = () => {
+			if (!titleRef.current || !barRef.current) return;
+			// The bar is hidden (no height) on wide screens, and at the top of the
+			// page a short title can sit under it without being scrolled away.
+			const barBottom = barRef.current.getBoundingClientRect().bottom;
+			const scrolled =
+				window.scrollY > 0 || document.getElementById("root")?.scrollTop > 0;
+			setCollapsed(
+				barBottom > 0 &&
+					scrolled &&
+					titleRef.current.getBoundingClientRect().bottom <= barBottom,
+			);
+		};
+		check();
+		window.addEventListener("scroll", check, { passive: true });
+		document.addEventListener("scroll", check, { passive: true, capture: true });
+		return () => {
+			window.removeEventListener("scroll", check);
+			document.removeEventListener("scroll", check, { capture: true });
+		};
+	}, []);
+
 	return (
 		<header className="ios-header">
+			<div
+				ref={barRef}
+				className={"ios-compact-bar" + (collapsed ? " is-shown" : "")}
+			>
+				{back && collapsed && (
+					<button
+						type="button"
+						className="ios-back ios-compact-back"
+						aria-label={back.label}
+						onClick={back.onClick}
+					>
+						<ChevronLeft size={28} aria-hidden="true" />
+					</button>
+				)}
+				{collapsed && (
+					<span className="ios-compact-title" aria-hidden="true">
+						{title}
+					</span>
+				)}
+			</div>
 			<div className="ios-title-row">
 				{back && (
 					<button
@@ -30,7 +81,9 @@ export function PageHeader({
 						<ChevronLeft size={30} aria-hidden="true" />
 					</button>
 				)}
-				<h1 className={"ios-large-title " + titleClassName}>{title}</h1>
+				<h1 ref={titleRef} className={"ios-large-title " + titleClassName}>
+					{title}
+				</h1>
 				{trailing && <span className="ios-title-trailing">{trailing}</span>}
 			</div>
 			{below && <div className="ios-header-below">{below}</div>}
@@ -128,13 +181,14 @@ export function ListRow({
 }
 
 /** iOS switch. */
-export function Switch({ checked, onChange, label, disabled }) {
+export function Switch({ checked, onChange, label, disabled, busy }) {
 	return (
 		<button
 			type="button"
 			role="switch"
 			aria-checked={checked}
 			aria-label={label}
+			aria-busy={busy || undefined}
 			disabled={disabled}
 			className={"ios-switch" + (checked ? " on" : "")}
 			onClick={() => {

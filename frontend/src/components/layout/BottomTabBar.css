@@ -24,6 +24,12 @@
        address-bar collapse. */
 		transform: translateZ(0);
 		will-change: transform;
+		transition: transform var(--spring-standard-ms) var(--spring-standard);
+	}
+
+	/* Scrolling down with a finger tucks the bar away (BottomTabBar.jsx). */
+	.bottom-tab-bar.is-tucked {
+		transform: translate3d(0, 100%, 0);
 	}
 
 	.bottom-tab-link {
@@ -53,11 +59,11 @@
 
 	.bottom-tab-icon {
 		flex-shrink: 0;
-		transition: transform 320ms var(--ios-spring);
+		transition: transform var(--spring-snappy-ms) var(--spring-snappy);
 	}
 
 	/* The icon dips while pressed and springs back. */
-	.bottom-tab-link:active .bottom-tab-icon {
+	.bottom-tab-link[data-pressed] .bottom-tab-icon {
 		transform: scale(0.82);
 		transition: transform 90ms ease-out;
 	}
@@ -68,7 +74,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-	.bottom-tab-link:active .bottom-tab-icon {
+	.bottom-tab-link[data-pressed] .bottom-tab-icon {
 		transform: none;
 	}
 }

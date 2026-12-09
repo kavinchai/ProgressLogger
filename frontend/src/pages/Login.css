@@ -165,10 +165,6 @@
 	background: var(--accent-deep);
 }
 
-.login-btn:active:not(:disabled) {
-	transform: scale(0.99);
-}
-
 .login-btn:disabled {
 	opacity: 0.5;
 	cursor: not-allowed;

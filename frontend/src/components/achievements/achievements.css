@@ -141,9 +141,6 @@
 	text-align: center;
 	cursor: pointer;
 }
-.badge-cell:active {
-	background: var(--hover-bg);
-}
 .badge-cell-name {
 	font-size: 0.8125rem;
 	font-weight: var(--fw-semibold);

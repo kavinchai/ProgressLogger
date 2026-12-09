@@ -7,6 +7,7 @@ import "./SwipeRow.css";
 const REVEAL = 80; // px the row slides to show Delete
 const DRAG_START = 8; // px before a touch counts as a swipe
 const LONG_PRESS_MS = 500;
+const FULL_SWIPE = 0.65; // swiped past this share of the row, letting go deletes
 
 // The row whose Delete is showing, as iOS allows only one: opening another
 // closes it.
@@ -30,7 +31,9 @@ export default function SwipeRow({
 	const [offset, setOffset] = useState(0);
 	const [dragging, setDragging] = useState(false);
 	const [menuOpen, setMenuOpen] = useState(false);
-	const touch = useRef(null); // { x, y, base, swiping }
+	const [full, setFull] = useState(false); // swiped far enough to delete
+	const rowRef = useRef(null);
+	const touch = useRef(null); // { x, y, base, swiping, width }
 	const longPress = useRef(null);
 	// Set after a long press opens the menu, so lifting the finger doesn't
 	// also open the editor. Cleared on the next touch.
@@ -60,6 +63,7 @@ export default function SwipeRow({
 			y: t.clientY,
 			base: offset,
 			swiping: false,
+			width: rowRef.current?.offsetWidth || 0,
 		};
 		cancelLongPress();
 		if (!onOpen) return;
@@ -88,7 +92,16 @@ export default function SwipeRow({
 			start.swiping = true;
 			setDragging(true);
 		}
-		setOffset(Math.min(0, Math.max(-REVEAL, start.base + dx)));
+		// Past the Delete button the red action keeps growing with the finger;
+		// beyond about two thirds of the row it snaps (with a tick) to delete.
+		const limit = Math.max(start.width, REVEAL);
+		const next = Math.min(0, Math.max(-limit, start.base + dx));
+		const past = start.width > REVEAL && -next > start.width * FULL_SWIPE;
+		if (past !== full) {
+			if (past) tapLight();
+			setFull(past);
+		}
+		setOffset(next);
 	}
 
 	function onTouchEnd(e) {
@@ -99,6 +112,12 @@ export default function SwipeRow({
 		// Stop the browser turning the end of a swipe into a tap.
 		if (e.cancelable) e.preventDefault();
 		setDragging(false);
+		if (full) {
+			setFull(false);
+			setOffset(0);
+			onDelete();
+			return;
+		}
 		setOffset((current) => (current < -REVEAL / 2 ? -REVEAL : 0));
 	}
 
@@ -126,6 +145,7 @@ export default function SwipeRow({
 
 	return (
 		<div
+			ref={rowRef}
 			className={
 				"swipe-row " +
 				className +
@@ -135,7 +155,10 @@ export default function SwipeRow({
 			{onDelete && (
 				<button
 					type="button"
-					className="swipe-row-delete"
+					className={
+						"swipe-row-delete" + (full ? " swipe-row-delete--full" : "")
+					}
+					style={-offset > REVEAL ? { width: `${-offset}px` } : undefined}
 					aria-label={`Delete ${label}`}
 					aria-hidden={!revealed}
 					tabIndex={revealed ? 0 : -1}

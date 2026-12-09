@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Modal from "../components/Modal";
@@ -151,6 +151,123 @@ describe("Modal — drag down to close", () => {
 		renderModal(onClose);
 		drag(screen.getByText("content"), 250, 400);
 		expect(onClose).not.toHaveBeenCalled();
+	});
+});
+
+describe("Modal — flick and the page behind", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+		delete window.matchMedia;
+	});
+
+	function renderModal(onClose = vi.fn()) {
+		return render(
+			<Modal title="Log Weight" onClose={onClose}>
+				<p>content</p>
+			</Modal>,
+		);
+	}
+
+	it("a quick flick down closes it even if it's short", () => {
+		let now = 0;
+		vi.spyOn(performance, "now").mockImplementation(() => now);
+		const onClose = vi.fn();
+		renderModal(onClose);
+		const header = screen.getByText("Log Weight");
+		fireEvent.touchStart(header, { touches: [{ clientY: 100 }] });
+		now = 40;
+		fireEvent.touchMove(header, { touches: [{ clientY: 130 }] });
+		fireEvent.touchEnd(header, { touches: [] });
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("a short drag that's over in a few milliseconds isn't a flick", () => {
+		let now = 0;
+		vi.spyOn(performance, "now").mockImplementation(() => now);
+		const onClose = vi.fn();
+		renderModal(onClose);
+		const header = screen.getByText("Log Weight");
+		fireEvent.touchStart(header, { touches: [{ clientY: 100 }] });
+		now = 5;
+		fireEvent.touchMove(header, { touches: [{ clientY: 120 }] });
+		now = 12;
+		fireEvent.touchMove(header, { touches: [{ clientY: 140 }] });
+		fireEvent.touchEnd(header, { touches: [] });
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it("grabbed while still rising, a short drag keeps it open", () => {
+		const onClose = vi.fn();
+		renderModal(onClose);
+		const dialog = screen.getByRole("dialog", { name: "Log Weight" });
+		dialog.getAnimations = () => [{ cancel: vi.fn() }];
+		// jsdom has no DOMMatrix: read the translateY from a matrix().
+		vi.stubGlobal(
+			"DOMMatrix",
+			class {
+				constructor(t) {
+					this.m42 = Number(t.match(/([-\d.]+)\)$/)[1]);
+				}
+			},
+		);
+		vi.spyOn(window, "getComputedStyle").mockReturnValue({
+			transform: "matrix(1, 0, 0, 1, 0, 300)",
+		});
+		const header = screen.getByText("Log Weight");
+		fireEvent.touchStart(header, { touches: [{ clientY: 100 }] });
+		expect(dialog.style.transform).toBe("translateY(300px)"); // caught where it was
+		fireEvent.touchMove(header, { touches: [{ clientY: 140 }] });
+		fireEvent.touchEnd(header, { touches: [] });
+		expect(onClose).not.toHaveBeenCalled();
+		vi.unstubAllGlobals();
+	});
+
+	it("a slow short drag still springs back", () => {
+		let now = 0;
+		vi.spyOn(performance, "now").mockImplementation(() => now);
+		const onClose = vi.fn();
+		renderModal(onClose);
+		const header = screen.getByText("Log Weight");
+		fireEvent.touchStart(header, { touches: [{ clientY: 100 }] });
+		now = 400;
+		fireEvent.touchMove(header, { touches: [{ clientY: 130 }] });
+		now = 500;
+		fireEvent.touchEnd(header, { touches: [] });
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it("on a phone it sits on top of the app, outside it", () => {
+		window.matchMedia = (q) => ({
+			matches: q === "(max-width: 640px)",
+			addEventListener() {},
+			removeEventListener() {},
+		});
+		const root = document.createElement("div");
+		root.id = "root";
+		document.body.appendChild(root);
+		const { unmount } = renderModal();
+		expect(document.querySelector(".modal-overlay").parentElement).toBe(
+			document.body,
+		);
+		unmount();
+		root.remove();
+	});
+
+	it("on a phone the page behind shrinks back while it's open", () => {
+		window.matchMedia = (q) => ({
+			matches: q === "(max-width: 640px)",
+			addEventListener() {},
+			removeEventListener() {},
+		});
+		const { unmount } = renderModal();
+		expect(document.documentElement).toHaveClass("sheet-behind");
+		unmount();
+		expect(document.documentElement).not.toHaveClass("sheet-behind");
+	});
+
+	it("on a wide screen the page stays as it is", () => {
+		renderModal();
+		expect(document.documentElement).not.toHaveClass("sheet-behind");
 	});
 });
 

@@ -5,9 +5,9 @@ const MIN_DISTANCE = 50;
 // A quick flick counts from a shorter distance.
 const FLICK_DISTANCE = 20;
 const FLICK_SPEED = 0.4; // px per ms
-const SPRING = "cubic-bezier(0.32, 0.72, 0, 1)";
 const OUT_MS = 160;
-const IN_MS = 320;
+// Pages settle in (or spring back) on the standard spring (utils/spring.js).
+const SPRING_IN = "var(--spring-standard-ms) var(--spring-standard)";
 
 const reducedMotion = () =>
 	window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -47,7 +47,12 @@ export default function useSwipe({
 	latest.current = { onLeft, onRight, canLeft, canRight };
 
 	function slide(node, x, ms, easing) {
-		node.style.transition = ms ? `transform ${ms}ms ${easing}` : "none";
+		node.style.transition =
+			ms === SPRING_IN
+				? `transform ${SPRING_IN}`
+				: ms
+					? `transform ${ms}ms ${easing}`
+					: "none";
 		node.style.transform = x ? `translateX(${x}px)` : "";
 	}
 
@@ -65,7 +70,7 @@ export default function useSwipe({
 			go?.();
 			slide(node, -dir * width, 0);
 			requestAnimationFrame(() =>
-				requestAnimationFrame(() => slide(node, 0, IN_MS, SPRING)),
+				requestAnimationFrame(() => slide(node, 0, SPRING_IN)),
 			);
 		}, OUT_MS);
 	}
@@ -170,7 +175,7 @@ export default function useSwipe({
 			const allowed =
 				dir < 0 ? latest.current.canLeft : latest.current.canRight;
 			if (!isSwipe || !allowed) {
-				if (!reducedMotion()) slide(node, 0, IN_MS, SPRING);
+				if (!reducedMotion()) slide(node, 0, SPRING_IN);
 				return;
 			}
 			turn(node, dir);
@@ -245,7 +250,7 @@ export default function useSwipe({
 				return;
 			}
 			if (!isSwipe || !allowed) {
-				slide(el, 0, IN_MS, SPRING);
+				slide(el, 0, SPRING_IN);
 				return;
 			}
 			const width = el.offsetWidth || window.innerWidth;
@@ -262,7 +267,7 @@ export default function useSwipe({
 				go?.();
 				slide(el, -dir * width, 0);
 				requestAnimationFrame(() =>
-					requestAnimationFrame(() => slide(el, 0, IN_MS, SPRING)),
+					requestAnimationFrame(() => slide(el, 0, SPRING_IN)),
 				);
 			}, outMs);
 		},

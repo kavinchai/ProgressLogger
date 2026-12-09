@@ -10,7 +10,12 @@ export function navTransition(direction, update) {
 	const reduce = window.matchMedia?.(
 		"(prefers-reduced-motion: reduce)",
 	).matches;
-	if (!document.startViewTransition || reduce) {
+	// A swipe back has already slid the screen away (useEdgeSwipeBack).
+	if (
+		!document.startViewTransition ||
+		reduce ||
+		document.documentElement.dataset.swipedBack
+	) {
 		update();
 		return;
 	}

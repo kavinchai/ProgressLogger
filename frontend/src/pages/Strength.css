@@ -24,10 +24,6 @@
 	border-bottom: 0;
 }
 
-.lift-row:active {
-	background: var(--hover-bg);
-}
-
 .lift-row-text {
 	flex: 1;
 	min-width: 0;

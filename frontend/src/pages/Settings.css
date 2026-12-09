@@ -132,6 +132,12 @@
 	width: 12px;
 	text-align: center;
 	flex: none;
+	transition: transform var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+/* An open row on a wide screen: the › turns to point up. */
+.settings-chevron.is-open {
+	transform: rotate(-90deg);
 }
 
 .settings-logout {

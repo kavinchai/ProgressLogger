@@ -203,3 +203,46 @@ describe("SwipeRow — › next to •••", () => {
 		);
 	});
 });
+
+describe("SwipeRow — full swipe", () => {
+	// jsdom has no layout: make the row 300px wide.
+	beforeEach(() => {
+		Object.defineProperty(HTMLElement.prototype, "offsetWidth", {
+			configurable: true,
+			get() {
+				return this.classList?.contains("swipe-row") ? 300 : 0;
+			},
+		});
+	});
+	afterEach(() => {
+		delete HTMLElement.prototype.offsetWidth;
+	});
+
+	it("the red action grows with the finger past the Delete button", () => {
+		renderRow();
+		fireEvent.touchStart(main(), { touches: [{ clientX: 300, clientY: 100 }] });
+		fireEvent.touchMove(main(), { touches: [{ clientX: 160, clientY: 101 }] });
+		expect(swipeDelete().style.width).toBe("140px");
+	});
+
+	it("past about two thirds it snaps with a tick, and letting go deletes", () => {
+		const { onDelete } = renderRow();
+		fireEvent.touchStart(main(), { touches: [{ clientX: 300, clientY: 100 }] });
+		fireEvent.touchMove(main(), { touches: [{ clientX: 150, clientY: 101 }] });
+		expect(tapLight).not.toHaveBeenCalled();
+		fireEvent.touchMove(main(), { touches: [{ clientX: 90, clientY: 101 }] });
+		expect(tapLight).toHaveBeenCalledTimes(1);
+		expect(swipeDelete()).toHaveClass("swipe-row-delete--full");
+		fireEvent.touchMove(main(), { touches: [{ clientX: 80, clientY: 101 }] });
+		expect(tapLight).toHaveBeenCalledTimes(1); // once per crossing
+		fireEvent.touchEnd(main(), { touches: [] });
+		expect(onDelete).toHaveBeenCalledTimes(1);
+	});
+
+	it("pulling back before letting go keeps the row", () => {
+		const { onDelete } = renderRow();
+		swipe(main(), 90, 200);
+		expect(onDelete).not.toHaveBeenCalled();
+		expect(swipeDelete()).not.toHaveClass("swipe-row-delete--full");
+	});
+});

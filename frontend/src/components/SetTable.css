@@ -168,6 +168,33 @@
 	background: var(--success);
 	border-color: var(--success);
 	color: #fff;
+	animation: st-check-fill var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+/* Ticking a set: the circle fills with a small press and the check draws
+   on from left to right. */
+.st-check[aria-pressed="true"] svg path {
+	stroke-dasharray: 24;
+	animation: st-check-draw 240ms ease-out both;
+}
+@keyframes st-check-fill {
+	from {
+		scale: 0.8;
+	}
+}
+@keyframes st-check-draw {
+	from {
+		stroke-dashoffset: 24;
+	}
+	to {
+		stroke-dashoffset: 0;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.st-check[aria-pressed="true"],
+	.st-check[aria-pressed="true"] svg path {
+		animation: none;
+	}
 }
 
 /* "+ Set" is the last row of the list, in the accent colour. */

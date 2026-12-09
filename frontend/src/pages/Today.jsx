@@ -275,7 +275,11 @@ export default function Today() {
 							{dayType === "rest" ? "Rest" : "Training"}
 						</span>
 						<span className="today-day-type-knob" aria-hidden="true">
-							{dayType === "rest" ? <Moon size={13} /> : <Dumbbell size={13} />}
+							{dayType === "rest" ? (
+								<Moon key="rest" size={13} className="icon-swap" />
+							) : (
+								<Dumbbell key="training" size={13} className="icon-swap" />
+							)}
 						</span>
 					</button>
 				}

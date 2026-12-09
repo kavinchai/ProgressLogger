@@ -200,7 +200,7 @@
 
 /* ── Day list ── */
 .sc-panel {
-	animation: sc-in 260ms var(--ios-spring) both;
+	animation: sc-in var(--spring-standard-ms) var(--spring-standard) both;
 }
 
 .sc-panel-head {
@@ -301,7 +301,7 @@
 .sc-chev {
 	flex: none;
 	color: var(--text-subtle);
-	transition: transform 300ms var(--ios-spring);
+	transition: transform var(--spring-standard-ms) var(--spring-standard);
 }
 
 .sc-row-open .sc-chev {
@@ -317,7 +317,7 @@
 	padding: 2px 16px 16px 64px;
 	list-style: none;
 	transform-origin: top;
-	animation: sc-open 280ms var(--ios-spring) both;
+	animation: sc-open var(--spring-standard-ms) var(--spring-standard) both;
 }
 
 .sc-detail-exercise {
