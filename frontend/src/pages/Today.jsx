@@ -23,7 +23,12 @@ import ExerciseRow from "../components/ExerciseRow";
 import MoreMenu from "../components/MoreMenu";
 import useDeleteWithUndo from "../hooks/useDeleteWithUndo";
 import useLongPress from "../hooks/useLongPress";
-import { exerciseSummary, groupByExercise } from "../utils/workout";
+import {
+	bodyWeightOn,
+	exerciseSummary,
+	groupByExercise,
+	lastTimeSets,
+} from "../utils/workout";
 import { mergeWorkoutSessions } from "../utils/stats";
 import useWeightUnit from "../hooks/useWeightUnit";
 import useToday from "../hooks/useToday";
@@ -159,11 +164,13 @@ export default function Today() {
 		return a.maxRepsInSet - b.maxRepsInSet;
 	}
 
+	// A bodyweight exercise's PR is its most reps in one set, so reps lead its tuple.
 	function tupleForGroup(g) {
+		const maxRepsInSet = g.sets.reduce((m, s) => Math.max(m, s.reps ?? 0), 0);
 		return {
-			weight: g.weight,
+			weight: g.bodyweight ? maxRepsInSet : g.weight,
 			setCount: g.sets.length,
-			maxRepsInSet: g.sets.reduce((m, s) => Math.max(m, s.reps ?? 0), 0),
+			maxRepsInSet,
 		};
 	}
 
@@ -171,7 +178,9 @@ export default function Today() {
 		(prsData ?? []).map((pr) => [
 			pr.exerciseName,
 			{
-				weight: parseFloat(pr.maxWeightLbs),
+				weight: pr.bodyweight
+					? (pr.maxRepsInSet ?? 0)
+					: parseFloat(pr.maxWeightLbs),
 				setCount: pr.setCount ?? 0,
 				maxRepsInSet: pr.maxRepsInSet ?? 0,
 			},
@@ -497,7 +506,7 @@ export default function Today() {
 											g.sets[0]._sessionId ?? todayWorkoutEntry.id;
 										return (
 											<SwipeRow
-												key={`${g.name}-${g.weight}`}
+												key={`${g.name}-${g.weight}-${g.addedWeightLbs}`}
 												label={g.name}
 												openLabel={`Edit ${g.name}`}
 												className="exercise-row"
@@ -523,6 +532,8 @@ export default function Today() {
 													name={g.name}
 													weight={g.weight}
 													sets={g.sets}
+													bodyweight={g.bodyweight}
+													addedWeightLbs={g.addedWeightLbs}
 													isPR={isPR}
 												/>
 											</SwipeRow>
@@ -659,6 +670,15 @@ export default function Today() {
 					sessionId={editExercise.sessionId}
 					exerciseName={editExercise.name}
 					exerciseSets={editExercise.sets}
+					sessionDate={date}
+					lastSets={lastTimeSets(
+						workoutData,
+						editExercise.name,
+						date,
+						editExercise.sessionId,
+					)}
+					bodyWeight={bodyWeightOn(weightData, date)}
+					onWeightLogged={refetchWeight}
 					onClose={() => setEditExercise(null)}
 					onSaved={refetchWorkouts}
 				/>

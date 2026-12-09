@@ -36,5 +36,7 @@ public class SharedCalendarDTO {
         private Integer setNumber;
         private Integer reps;
         private BigDecimal weightLbs;
+        private boolean bodyweight;
+        private BigDecimal addedWeightLbs;
     }
 }

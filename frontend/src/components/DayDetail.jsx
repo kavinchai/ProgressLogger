@@ -15,7 +15,12 @@ import MoreMenu from "./MoreMenu";
 import useDeleteWithUndo from "../hooks/useDeleteWithUndo";
 import useLongPress from "../hooks/useLongPress";
 import api from "../api";
-import { exerciseSummary, groupByExercise } from "../utils/workout";
+import {
+	bodyWeightOn,
+	exerciseSummary,
+	groupByExercise,
+	lastTimeSets,
+} from "../utils/workout";
 
 export default function DayDetail({
 	date,
@@ -29,6 +34,8 @@ export default function DayDetail({
 	onRefetchWo,
 	onRefetchS,
 	showDelete = true,
+	workouts = [],
+	weights = [],
 }) {
 	const { unit, toDisplay } = useWeightUnit();
 	const [modal, setModal] = useState(null);
@@ -274,7 +281,7 @@ export default function DayDetail({
 							const sessionId = g.sets[0]._sessionId ?? workoutEntry.id;
 							return (
 								<SwipeRow
-									key={`${g.name}-${g.weight}`}
+									key={`${g.name}-${g.weight}-${g.addedWeightLbs}`}
 									label={g.name}
 									openLabel={`Edit ${g.name}`}
 									className="exercise-row"
@@ -294,7 +301,13 @@ export default function DayDetail({
 										onRefetchWo,
 									)}
 								>
-									<ExerciseRow name={g.name} weight={g.weight} sets={g.sets} />
+									<ExerciseRow
+										name={g.name}
+										weight={g.weight}
+										sets={g.sets}
+										bodyweight={g.bodyweight}
+										addedWeightLbs={g.addedWeightLbs}
+									/>
 								</SwipeRow>
 							);
 						})}
@@ -357,6 +370,15 @@ export default function DayDetail({
 					sessionId={editExercise.sessionId}
 					exerciseName={editExercise.name}
 					exerciseSets={editExercise.sets}
+					sessionDate={date}
+					lastSets={lastTimeSets(
+						workouts,
+						editExercise.name,
+						date,
+						editExercise.sessionId,
+					)}
+					bodyWeight={bodyWeightOn(weights, date)}
+					onWeightLogged={onRefetchW}
 					onClose={() => setEditExercise(null)}
 					onSaved={onRefetchWo}
 				/>

@@ -57,12 +57,34 @@ public class WorkoutBuilderModal {
         page.locator(EXERCISE_NAME_INPUTS).nth(idx).fill(name);
     }
 
-    public void enterWeight(int idx, String weight) {
-        page.locator(".wbm-set-row input[placeholder='0']").nth(idx * 2).fill(weight);
+    /** Set {@code setIdx} (from 0) of exercise {@code exerciseIdx}. Typing in it ticks the set. */
+    private Locator setRow(int exerciseIdx, int setIdx) {
+        return page.locator(".wbm-exercise-block").nth(exerciseIdx).locator(".st-row").nth(setIdx);
     }
 
-    public void enterReps(int idx, String reps) {
-        page.locator(".wbm-set-row input[placeholder='0']").nth(idx * 2 + 1).fill(reps);
+    public void enterWeight(int exerciseIdx, int setIdx, String weight) {
+        setRow(exerciseIdx, setIdx).locator("input[aria-label$=' weight']").fill(weight);
+    }
+
+    public void enterReps(int exerciseIdx, int setIdx, String reps) {
+        setRow(exerciseIdx, setIdx).locator("input[aria-label$=' reps']").fill(reps);
+    }
+
+    /** Taps the set's ✓, which logs last time's numbers if nothing was typed. */
+    public void tickSet(int exerciseIdx, int setIdx) {
+        setRow(exerciseIdx, setIdx).locator("button[aria-label^='Log set']").click();
+    }
+
+    /** Shows "Last time" for the set, e.g. "120 × 10", or "—" for none. */
+    public String lastTime(int exerciseIdx, int setIdx) {
+        return setRow(exerciseIdx, setIdx).locator(".st-last").innerText();
+    }
+
+    /** Focuses the set's weight box and taps "Use body weight (…)" under it. */
+    public void useBodyWeight(int exerciseIdx, int setIdx) {
+        setRow(exerciseIdx, setIdx).locator("input[aria-label$=' weight']").click();
+        page.locator(".wbm-exercise-block").nth(exerciseIdx)
+                .locator("button:has-text(\"Use body weight\")").click();
     }
 
     // ── Name matching ("Did you mean…?") ─────────────────────────────────────

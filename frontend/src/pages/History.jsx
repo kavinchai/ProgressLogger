@@ -510,6 +510,8 @@ export default function History() {
 						onRefetchWo={refetchWorkouts}
 						onRefetchS={refetchSteps}
 						showDelete={true}
+						workouts={workoutData}
+						weights={weightData}
 					/>
 				</Modal>
 			)}

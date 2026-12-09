@@ -35,5 +35,12 @@ public class ExerciseRequest {
         @NotNull
         @DecimalMin("0.0")
         private BigDecimal weightLbs;
+
+        /** A bodyweight set; missing means a regular lift. */
+        private Boolean bodyweight;
+
+        /** Extra weight on a bodyweight set; null when there is none. */
+        @DecimalMin("0.0")
+        private BigDecimal addedWeightLbs;
     }
 }

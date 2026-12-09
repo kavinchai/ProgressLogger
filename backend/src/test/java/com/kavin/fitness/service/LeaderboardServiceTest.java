@@ -330,4 +330,65 @@ class LeaderboardServiceTest {
         assertEquals(TODAY, activity.get(29).getDate());
         assertEquals(TODAY.minusDays(29), activity.get(0).getDate());
     }
+
+    // ── bodyweight exercises: ranked by reps ─────────────────────────────────
+
+    private ExerciseSet bodyweightLift(
+            User u, LocalDate date, String name, String weight, int reps) {
+        ExerciseSet s = lift(u, date, name, weight, reps);
+        s.setBodyweight(true);
+        return s;
+    }
+
+    @Test
+    void bodyweightBoard_ranksByReps_soAHeavierFriendDoesNotWin() {
+        User viewer = user(1, VIEWER, true);
+        User heavy = user(2, "heavy", true);
+        User light = user(3, "light", true);
+        givenSharers(
+                List.of(viewer, heavy, light),
+                List.of(
+                        bodyweightLift(heavy, TODAY, "Pull-ups", "220", 9),
+                        bodyweightLift(light, TODAY, "Pull-ups", "150", 16),
+                        bodyweightLift(viewer, TODAY, "Pull-ups", "172", 13)));
+
+        LeaderboardDTO dto = leaderboardService.getLeaderboard("month", VIEWER, TODAY);
+        LeaderboardDTO.ExerciseLeaderboard board = board(dto, "Pull-ups");
+
+        assertTrue(board.isBodyweight());
+        assertEquals(
+                List.of("light", VIEWER, "heavy"),
+                board.getEntries().stream().map(LeaderboardDTO.Entry::getUsername).toList());
+        LeaderboardDTO.Standing mine = dto.getMe().getStandings().get(0);
+        assertTrue(mine.isBodyweight());
+        assertEquals(2, mine.getRank());
+        assertEquals("light", mine.getAhead().getUsername());
+    }
+
+    @Test
+    void weightedBoard_isNotBodyweight() {
+        User viewer = user(1, VIEWER, true);
+        givenSharers(List.of(viewer), List.of(lift(viewer, TODAY, "Bench Press", "185", 5)));
+
+        LeaderboardDTO dto = leaderboardService.getLeaderboard("month", VIEWER, TODAY);
+
+        assertFalse(board(dto, "Bench Press").isBodyweight());
+    }
+
+    @Test
+    void prCount_bodyweightExercise_countsMoreRepsThanBefore_notHeavierBodyWeight() {
+        User viewer = user(1, VIEWER, true);
+        givenSharers(
+                List.of(viewer),
+                List.of(
+                        bodyweightLift(viewer, TODAY.minusDays(60), "Pull-ups", "170", 10),
+                        // heavier body weight, fewer reps: not a PR
+                        bodyweightLift(viewer, TODAY.minusDays(2), "Pull-ups", "180", 8),
+                        // more reps: a PR
+                        bodyweightLift(viewer, TODAY.minusDays(1), "Pull-ups", "172", 12)));
+
+        LeaderboardDTO dto = leaderboardService.getLeaderboard("month", VIEWER, TODAY);
+
+        assertEquals(1, dto.getPrCount());
+    }
 }

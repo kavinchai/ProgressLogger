@@ -966,3 +966,70 @@ describe("Community — view switch", () => {
 		expect(screen.queryByText("Your standing")).not.toBeInTheDocument();
 	});
 });
+
+describe("Community — bodyweight boards rank by reps", () => {
+	const PULL_UPS = {
+		exerciseName: "Pull-ups",
+		totalSets: 12,
+		participantCount: 3,
+		bodyweight: true,
+		entries: [
+			entry(1, "sam", 150, 16),
+			entry(2, "kavin", 172, 13),
+			entry(3, "jordan", 220, 9),
+		],
+	};
+	const ME_BW = {
+		sharing: true,
+		standings: [
+			{
+				exerciseName: "Pull-ups",
+				rank: 2,
+				participantCount: 3,
+				bestWeight: 172,
+				bestReps: 13,
+				change: null,
+				ahead: entry(1, "sam", 150, 16),
+				bodyweight: true,
+			},
+		],
+	};
+
+	// Pull-ups is one of the lifts chosen for the boards.
+	beforeEach(() =>
+		localStorage.setItem("community.chosenLifts", JSON.stringify(["Pull-ups"])),
+	);
+
+	it("shows reps, not body weight, and what it takes in reps to move up", async () => {
+		signIn();
+		mockApiGet.mockResolvedValue({
+			data: { ...DATA, exercises: [PULL_UPS], me: ME_BW },
+		});
+		renderCommunity();
+		await showLeaderboard();
+		const board = await boardLoaded();
+		const rows = within(board).getAllByRole("listitem");
+		expect(rows[0]).toHaveTextContent("16 reps");
+		expect(rows[0]).not.toHaveTextContent("150");
+		const mine = within(board).getByText("kavin").closest("li");
+		expect(
+			within(mine).getByText("4 reps to pass sam (#1)"),
+		).toBeInTheDocument();
+	});
+
+	it("bars compare reps against first place", async () => {
+		signIn();
+		mockApiGet.mockResolvedValue({
+			data: { ...DATA, exercises: [PULL_UPS], me: ME_BW },
+		});
+		renderCommunity();
+		await showLeaderboard();
+		const board = await boardLoaded();
+		const bar = within(board)
+			.getByText("jordan")
+			.closest("li")
+			.querySelector(".lb-bar i");
+		// 9 of 16 reps, though jordan is the heaviest
+		expect(bar.style.width).toBe("56%");
+	});
+});

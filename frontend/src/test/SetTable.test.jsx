@@ -1,0 +1,312 @@
+import { describe, expect, it, vi, beforeEach } from "vitest";
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { useState } from "react";
+import SetTable from "../components/SetTable";
+import useUnitStore from "../store/unitStore";
+import { localDateStr } from "../utils/date";
+
+vi.mock("../api", () => ({ default: { post: vi.fn() } }));
+vi.mock("../components/SetTable.css", () => ({}));
+import api from "../api";
+
+const LAST = [
+	{ setNumber: 1, reps: 5, weightLbs: 185 },
+	{ setNumber: 2, reps: 4, weightLbs: 185 },
+];
+const LAST_BW = [
+	{
+		setNumber: 1,
+		reps: 8,
+		weightLbs: 170,
+		bodyweight: true,
+		addedWeightLbs: null,
+	},
+	{
+		setNumber: 2,
+		reps: 8,
+		weightLbs: 195,
+		bodyweight: true,
+		addedWeightLbs: 25,
+	},
+];
+
+let latest;
+function Harness({
+	initial,
+	lastSets = [],
+	bodyWeight = null,
+	date = "2026-12-08",
+	onWeightLogged,
+}) {
+	const [exercise, setExercise] = useState(initial);
+	latest = exercise;
+	return (
+		<SetTable
+			exercise={exercise}
+			onChange={setExercise}
+			lastSets={lastSets}
+			bodyWeight={bodyWeight}
+			date={date}
+			onWeightLogged={onWeightLogged}
+		/>
+	);
+}
+
+const blank = (extra = {}) => ({
+	exerciseName: "Bench Press",
+	sets: [],
+	...extra,
+});
+
+beforeEach(() => {
+	vi.clearAllMocks();
+	useUnitStore.setState({ unit: "lbs" });
+});
+
+describe("SetTable — last time filled in", () => {
+	it("shows the column headings and one row per set from last time", () => {
+		render(<Harness initial={blank()} lastSets={LAST} />);
+		for (const h of ["Set", "Last time", "lbs", "Reps"]) {
+			expect(screen.getByText(h)).toBeInTheDocument();
+		}
+		expect(screen.getByText("185 × 5")).toBeInTheDocument();
+		expect(screen.getByText("185 × 4")).toBeInTheDocument();
+		expect(screen.getByLabelText("Set 2 weight")).toHaveAttribute(
+			"placeholder",
+			"185",
+		);
+		expect(screen.getByLabelText("Set 2 reps")).toHaveAttribute(
+			"placeholder",
+			"4",
+		);
+	});
+
+	it("shows a dash under Last time for an exercise never done before", () => {
+		render(
+			<Harness
+				initial={blank({ sets: [{ setNumber: 1, reps: "", weightLbs: "" }] })}
+			/>,
+		);
+		expect(screen.getByText("—")).toBeInTheDocument();
+		expect(screen.getByLabelText("Set 1 reps")).toHaveAttribute(
+			"placeholder",
+			"0",
+		);
+	});
+
+	it("the ✓ ticks a set and a second tap unticks it", async () => {
+		render(<Harness initial={blank()} lastSets={LAST} />);
+		const tick = screen.getByRole("button", { name: "Log set 2" });
+		expect(tick).toHaveAttribute("aria-pressed", "false");
+		await userEvent.click(tick);
+		expect(tick).toHaveAttribute("aria-pressed", "true");
+		expect(latest.sets[1].done).toBe(true);
+		await userEvent.click(tick);
+		expect(latest.sets[1].done).toBe(false);
+	});
+
+	it("typing a number ticks the set", async () => {
+		render(<Harness initial={blank()} lastSets={LAST} />);
+		await userEvent.type(screen.getByLabelText("Set 1 weight"), "190");
+		expect(latest.sets[0]).toMatchObject({ weightLbs: "190", done: true });
+		expect(screen.getByRole("button", { name: "Log set 1" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
+	});
+
+	it("+ Set adds a row that starts as a copy of the row above", async () => {
+		render(<Harness initial={blank()} lastSets={LAST} />);
+		await userEvent.click(screen.getByRole("button", { name: "+ Set" }));
+		expect(screen.getByLabelText("Set 3 weight")).toHaveAttribute(
+			"placeholder",
+			"185",
+		);
+		expect(screen.getByLabelText("Set 3 reps")).toHaveAttribute(
+			"placeholder",
+			"4",
+		);
+	});
+
+	it("shows kg in the heading and last time when the unit is kg", () => {
+		useUnitStore.setState({ unit: "kg" });
+		render(
+			<Harness
+				initial={blank()}
+				lastSets={[{ setNumber: 1, reps: 5, weightLbs: 187.4 }]}
+			/>,
+		);
+		expect(screen.getByText("kg")).toBeInTheDocument();
+		expect(screen.getByText("85 × 5")).toBeInTheDocument();
+	});
+});
+
+describe("SetTable — bodyweight", () => {
+	const BW = { weightLbs: 172, logDate: localDateStr(new Date()) };
+
+	it("fills the weight box with the latest weigh-in, tagged BW, and says where it came from", () => {
+		render(
+			<Harness
+				initial={blank({ exerciseName: "Pull-ups" })}
+				lastSets={LAST_BW}
+				bodyWeight={BW}
+			/>,
+		);
+		expect(
+			screen.getByText(/body weight/i, { selector: ".st-bw-line" }),
+		).toHaveTextContent("Body weight 172 lbs · logged today");
+		const box = screen.getByRole("button", { name: "Set 1 weight" });
+		expect(box).toHaveTextContent("172");
+		expect(box).toHaveTextContent("BW");
+		expect(screen.getByText("BW × 8")).toBeInTheDocument();
+		expect(screen.getByText("BW+25 × 8")).toBeInTheDocument();
+		// Set 2 carries last time's extra: 172 + 25
+		expect(
+			screen.getByRole("button", { name: "Set 2 weight" }),
+		).toHaveTextContent("197");
+	});
+
+	it("an older weigh-in says its date", () => {
+		render(
+			<Harness
+				initial={blank({ exerciseName: "Pull-ups" })}
+				lastSets={LAST_BW}
+				bodyWeight={{ weightLbs: 174, logDate: "2026-11-30" }}
+				date="2026-12-01"
+			/>,
+		);
+		expect(screen.getByText(/logged Nov 30/)).toBeInTheDocument();
+	});
+
+	it("tapping a BW box adds extra weight to that set", async () => {
+		render(
+			<Harness
+				initial={blank({ exerciseName: "Dips", bodyweight: true })}
+				bodyWeight={BW}
+			/>,
+		);
+		await userEvent.click(screen.getByRole("button", { name: "+ Set" }));
+		await userEvent.click(screen.getByRole("button", { name: "Set 1 weight" }));
+		const menu = screen.getByRole("group", { name: "Set 1 weight" });
+		await userEvent.type(within(menu).getByLabelText("Extra weight"), "25");
+		expect(latest.sets[0]).toMatchObject({ added: "25", done: true });
+		expect(
+			screen.getByRole("button", { name: "Set 1 weight" }),
+		).toHaveTextContent("197");
+		expect(
+			screen.getByRole("button", { name: "Set 1 weight" }),
+		).toHaveTextContent("BW+25");
+	});
+
+	it("Regular weight turns the exercise back into a normal lift", async () => {
+		render(
+			<Harness
+				initial={blank({ exerciseName: "Dips", bodyweight: true })}
+				bodyWeight={BW}
+			/>,
+		);
+		await userEvent.click(screen.getByRole("button", { name: "+ Set" }));
+		await userEvent.click(screen.getByRole("button", { name: "Set 1 weight" }));
+		await userEvent.click(
+			screen.getByRole("button", { name: /regular weight/i }),
+		);
+		expect(latest.bodyweight).toBe(false);
+		expect(screen.getByLabelText("Set 1 weight").tagName).toBe("INPUT");
+	});
+
+	it("a new exercise becomes bodyweight from the button under its weight box", async () => {
+		render(
+			<Harness
+				initial={blank({
+					exerciseName: "Leg Raises",
+					sets: [{ setNumber: 1, reps: "", weightLbs: "" }],
+				})}
+				bodyWeight={BW}
+			/>,
+		);
+		await userEvent.click(screen.getByLabelText("Set 1 weight"));
+		await userEvent.click(
+			screen.getByRole("button", { name: "Use body weight (172 lbs)" }),
+		);
+		expect(latest.bodyweight).toBe(true);
+		expect(
+			screen.getByRole("button", { name: "Set 1 weight" }),
+		).toHaveTextContent("BW");
+	});
+
+	// It doesn't come and go with focus: a button vanishing on blur shifts the
+	// sheet, so a tap on Save would miss.
+	it("the body weight button stays put when the weight box loses focus", async () => {
+		render(
+			<Harness
+				initial={blank({
+					exerciseName: "Leg Raises",
+					sets: [{ setNumber: 1, reps: "", weightLbs: "" }],
+				})}
+				bodyWeight={BW}
+			/>,
+		);
+		const button = () =>
+			screen.queryByRole("button", { name: "Use body weight (172 lbs)" });
+		expect(button()).toBeInTheDocument();
+		await userEvent.click(screen.getByLabelText("Set 1 weight"));
+		await userEvent.tab();
+		expect(button()).toBeInTheDocument();
+	});
+
+	it("no body weight button once a weight is typed, or for a lift done before", async () => {
+		const { unmount } = render(
+			<Harness
+				initial={blank({
+					exerciseName: "Leg Raises",
+					sets: [{ setNumber: 1, reps: "", weightLbs: "" }],
+				})}
+				bodyWeight={BW}
+			/>,
+		);
+		await userEvent.type(screen.getByLabelText("Set 1 weight"), "20");
+		expect(
+			screen.queryByRole("button", { name: /Use body weight/ }),
+		).not.toBeInTheDocument();
+		unmount();
+		render(
+			<Harness
+				initial={blank({
+					exerciseName: "Bench Press",
+					sets: [{ setNumber: 1, reps: "", weightLbs: "" }],
+				})}
+				lastSets={[{ setNumber: 1, reps: 5, weightLbs: 185 }]}
+				bodyWeight={BW}
+			/>,
+		);
+		expect(
+			screen.queryByRole("button", { name: /Use body weight/ }),
+		).not.toBeInTheDocument();
+	});
+
+	it("with no weigh-in the box says BW and the weight can be logged right there", async () => {
+		api.post.mockResolvedValue({});
+		const onWeightLogged = vi.fn();
+		render(
+			<Harness
+				initial={blank({ exerciseName: "Pull-ups" })}
+				lastSets={LAST_BW}
+				onWeightLogged={onWeightLogged}
+			/>,
+		);
+		expect(
+			screen.getByRole("button", { name: "Set 1 weight" }),
+		).toHaveTextContent(/^BW$/);
+		await userEvent.click(
+			screen.getByRole("button", { name: "Log your weight" }),
+		);
+		await userEvent.type(screen.getByLabelText("Body weight"), "172");
+		await userEvent.click(screen.getByRole("button", { name: "Save weight" }));
+		expect(api.post).toHaveBeenCalledWith("/weight", {
+			logDate: "2026-12-08",
+			weightLbs: 172,
+		});
+		expect(onWeightLogged).toHaveBeenCalled();
+	});
+});

@@ -469,4 +469,78 @@ class ProgressServiceTest {
         es.setDurationSeconds(duration);
         return es;
     }
+
+    // ── bodyweight exercises: ranked by reps ─────────────────────────────────
+
+    private ExerciseSet bodyweightSet(
+            WorkoutSession session, String name, int setNum, int reps, String weight) {
+        ExerciseSet es = exerciseSet(session, name, setNum, reps, weight);
+        es.setBodyweight(true);
+        return es;
+    }
+
+    @Test
+    void getStrengthProgress_bodyweightExercise_isOneEntryPerDayWithBestReps() {
+        // Body weight changed between sets' days; each day is still one entry, best reps first.
+        WorkoutSession day1 = session(LocalDate.of(2026, 3, 1));
+        WorkoutSession day2 = session(LocalDate.of(2026, 3, 8));
+        when(exerciseSetRepository.findByUserIdIn(List.of(1L)))
+                .thenReturn(
+                        List.of(
+                                bodyweightSet(day1, "Pull-ups", 1, 8, "174"),
+                                bodyweightSet(day1, "Pull-ups", 2, 7, "174"),
+                                bodyweightSet(day2, "Pull-ups", 1, 13, "172"),
+                                bodyweightSet(day2, "Pull-ups", 2, 10, "172")));
+
+        StrengthProgressDTO pullUps = progressService.getStrengthProgress(1L).get(0);
+
+        assertTrue(pullUps.isBodyweight());
+        assertEquals(2, pullUps.getData().size());
+        StrengthProgressDTO.SessionData best = pullUps.getData().get(0);
+        assertEquals(LocalDate.of(2026, 3, 8), best.getSessionDate());
+        assertEquals(13, best.getMaxReps());
+        assertEquals("13/10", best.getRepScheme());
+    }
+
+    @Test
+    void getStrengthProgress_weightedLift_isNotBodyweightAndReportsMaxReps() {
+        WorkoutSession session = session(LocalDate.of(2026, 3, 1));
+        when(exerciseSetRepository.findByUserIdIn(List.of(1L)))
+                .thenReturn(
+                        List.of(
+                                exerciseSet(session, "Bench Press", 1, 6, "135"),
+                                exerciseSet(session, "Bench Press", 2, 8, "135")));
+
+        StrengthProgressDTO bench = progressService.getStrengthProgress(1L).get(0);
+
+        assertFalse(bench.isBodyweight());
+        assertEquals(8, bench.getData().get(0).getMaxReps());
+    }
+
+    @Test
+    void getPRs_bodyweightExercise_isTheMostRepsInOneSet_notTheHeaviestBodyWeight() {
+        // Heavier on Mar 1 but more reps on Mar 8: the PR is Mar 8.
+        WorkoutSession heavier = session(LocalDate.of(2026, 3, 1));
+        WorkoutSession moreReps = session(LocalDate.of(2026, 3, 8));
+        when(exerciseSetRepository.findByUserIdIn(List.of(1L)))
+                .thenReturn(
+                        List.of(
+                                bodyweightSet(heavier, "Pull-ups", 1, 9, "180"),
+                                bodyweightSet(moreReps, "Pull-ups", 1, 13, "172")));
+
+        PREntryDTO pr = progressService.getPRs(1L).get(0);
+
+        assertTrue(pr.isBodyweight());
+        assertEquals(13, pr.getMaxRepsInSet());
+        assertEquals(LocalDate.of(2026, 3, 8), pr.getAchievedDate());
+    }
+
+    @Test
+    void getPRs_weightedLift_isNotBodyweight() {
+        WorkoutSession session = session(LocalDate.of(2026, 3, 1));
+        when(exerciseSetRepository.findByUserIdIn(List.of(1L)))
+                .thenReturn(List.of(exerciseSet(session, "Bench Press", 1, 5, "185")));
+
+        assertFalse(progressService.getPRs(1L).get(0).isBodyweight());
+    }
 }

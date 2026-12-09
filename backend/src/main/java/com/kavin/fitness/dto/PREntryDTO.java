@@ -17,4 +17,5 @@ public class PREntryDTO {
     private int setCount;
     private int maxRepsInSet;
     private LocalDate achievedDate;
+    private boolean bodyweight; // a reps PR (pull-ups, dips) rather than a weight PR
 }

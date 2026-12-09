@@ -30,5 +30,7 @@ public class WorkoutSessionDTO {
         private Integer reps;
         private BigDecimal weightLbs;
         private Boolean completed;
+        private boolean bodyweight;
+        private BigDecimal addedWeightLbs;
     }
 }

@@ -8,7 +8,7 @@ import useAuthStore from "../store/authStore";
 import useSwipe from "../hooks/useSwipe";
 import useWeightUnit from "../hooks/useWeightUnit";
 import { localDateStr } from "../utils/date";
-import { groupByExercise } from "../utils/workout";
+import { groupByExercise, weightLabel } from "../utils/workout";
 import "../components/ExerciseRow.css";
 import "./SharedCalendar.css";
 
@@ -93,12 +93,15 @@ function WorkoutDetails({ sets }) {
 	return (
 		<ul className="sc-detail-list">
 			{groups.map((g) => (
-				<li key={`${g.name}-${g.weight}`} className="sc-detail-exercise">
+				<li
+					key={`${g.name}-${g.weight}-${g.addedWeightLbs}`}
+					className="sc-detail-exercise"
+				>
 					<span className="sc-detail-head">
 						<span className="sc-detail-name">{g.name}</span>
-						{g.weight > 0 && (
+						{(g.bodyweight || g.weight > 0) && (
 							<span className="sc-detail-weight">
-								{toDisplay(g.weight)} {unit}
+								{weightLabel(g, unit, toDisplay)}
 							</span>
 						)}
 					</span>

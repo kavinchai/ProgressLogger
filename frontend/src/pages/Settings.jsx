@@ -1020,7 +1020,9 @@ function PrivacyGroup() {
 		}
 	}
 
+	// Heaviest lifts; bodyweight PRs (pull-ups) are reps, not a weight to show.
 	const topLifts = [...(prs ?? [])]
+		.filter((p) => !p.bodyweight)
 		.sort((a, b) => Number(b.maxWeightLbs) - Number(a.maxWeightLbs))
 		.slice(0, 2)
 		.map(

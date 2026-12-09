@@ -37,12 +37,21 @@ function lastTrainedLabel(dateStr) {
 	return `${n} days ago`;
 }
 
-// Roll up sessions to one entry per date (highest weight that day wins).
-function rollupByDate(sessions) {
+// A session's score: most reps in a set for a bodyweight exercise (pull-ups),
+// otherwise its heaviest weight in lbs.
+const score = (s, bodyweight) =>
+	bodyweight ? Number(s.maxReps ?? 0) : Number(s.maxWeightLbs);
+
+// A score as shown: reps as they are, weights in the chosen unit.
+const shown = (value, bodyweight, toDisplay) =>
+	bodyweight ? value : toDisplay(value);
+
+// Roll up sessions to one entry per date (the best score that day wins).
+function rollupByDate(sessions, bodyweight = false) {
 	const byDate = {};
 	sessions.forEach((s) => {
 		const existing = byDate[s.sessionDate];
-		if (!existing || s.maxWeightLbs > existing.maxWeightLbs) {
+		if (!existing || score(s, bodyweight) > score(existing, bodyweight)) {
 			byDate[s.sessionDate] = s;
 		}
 	});
@@ -51,34 +60,32 @@ function rollupByDate(sessions) {
 	);
 }
 
-function computeStats(sessions, toDisplay) {
+function computeStats(sessions, toDisplay, bodyweight = false) {
 	if (!sessions.length) return null;
-	const byDate = rollupByDate(sessions);
+	const byDate = rollupByDate(sessions, bodyweight);
 	const first = byDate[0];
 	const last = byDate[byDate.length - 1];
-	const maxLbs = Math.max(...byDate.map((s) => Number(s.maxWeightLbs)));
-	const prDate = byDate.find(
-		(s) => Number(s.maxWeightLbs) === maxLbs,
-	)?.sessionDate;
-	const improvLbs = Number(last.maxWeightLbs) - Number(first.maxWeightLbs);
+	const best = Math.max(...byDate.map((s) => score(s, bodyweight)));
+	const prDate = byDate.find((s) => score(s, bodyweight) === best)?.sessionDate;
+	const change = score(last, bodyweight) - score(first, bodyweight);
 	return {
-		currentMax: toDisplay(maxLbs),
+		currentMax: shown(best, bodyweight, toDisplay),
 		sessions: byDate.length,
-		improvement: Math.round(toDisplay(improvLbs) * 10) / 10,
+		improvement: Math.round(shown(change, bodyweight, toDisplay) * 10) / 10,
 		lastTrained: lastTrainedLabel(last.sessionDate),
 		prDate,
-		prWeightLbs: maxLbs,
+		prScore: best,
 	};
 }
 
 // ── chart ─────────────────────────────────────────────────────────────────────
 
-function StrengthChart({ sessions, prWeightLbs, unit, toDisplay }) {
-	const byDate = rollupByDate(sessions);
+function StrengthChart({ sessions, prScore, unit, toDisplay, bodyweight }) {
+	const byDate = rollupByDate(sessions, bodyweight);
 	const chartData = byDate.map((s) => ({
 		label: formatDate(s.sessionDate),
-		weight: toDisplay(Number(s.maxWeightLbs)),
-		isPR: Number(s.maxWeightLbs) === prWeightLbs,
+		weight: shown(score(s, bodyweight), bodyweight, toDisplay),
+		isPR: score(s, bodyweight) === prScore,
 	}));
 	if (!chartData.length) return null;
 	const vals = chartData.map((d) => d.weight);
@@ -93,7 +100,7 @@ function StrengthChart({ sessions, prWeightLbs, unit, toDisplay }) {
 				minVal={minVal}
 				maxVal={maxVal}
 				pad={pad}
-				unit={unit}
+				unit={bodyweight ? "reps" : unit}
 			/>
 		</Suspense>
 	);
@@ -142,14 +149,19 @@ function defaultChosen(lifts) {
 // Card summary for one exercise over the selected range. A lift with no
 // sessions in range is `stale`: it shows its all-time max and no change.
 function summarize(exercise, rangeDays, toDisplay) {
-	const all = rollupByDate(exercise.data);
-	const inRange = rollupByDate(filterByRange(exercise.data, rangeDays));
+	const bodyweight = Boolean(exercise.bodyweight);
+	const all = rollupByDate(exercise.data, bodyweight);
+	const inRange = rollupByDate(
+		filterByRange(exercise.data, rangeDays),
+		bodyweight,
+	);
 	const series = (inRange.length ? inRange : all).map((s) =>
-		toDisplay(Number(s.maxWeightLbs)),
+		shown(score(s, bodyweight), bodyweight, toDisplay),
 	);
 	const stale = inRange.length === 0;
 	return {
 		name: exercise.exerciseName,
+		bodyweight,
 		lastDate: all[all.length - 1].sessionDate,
 		stale,
 		max: Math.max(...series),
@@ -191,7 +203,8 @@ function LiftRow({ lift, rangeLabel, unit, onOpen }) {
 			<span className="lift-row-text">
 				<span className="lift-row-name">{lift.name}</span>
 				<span className="lift-row-sub">
-					{lift.max} {unit} · {lastTrainedLabel(lift.lastDate)}
+					{lift.max} {lift.bodyweight ? "reps · BW" : unit} ·{" "}
+					{lastTrainedLabel(lift.lastDate)}
 				</span>
 			</span>
 			<svg
@@ -222,7 +235,17 @@ function LiftRow({ lift, rangeLabel, unit, onOpen }) {
 }
 
 // Big number, chart, range and the lift's sessions.
-function LiftDetail({ exercise, rangeKey, onRange, unit, toDisplay, onBack }) {
+function LiftDetail({
+	exercise,
+	rangeKey,
+	onRange,
+	unit: weightUnit,
+	toDisplay,
+	onBack,
+}) {
+	const bodyweight = Boolean(exercise.bodyweight);
+	// What a score is counted in: reps for a bodyweight exercise.
+	const unit = bodyweight ? "reps" : weightUnit;
 	const rangeDays = rangeDaysFor(rangeKey);
 	const filteredSessions = useMemo(
 		() => filterByRange(exercise.data, rangeDays),
@@ -232,9 +255,9 @@ function LiftDetail({ exercise, rangeKey, onRange, unit, toDisplay, onBack }) {
 	const stats = useMemo(
 		() =>
 			filteredSessions.length
-				? computeStats(filteredSessions, toDisplay)
+				? computeStats(filteredSessions, toDisplay, bodyweight)
 				: null,
-		[filteredSessions, toDisplay],
+		[filteredSessions, toDisplay, bodyweight],
 	);
 
 	const sortedSessions = [...filteredSessions].sort((a, b) =>
@@ -279,9 +302,10 @@ function LiftDetail({ exercise, rangeKey, onRange, unit, toDisplay, onBack }) {
 				<div className="strength-chart" data-no-page-swipe>
 					<StrengthChart
 						sessions={filteredSessions}
-						prWeightLbs={stats?.prWeightLbs}
-						unit={unit}
+						prScore={stats?.prScore}
+						unit={weightUnit}
 						toDisplay={toDisplay}
+						bodyweight={bodyweight}
 					/>
 				</div>
 			)}
@@ -328,7 +352,7 @@ function LiftDetail({ exercise, rangeKey, onRange, unit, toDisplay, onBack }) {
 						{sortedSessions.map((s) => {
 							const isPR =
 								stats &&
-								Number(s.maxWeightLbs) === stats.prWeightLbs &&
+								score(s, bodyweight) === stats.prScore &&
 								s.sessionDate === stats.prDate;
 							return (
 								<div
@@ -342,7 +366,9 @@ function LiftDetail({ exercise, rangeKey, onRange, unit, toDisplay, onBack }) {
 										</span>
 									</span>
 									<span className="ios-row-value">
-										{toDisplay(Number(s.maxWeightLbs))} {unit} · {s.repScheme}
+										{bodyweight
+											? `BW · ${s.repScheme}`
+											: `${toDisplay(Number(s.maxWeightLbs))} ${unit} · ${s.repScheme}`}
 									</span>
 								</div>
 							);
@@ -528,7 +554,7 @@ export default function Strength({ above = null }) {
 					lifts={lifts.map((l) => ({
 						...l,
 						note: lastTrainedLabel(l.lastDate),
-						detail: `${l.max} ${unit}`,
+						detail: `${l.max} ${l.bodyweight ? "reps" : unit}`,
 					}))}
 					chosen={chosenNames}
 					defaults={defaultChosen(lifts)}

@@ -1,6 +1,5 @@
 import { useState, useEffect } from "react";
 import api from "../api";
-import useWeightUnit from "../hooks/useWeightUnit";
 import featuredConfig from "../config/featuredExercises.json";
 import {
 	fetchMatches,
@@ -8,7 +7,8 @@ import {
 	suggestionFor as closeSuggestion,
 	usageLabel,
 } from "../utils/exerciseMatches";
-import { emptyExercise, emptySet } from "../utils/workout";
+import { emptyExercise } from "../utils/workout";
+import SetTable from "./SetTable";
 
 const FEATURED = new Set(
 	(featuredConfig.strength ?? []).map((n) => n.toLowerCase()),
@@ -39,8 +39,18 @@ function useNameMatches(exercises) {
 	return (name) => matches[name.trim()];
 }
 
-export default function ExerciseListEditor({ exercises, onChange }) {
-	const { unit } = useWeightUnit();
+/**
+ * The exercises being logged. `lastSetsFor(name)` gives last time's sets for an
+ * exercise; `bodyWeight` is the weigh-in for `date` (or null).
+ */
+export default function ExerciseListEditor({
+	exercises,
+	onChange,
+	lastSetsFor = () => [],
+	bodyWeight = null,
+	date,
+	onWeightLogged,
+}) {
 	const [knownNames, setKnownNames] = useState([]);
 	const [suggestionFor, setSuggestionFor] = useState(null);
 	const [highlightedIdx, setHighlightedIdx] = useState(-1);
@@ -127,36 +137,9 @@ export default function ExerciseListEditor({ exercises, onChange }) {
 		setLeft({});
 	}
 
-	function addSet(exerciseIndex) {
+	function updateExercise(exerciseIndex, update) {
 		onChange((prev) =>
-			prev.map((ex, i) => {
-				if (i !== exerciseIndex) return ex;
-				return { ...ex, sets: [...ex.sets, emptySet(ex.sets.length + 1)] };
-			}),
-		);
-	}
-
-	function removeSet(exerciseIndex, setIndex) {
-		onChange((prev) =>
-			prev.map((ex, i) => {
-				if (i !== exerciseIndex) return ex;
-				const sets = ex.sets
-					.filter((_, j) => j !== setIndex)
-					.map((s, j) => ({ ...s, setNumber: j + 1 }));
-				return { ...ex, sets };
-			}),
-		);
-	}
-
-	function updateSet(exerciseIndex, setIndex, field, val) {
-		onChange((prev) =>
-			prev.map((ex, i) => {
-				if (i !== exerciseIndex) return ex;
-				const sets = ex.sets.map((s, j) =>
-					j === setIndex ? { ...s, [field]: val } : s,
-				);
-				return { ...ex, sets };
-			}),
+			prev.map((ex, i) => (i === exerciseIndex ? update(ex) : ex)),
 		);
 	}
 
@@ -213,66 +196,14 @@ export default function ExerciseListEditor({ exercises, onChange }) {
 								/>
 							)}
 
-							<div className="wbm-sets">
-								<div className="wbm-sets-head">
-									<span>Set</span>
-									<span>Weight ({unit})</span>
-									<span>Reps</span>
-									<span></span>
-								</div>
-								{ex.sets.map((s, setIndex) => (
-									<div key={setIndex} className="wbm-set-row">
-										<span className="wbm-set-num">{s.setNumber}</span>
-										<input
-											className="modal-input wbm-set-input"
-											type="number"
-											step="0.5"
-											min="0"
-											placeholder="0"
-											aria-label={`Set ${s.setNumber} weight`}
-											value={s.weightLbs}
-											onChange={(e) =>
-												updateSet(
-													exerciseIndex,
-													setIndex,
-													"weightLbs",
-													e.target.value,
-												)
-											}
-										/>
-										<input
-											className="modal-input wbm-set-input"
-											type="number"
-											min="0"
-											placeholder="0"
-											aria-label={`Set ${s.setNumber} reps`}
-											value={s.reps}
-											onChange={(e) =>
-												updateSet(
-													exerciseIndex,
-													setIndex,
-													"reps",
-													e.target.value,
-												)
-											}
-										/>
-										<button
-											type="button"
-											className="btn btn-sm"
-											onClick={() => removeSet(exerciseIndex, setIndex)}
-										>
-											&times;
-										</button>
-									</div>
-								))}
-							</div>
-							<button
-								type="button"
-								className="btn btn-sm wbm-add-set"
-								onClick={() => addSet(exerciseIndex)}
-							>
-								+ Set
-							</button>
+							<SetTable
+								exercise={ex}
+								onChange={(update) => updateExercise(exerciseIndex, update)}
+								lastSets={lastSetsFor(ex.exerciseName)}
+								bodyWeight={bodyWeight}
+								date={date}
+								onWeightLogged={onWeightLogged}
+							/>
 						</div>
 					))}
 				</div>

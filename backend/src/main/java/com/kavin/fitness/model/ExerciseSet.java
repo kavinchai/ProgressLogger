@@ -36,6 +36,14 @@ public class ExerciseSet {
     @Column(nullable = false)
     private Boolean completed = true;
 
+    /** A bodyweight set: weightLbs is the lifter's body weight that day plus any extra. */
+    @Column(nullable = false)
+    private boolean bodyweight;
+
+    /** Extra weight on a bodyweight set (a dip belt); null when there is none. */
+    @Column(name = "added_weight_lbs", precision = 6, scale = 1)
+    private BigDecimal addedWeightLbs;
+
     // The app only logs lifts now. Older rows may still hold a distance or a
     // duration (runs, walks, timed holds); they are kept in the database but
     // left out of everything the API returns — see isCardio().
@@ -47,6 +55,15 @@ public class ExerciseSet {
     /** Cardio: duration in seconds (nullable — only set on older cardio / timed rows). */
     @Column(name = "duration_seconds")
     private Integer durationSeconds;
+
+    /**
+     * An exercise is ranked by reps (pull-ups, dips) when more than half of its sets are bodyweight
+     * sets; otherwise by weight.
+     */
+    public static boolean mostlyBodyweight(java.util.Collection<ExerciseSet> sets) {
+        long bodyweightSets = sets.stream().filter(ExerciseSet::isBodyweight).count();
+        return bodyweightSets * 2 > sets.size();
+    }
 
     /** True for an older run / walk / timed row, which the app no longer shows. */
     public boolean isCardio() {

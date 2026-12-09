@@ -1,9 +1,20 @@
 import useWeightUnit from "../hooks/useWeightUnit";
+import { weightLabel } from "../utils/workout";
 import StatusRow from "./StatusRow";
 import "./ExerciseRow.css";
 
-/** An exercise as a log row: name, PR badge and weight, then a pill per set's reps. */
-export default function ExerciseRow({ name, weight, sets, isPR }) {
+/**
+ * An exercise as a log row: name, PR badge and weight ("BW" or "BW + 25 lbs"
+ * for a bodyweight exercise), then a pill per set's reps.
+ */
+export default function ExerciseRow({
+	name,
+	weight,
+	sets,
+	isPR,
+	bodyweight = false,
+	addedWeightLbs = 0,
+}) {
 	const { unit, toDisplay } = useWeightUnit();
 	return (
 		<StatusRow
@@ -12,9 +23,13 @@ export default function ExerciseRow({ name, weight, sets, isPR }) {
 				<span className="exercise-row-name">
 					{name}
 					{isPR && <span className="pr-badge">PR</span>}
-					{Number.isFinite(weight) && (
+					{(bodyweight || Number.isFinite(weight)) && (
 						<span className="exercise-row-weight">
-							{toDisplay(weight)} {unit}
+							{weightLabel(
+								{ weight, bodyweight, addedWeightLbs },
+								unit,
+								toDisplay,
+							)}
 						</span>
 					)}
 				</span>

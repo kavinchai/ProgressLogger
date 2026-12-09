@@ -515,3 +515,48 @@ describe("Strength page — Choose lifts dialog", () => {
 		expect(cardNames()).toEqual(["Squat", "Deadlift"]);
 	});
 });
+
+describe("Strength — bodyweight exercises use reps", () => {
+	const PULL_UPS = {
+		exerciseName: "Pull-ups",
+		bodyweight: true,
+		data: [
+			{
+				sessionDate: "2026-04-01",
+				maxWeightLbs: 174,
+				setCount: 2,
+				repScheme: "9/8",
+				maxReps: 9,
+			},
+			{
+				sessionDate: "2026-04-14",
+				maxWeightLbs: 172,
+				setCount: 2,
+				repScheme: "13/10",
+				maxReps: 13,
+			},
+		],
+	};
+
+	beforeEach(() => {
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(["Pull-ups"]));
+	});
+
+	it("the lift row shows best reps, not body weight", async () => {
+		await renderLoaded([PULL_UPS]);
+		const row = screen.getByRole("button", { name: "Pull-ups" });
+		expect(row).toHaveTextContent("13 reps · BW");
+		expect(row).not.toHaveTextContent("174");
+		expect(row).toHaveTextContent("+4");
+	});
+
+	it("the lift's page shows reps for the best, the change and each session", async () => {
+		await renderLoaded([PULL_UPS]);
+		await userEvent.click(screen.getByRole("button", { name: "Pull-ups" }));
+		expect(screen.getByTestId("stat-current-max")).toHaveTextContent("13 reps");
+		expect(screen.getByTestId("stat-improvement")).toHaveTextContent("+4 reps");
+		const sessions = screen.getByTestId("session-history-table");
+		expect(sessions).toHaveTextContent("BW · 13/10");
+		expect(sessions).not.toHaveTextContent("172");
+	});
+});

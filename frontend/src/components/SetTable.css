@@ -1,0 +1,239 @@
+/* Option A set entry: Set · Last time · weight · Reps · ✓, every column centred. */
+.st {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.st-head,
+.st-row {
+	display: grid;
+	grid-template-columns: 30px 1fr 68px 56px 34px;
+	gap: 6px;
+	align-items: center;
+	text-align: center;
+}
+
+.st-head {
+	font-size: var(--fs-xs);
+	font-weight: var(--fw-semibold);
+	color: var(--muted);
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+	padding: 0 4px 2px;
+}
+
+.st-row {
+	padding: 4px;
+	border-radius: var(--radius-sm);
+	transition: background var(--transition-fast);
+}
+
+.st-row--done {
+	background: var(--success-light);
+}
+
+.st-num {
+	font-size: var(--fs-sm);
+	color: var(--muted);
+	font-weight: var(--fw-medium);
+}
+
+.st-last {
+	font-size: var(--fs-sm);
+	color: var(--muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.st-cell {
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+	text-align: center;
+	font: inherit;
+	font-weight: var(--fw-semibold);
+	color: var(--fg);
+	background: var(--hover-bg);
+	border: 1px solid transparent;
+	border-radius: var(--radius-sm);
+	padding: 7px 2px;
+	-moz-appearance: textfield;
+}
+
+.st-cell::-webkit-outer-spin-button,
+.st-cell::-webkit-inner-spin-button {
+	-webkit-appearance: none;
+	margin: 0;
+}
+
+.st-cell::placeholder {
+	color: var(--muted);
+	opacity: 0.6;
+	font-weight: var(--fw-medium);
+}
+
+.st-cell:focus {
+	outline: none;
+	border-color: var(--accent);
+	background: var(--bg-card);
+}
+
+.st-bw {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	line-height: 1.1;
+	padding: 4px 2px;
+	cursor: pointer;
+}
+
+.st-cell--ghost {
+	color: var(--muted);
+}
+
+.st-bw-tag {
+	font-size: 9px;
+	font-weight: var(--fw-bold);
+	letter-spacing: 0.03em;
+	color: var(--accent);
+}
+
+.st-bw-tag--alone {
+	font-size: var(--fs-sm);
+	padding: 3px 0;
+}
+
+.st-check {
+	width: 30px;
+	height: 30px;
+	margin: 0 auto;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	border: none;
+	border-radius: var(--radius-sm);
+	background: var(--hover-bg);
+	color: var(--muted);
+	cursor: pointer;
+}
+
+.st-check[aria-pressed="true"] {
+	background: var(--success);
+	color: #fff;
+}
+
+.st-bw-line {
+	font-size: var(--fs-sm);
+	color: var(--muted);
+	padding: 0 4px 4px;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 4px;
+}
+
+.st-bw-line b {
+	color: var(--fg);
+}
+
+.st-link {
+	border: none;
+	background: none;
+	padding: 0;
+	font: inherit;
+	font-weight: var(--fw-semibold);
+	color: var(--accent);
+	cursor: pointer;
+}
+
+.st-bw-log {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+
+.st-bw-log .st-cell {
+	width: 72px;
+}
+
+.st-bw-err {
+	color: var(--danger);
+}
+
+.st-use-bw {
+	margin: 2px 0 4px auto;
+	display: block;
+	border: 1px solid var(--accent);
+	background: var(--bg-card);
+	color: var(--accent);
+	border-radius: 999px;
+	padding: 5px 12px;
+	font: inherit;
+	font-size: var(--fs-sm);
+	font-weight: var(--fw-semibold);
+	cursor: pointer;
+}
+
+.st-menu {
+	margin: 4px 0 8px;
+	background: var(--bg-card);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	box-shadow: var(--shadow-lg);
+	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+}
+
+.st-menu-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 8px;
+	padding: 10px 12px;
+	border: none;
+	border-top: 1px solid var(--border-dim);
+	background: none;
+	font: inherit;
+	color: var(--fg);
+	text-align: left;
+	cursor: pointer;
+}
+
+.st-menu-row:first-child {
+	border-top: none;
+}
+
+.st-menu-row small {
+	color: var(--muted);
+	font-size: var(--fs-xs);
+}
+
+.st-menu-extra-input {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+	color: var(--muted);
+}
+
+.st-menu-extra-input .st-cell {
+	width: 64px;
+}
+
+.st-menu-done {
+	border: none;
+	border-top: 1px solid var(--border-dim);
+	background: none;
+	padding: 10px;
+	font: inherit;
+	font-weight: var(--fw-semibold);
+	color: var(--accent);
+	cursor: pointer;
+}
+
+/* Inside a sheet group (the Edit exercise sheet). */
+.sheet-group--padded {
+	padding: 10px;
+}

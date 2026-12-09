@@ -24,7 +24,7 @@ public class EditExerciseModal {
     }
 
     public void editWeight(int setIdx, String weight) {
-        page.locator(".modal-box .sheet-set-row .sheet-set-input").nth(setIdx * 2).fill(weight);
+        page.locator(".modal-box .st-row").nth(setIdx).locator("input[aria-label$=' weight']").fill(weight);
     }
 
     public void save() {

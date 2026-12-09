@@ -161,7 +161,7 @@ function LiftChips({ choices, ranks, value, onChange, onChoose }) {
 	);
 }
 
-function BoardRow({ entry, mine, bar, gap, setLabel }) {
+function BoardRow({ entry, mine, bar, gap, setLabel, bodyweight }) {
 	return (
 		<li className={"lb-row" + (mine ? " lb-row-me" : "")}>
 			<span className="lb-row-rank">
@@ -179,7 +179,7 @@ function BoardRow({ entry, mine, bar, gap, setLabel }) {
 				{gap && <span className="lb-row-gap-to">{gap}</span>}
 			</span>
 			<span className="lb-row-set">
-				{setLabel(entry.bestWeight, entry.bestReps)}
+				{setLabel(entry.bestWeight, entry.bestReps, bodyweight)}
 			</span>
 			<Move change={entry.change} />
 		</li>
@@ -189,8 +189,11 @@ function BoardRow({ entry, mine, bar, gap, setLabel }) {
 /** Everyone ranked, plus your own row when you're below the top ten. */
 function BoardList({ board, me, myStanding, gap, setLabel }) {
 	const showMine = myStanding && myStanding.rank > board.entries.length;
-	const top = Number(board.entries[0]?.bestWeight) || 1;
-	const bar = (w) => Math.round((Number(w) / top) * 100);
+	// A bodyweight board (pull-ups) ranks by reps, so its bars compare reps.
+	const score = (e) =>
+		Number(board.bodyweight ? e.bestReps : e.bestWeight) || 0;
+	const top = score(board.entries[0] ?? {}) || 1;
+	const bar = (e) => Math.round((score(e) / top) * 100);
 	const row = (e) => {
 		const mine = e.username === me;
 		return (
@@ -198,9 +201,10 @@ function BoardList({ board, me, myStanding, gap, setLabel }) {
 				key={e.username}
 				entry={e}
 				mine={mine}
-				bar={bar(e.bestWeight)}
+				bar={bar(e)}
 				gap={mine && myStanding ? gap(myStanding) : null}
 				setLabel={setLabel}
+				bodyweight={board.bodyweight}
 			/>
 		);
 	};
@@ -306,7 +310,7 @@ function gapText(s, unit, toDisplay) {
 	if (!s.ahead) return "You're #1";
 	const target = `${s.ahead.username} (#${s.rank - 1})`;
 	const diff = Number(s.ahead.bestWeight) - Number(s.bestWeight);
-	if (diff > 0)
+	if (diff > 0 && !s.bodyweight)
 		return `${toDisplay(diff).toLocaleString()} ${unit} to pass ${target}`;
 	const reps = s.ahead.bestReps - s.bestReps + 1;
 	return `${reps} rep${reps === 1 ? "" : "s"} to pass ${target}`;
@@ -333,7 +337,13 @@ function StandingNotice({ me, chosen }) {
 /** The newest top-ten bests across every board, most recent first. */
 function NewBests({ boards, me, period, setLabel }) {
 	const items = boards
-		.flatMap((b) => b.entries.map((e) => ({ ...e, lift: b.exerciseName })))
+		.flatMap((b) =>
+			b.entries.map((e) => ({
+				...e,
+				lift: b.exerciseName,
+				bodyweight: b.bodyweight,
+			})),
+		)
 		.filter((e) => e.achievedDate)
 		.sort((a, b) => b.achievedDate.localeCompare(a.achievedDate))
 		.slice(0, NEW_BESTS);
@@ -350,7 +360,7 @@ function NewBests({ boards, me, period, setLabel }) {
 						<span className="lb-feed-main">
 							<span>
 								<b>{e.username === me ? "You" : e.username}</b> hit{" "}
-								{setLabel(e.bestWeight, e.bestReps)}
+								{setLabel(e.bestWeight, e.bestReps, e.bodyweight)}
 							</span>
 							<span className="lb-feed-sub">
 								{e.lift} · #{e.rank}
@@ -607,8 +617,11 @@ function SignedInCommunity() {
 	const [friend, setFriend] = useState(null);
 	const { data, error } = useLeaderboard(period, friendsKey);
 
-	const setLabel = (weight, reps) =>
-		`${toDisplay(Number(weight)).toLocaleString()} ${unit} × ${reps}`;
+	// A bodyweight best (pull-ups) is its reps; body weight isn't compared.
+	const setLabel = (weight, reps, bodyweight) =>
+		bodyweight
+			? `${reps} reps`
+			: `${toDisplay(Number(weight)).toLocaleString()} ${unit} × ${reps}`;
 	const boards = data?.exercises ?? [];
 	const me = data?.me;
 	const standings = me?.sharing ? me.standings : [];

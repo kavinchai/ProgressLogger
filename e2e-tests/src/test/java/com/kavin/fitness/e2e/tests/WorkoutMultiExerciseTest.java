@@ -31,22 +31,22 @@ public class WorkoutMultiExerciseTest extends BaseTest {
         workout.clickAddExercise();
         workout.waitForExerciseCount(1);
         workout.enterExerciseName(0, "Overhead Press");
-        workout.enterWeight(0, "95");
-        workout.enterReps(0, "10");
+        workout.enterWeight(0, 0, "95");
+        workout.enterReps(0, 0, "10");
 
         step("add lifting exercise: Bicep Curls 30x12");
         workout.clickAddExercise();
         workout.waitForExerciseCount(2);
         workout.enterExerciseName(1, "Bicep Curls");
-        workout.enterWeight(1, "30");
-        workout.enterReps(1, "12");
+        workout.enterWeight(1, 0, "30");
+        workout.enterReps(1, 0, "12");
 
         step("add lifting exercise: Lateral Raises 20x15");
         workout.clickAddExercise();
         workout.waitForExerciseCount(3);
         workout.enterExerciseName(2, "Lateral Raises");
-        workout.enterWeight(2, "20");
-        workout.enterReps(2, "15");
+        workout.enterWeight(2, 0, "20");
+        workout.enterReps(2, 0, "15");
 
         step("save workout");
         workout.save();

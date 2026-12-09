@@ -73,7 +73,9 @@ public class SharedCalendarService {
                                         s.getExerciseName(),
                                         s.getSetNumber(),
                                         s.getReps(),
-                                        s.getWeightLbs()))
+                                        s.getWeightLbs(),
+                                        s.isBodyweight(),
+                                        s.getAddedWeightLbs()))
                 .collect(Collectors.toList());
     }
 }

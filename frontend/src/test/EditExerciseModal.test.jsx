@@ -52,8 +52,8 @@ describe("EditExerciseModal", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		expect(screen.getByText("Set 1")).toBeInTheDocument();
-		expect(screen.getByText("Set 2")).toBeInTheDocument();
+		expect(screen.getByLabelText("Set 1 weight")).toBeInTheDocument();
+		expect(screen.getByLabelText("Set 2 weight")).toBeInTheDocument();
 	});
 
 	it("pre-fills weight and reps from existing sets", () => {
@@ -83,37 +83,11 @@ describe("EditExerciseModal", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		const removeButtons = screen.getAllByRole("button", {
-			name: /^Remove set/,
-		});
-		expect(removeButtons).toHaveLength(2);
+		expect(screen.getAllByRole("button", { name: /^Log set/ })).toHaveLength(2);
 
-		await userEvent.click(screen.getByRole("button", { name: "Add set" }));
+		await userEvent.click(screen.getByRole("button", { name: "+ Set" }));
 
-		expect(screen.getAllByRole("button", { name: /^Remove set/ })).toHaveLength(
-			3,
-		);
-	});
-
-	it("[x] button removes a set and renumbers remaining sets", async () => {
-		render(
-			<EditExerciseModal
-				sessionId={SESSION_ID}
-				exerciseName={EXERCISE_NAME}
-				exerciseSets={EXERCISE_SETS}
-				onClose={onClose}
-				onSaved={onSaved}
-			/>,
-		);
-		const removeButtons = screen.getAllByRole("button", {
-			name: /^Remove set/,
-		});
-		await userEvent.click(removeButtons[0]); // remove set 1
-
-		// Only set #1 should remain (renumbered from set #2)
-		expect(screen.getAllByRole("button", { name: /^Remove set/ })).toHaveLength(
-			1,
-		);
+		expect(screen.getAllByRole("button", { name: /^Log set/ })).toHaveLength(3);
 	});
 
 	it("Cancel button calls onClose", async () => {
@@ -289,5 +263,47 @@ describe("EditExerciseModal — haptics", () => {
 		);
 		await waitFor(() => expect(tapDelete).toHaveBeenCalledTimes(1));
 		expect(tapSuccess).not.toHaveBeenCalled();
+	});
+});
+
+describe("EditExerciseModal — ticked sets", () => {
+	const renderModal = (props = {}) =>
+		render(
+			<EditExerciseModal
+				sessionId={SESSION_ID}
+				exerciseName={EXERCISE_NAME}
+				exerciseSets={EXERCISE_SETS}
+				onClose={onClose}
+				onSaved={onSaved}
+				{...props}
+			/>,
+		);
+
+	it("saves only the ticked sets, renumbered from 1", async () => {
+		api.post.mockResolvedValue({ data: {} });
+		renderModal();
+		await userEvent.click(screen.getByRole("button", { name: "Log set 1" }));
+		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+		await waitFor(() => expect(api.post).toHaveBeenCalled());
+		const [, body] = api.post.mock.calls[0];
+		expect(body.sets).toEqual([{ setNumber: 1, reps: 8, weightLbs: 135 }]);
+	});
+
+	it("with no set ticked, says so instead of saving", async () => {
+		renderModal();
+		await userEvent.click(screen.getByRole("button", { name: "Log set 1" }));
+		await userEvent.click(screen.getByRole("button", { name: "Log set 2" }));
+		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+		expect(
+			screen.getByText("Tick at least one set, or delete this exercise."),
+		).toBeInTheDocument();
+		expect(api.post).not.toHaveBeenCalled();
+	});
+
+	it("shows last time's sets passed in by the page", () => {
+		renderModal({
+			lastSets: [{ setNumber: 1, reps: 6, weightLbs: 125 }],
+		});
+		expect(screen.getByText("125 × 6")).toBeInTheDocument();
 	});
 });

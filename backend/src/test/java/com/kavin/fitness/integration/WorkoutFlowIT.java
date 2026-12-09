@@ -152,4 +152,71 @@ class WorkoutFlowIT extends IntegrationTestBase {
                                 .header("Authorization", "Bearer " + tokenB))
                 .andExpect(status().isNotFound());
     }
+
+    @Test
+    void bodyweightSets_saveAndReadBack_withTheirExtraWeight() throws Exception {
+        String workout =
+                """
+            {
+                "sessionDate": "2026-04-02",
+                "exercises": [
+                    {
+                        "exerciseName": "Dips",
+                        "sets": [
+                            {"setNumber": 1, "reps": 8, "weightLbs": 197, "bodyweight": true, "addedWeightLbs": 25},
+                            {"setNumber": 2, "reps": 10, "weightLbs": 172, "bodyweight": true}
+                        ]
+                    },
+                    {
+                        "exerciseName": "Bench Press",
+                        "sets": [{"setNumber": 1, "reps": 5, "weightLbs": 185}]
+                    }
+                ]
+            }
+            """;
+
+        mockMvc.perform(
+                        post("/api/workouts")
+                                .header("Authorization", "Bearer " + token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(workout))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/workouts").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(
+                        jsonPath(
+                                        "$[0].exerciseSets[?(@.exerciseName=='Dips' && @.setNumber==1)].bodyweight")
+                                .value(true))
+                .andExpect(
+                        jsonPath(
+                                        "$[0].exerciseSets[?(@.exerciseName=='Dips' && @.setNumber==1)].addedWeightLbs")
+                                .value(25.0))
+                .andExpect(
+                        jsonPath(
+                                        "$[0].exerciseSets[?(@.exerciseName=='Dips' && @.setNumber==2)].addedWeightLbs")
+                                .value(org.hamcrest.Matchers.contains((Object) null)))
+                .andExpect(
+                        jsonPath("$[0].exerciseSets[?(@.exerciseName=='Bench Press')].bodyweight")
+                                .value(false));
+    }
+
+    @Test
+    void negativeExtraWeight_isRejected() throws Exception {
+        String workout =
+                """
+            {
+                "sessionDate": "2026-04-03",
+                "exercises": [{"exerciseName": "Dips", "sets": [
+                    {"setNumber": 1, "reps": 8, "weightLbs": 172, "bodyweight": true, "addedWeightLbs": -5}
+                ]}]
+            }
+            """;
+        mockMvc.perform(
+                        post("/api/workouts")
+                                .header("Authorization", "Bearer " + token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(workout))
+                .andExpect(status().isBadRequest());
+    }
 }

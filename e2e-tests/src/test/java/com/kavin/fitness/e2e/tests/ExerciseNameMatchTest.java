@@ -63,8 +63,8 @@ public class ExerciseNameMatchTest extends BaseTest {
         workout.clickAddExercise();
         workout.waitForExerciseCount(1);
         workout.enterExerciseName(0, "zercher squat");
-        workout.enterWeight(0, "155");
-        workout.enterReps(0, "5");
+        workout.enterWeight(0, 0, "155");
+        workout.enterReps(0, 0, "5");
         workout.leaveExerciseName();
 
         step("verify Did you mean " + LIFT + "? is offered");

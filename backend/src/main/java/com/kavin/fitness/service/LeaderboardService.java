@@ -122,12 +122,14 @@ public class LeaderboardService {
         LocalDate weekAgo = today.minusDays(CHANGE_WINDOW_DAYS);
 
         for (Map.Entry<String, List<ExerciseSet>> e : byExercise.entrySet()) {
-            List<LeaderboardDTO.Entry> ranked = rank(e.getValue(), userIdToName);
+            boolean bodyweight = ExerciseSet.mostlyBodyweight(e.getValue());
+            List<LeaderboardDTO.Entry> ranked = rank(e.getValue(), userIdToName, bodyweight);
             Map<String, Integer> previous = new HashMap<>();
             for (LeaderboardDTO.Entry old :
                     rank(
                             e.getValue().stream().filter(s -> !date(s).isAfter(weekAgo)).toList(),
-                            userIdToName)) {
+                            userIdToName,
+                            bodyweight)) {
                 previous.put(old.getUsername(), old.getRank());
             }
             for (LeaderboardDTO.Entry entry : ranked) {
@@ -140,7 +142,8 @@ public class LeaderboardService {
                             e.getKey(),
                             e.getValue().size(),
                             ranked.size(),
-                            ranked.stream().limit(TOP_N_PER_EXERCISE).toList()));
+                            ranked.stream().limit(TOP_N_PER_EXERCISE).toList(),
+                            bodyweight));
 
             if (viewer == null) continue;
             for (LeaderboardDTO.Entry mine : ranked) {
@@ -154,7 +157,8 @@ public class LeaderboardService {
                                 mine.getBestReps(),
                                 mine.getAchievedDate(),
                                 mine.getChange(),
-                                mine.getRank() > 1 ? ranked.get(mine.getRank() - 2) : null));
+                                mine.getRank() > 1 ? ranked.get(mine.getRank() - 2) : null,
+                                bodyweight));
             }
         }
 
@@ -169,20 +173,24 @@ public class LeaderboardService {
         standings.sort(Comparator.comparingInt(s -> order.indexOf(s.getExerciseName())));
     }
 
-    /** Every lifter's best set (heavier, then more reps, then earlier), ranked from 1. */
+    /**
+     * Every lifter's best set, ranked from 1: heavier, then more reps, then earlier; or for a
+     * bodyweight exercise more reps, then earlier.
+     */
     private List<LeaderboardDTO.Entry> rank(
-            List<ExerciseSet> sets, Map<Long, String> userIdToName) {
+            List<ExerciseSet> sets, Map<Long, String> userIdToName, boolean bodyweight) {
+        Comparator<ExerciseSet> order = bodyweight ? repsComparator() : setComparator();
         Map<Long, ExerciseSet> bestByUser = new HashMap<>();
         for (ExerciseSet s : sets) {
             Long uid = s.getSession().getUser().getId();
             ExerciseSet current = bestByUser.get(uid);
-            if (current == null || setComparator().compare(s, current) < 0) {
+            if (current == null || order.compare(s, current) < 0) {
                 bestByUser.put(uid, s);
             }
         }
 
         List<Map.Entry<Long, ExerciseSet>> best = new ArrayList<>(bestByUser.entrySet());
-        best.sort(Map.Entry.comparingByValue(setComparator()));
+        best.sort(Map.Entry.comparingByValue(order));
 
         List<LeaderboardDTO.Entry> entries = new ArrayList<>();
         for (Map.Entry<Long, ExerciseSet> e : best) {
@@ -201,8 +209,8 @@ public class LeaderboardService {
 
     /**
      * A PR is a strength set heavier than everything the lifter logged for that exercise on earlier
-     * days. A lifter's first ever set of an exercise doesn't count, and one exercise counts at most
-     * once per day.
+     * days (for a bodyweight exercise: more reps in one set). A lifter's first ever set of an
+     * exercise doesn't count, and one exercise counts at most once per day.
      */
     private int countPrs(List<ExerciseSet> sets, LocalDate start) {
         Map<Long, Map<String, List<ExerciseSet>>> byUserAndExercise = new HashMap<>();
@@ -217,9 +225,13 @@ public class LeaderboardService {
         int count = 0;
         for (Map<String, List<ExerciseSet>> exercises : byUserAndExercise.values()) {
             for (List<ExerciseSet> list : exercises.values()) {
+                boolean bodyweight = ExerciseSet.mostlyBodyweight(list);
                 TreeMap<LocalDate, BigDecimal> heaviestByDay = new TreeMap<>();
                 for (ExerciseSet s : list)
-                    heaviestByDay.merge(date(s), s.getWeightLbs(), BigDecimal::max);
+                    heaviestByDay.merge(
+                            date(s),
+                            bodyweight ? BigDecimal.valueOf(s.getReps()) : s.getWeightLbs(),
+                            BigDecimal::max);
 
                 BigDecimal best = null;
                 for (Map.Entry<LocalDate, BigDecimal> day : heaviestByDay.entrySet()) {
@@ -289,6 +301,12 @@ public class LeaderboardService {
                             setsPerDay.getOrDefault(d, 0)));
         }
         return points;
+    }
+
+    /** Ranks a bodyweight set: more reps first, then earliest date. */
+    private static Comparator<ExerciseSet> repsComparator() {
+        return Comparator.comparing(ExerciseSet::getReps, Comparator.reverseOrder())
+                .thenComparing(LeaderboardService::date);
     }
 
     /** Ranks a set: heavier weight first, then more reps, then earliest date. */

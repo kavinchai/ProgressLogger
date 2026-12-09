@@ -32,6 +32,7 @@ public class LeaderboardDTO {
         private int totalSets;
         private int participantCount;
         private List<Entry> entries; // top 10
+        private boolean bodyweight; // ranked by reps, not weight
     }
 
     @Getter
@@ -91,5 +92,6 @@ public class LeaderboardDTO {
         private LocalDate achievedDate;
         private Integer change;
         private Entry ahead; // the lifter one place above; null when first
+        private boolean bodyweight; // ranked by reps, not weight
     }
 }

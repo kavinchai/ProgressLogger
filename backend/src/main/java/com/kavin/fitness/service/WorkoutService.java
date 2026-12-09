@@ -206,6 +206,9 @@ public class WorkoutService {
             exerciseSet.setSetNumber(setRequest.getSetNumber());
             exerciseSet.setReps(setRequest.getReps());
             exerciseSet.setWeightLbs(setRequest.getWeightLbs());
+            boolean bodyweight = Boolean.TRUE.equals(setRequest.getBodyweight());
+            exerciseSet.setBodyweight(bodyweight);
+            exerciseSet.setAddedWeightLbs(bodyweight ? setRequest.getAddedWeightLbs() : null);
             session.getExerciseSets().add(exerciseSet);
         }
     }
@@ -280,6 +283,8 @@ public class WorkoutService {
         sr.setSetNumber(set.getSetNumber());
         sr.setReps(set.getReps());
         sr.setWeightLbs(set.getWeightLbs());
+        sr.setBodyweight(set.isBodyweight());
+        sr.setAddedWeightLbs(set.getAddedWeightLbs());
         return sr;
     }
 
@@ -295,7 +300,9 @@ public class WorkoutService {
                                                 exerciseSet.getSetNumber(),
                                                 exerciseSet.getReps(),
                                                 exerciseSet.getWeightLbs(),
-                                                exerciseSet.getCompleted()))
+                                                exerciseSet.getCompleted(),
+                                                exerciseSet.isBodyweight(),
+                                                exerciseSet.getAddedWeightLbs()))
                         .collect(Collectors.toList());
         return new WorkoutSessionDTO(
                 session.getId(), session.getSessionDate(), session.getSessionName(), sets);

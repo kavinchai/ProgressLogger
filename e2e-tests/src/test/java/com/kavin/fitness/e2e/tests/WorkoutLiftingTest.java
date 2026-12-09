@@ -31,8 +31,8 @@ public class WorkoutLiftingTest extends BaseTest {
         workout.enterSessionName("Push Day");
         workout.clickAddExercise();
         workout.enterExerciseName(0, "Bench Press");
-        workout.enterWeight(0, "135");
-        workout.enterReps(0, "8");
+        workout.enterWeight(0, 0, "135");
+        workout.enterReps(0, 0, "8");
         workout.save();
 
         step("Bench Press 135 lbs x 8 displayed");
@@ -80,11 +80,11 @@ public class WorkoutLiftingTest extends BaseTest {
         workout.waitUntilVisible();
         workout.clickAddExercise();
         workout.enterExerciseName(0, "Squat");
-        workout.enterWeight(0, "225");
-        workout.enterReps(0, "5");
+        workout.enterWeight(0, 0, "225");
+        workout.enterReps(0, 0, "5");
         workout.clickAddSet(0);
-        workout.enterWeight(1, "245");
-        workout.enterReps(1, "3");
+        workout.enterWeight(0, 1, "245");
+        workout.enterReps(0, 1, "3");
         workout.save();
 
         step("Squat 225 lbs displayed");

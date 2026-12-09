@@ -57,7 +57,7 @@ public class ProgressService {
             if (sets.isEmpty()) continue;
             if (sets.stream().anyMatch(ExerciseSet::isCardio)) continue;
 
-            // Group by session date, then by weight descending
+            boolean bodyweight = ExerciseSet.mostlyBodyweight(sets);
             Map<LocalDate, List<ExerciseSet>> byDate =
                     sets.stream()
                             .collect(
@@ -66,65 +66,59 @@ public class ProgressService {
                                             TreeMap::new,
                                             Collectors.toList()));
 
-            List<StrengthProgressDTO.SessionData> sessionDataList =
-                    byDate.entrySet().stream()
-                            .flatMap(
-                                    entry -> {
-                                        LocalDate date = entry.getKey();
-                                        Map<BigDecimal, List<ExerciseSet>> byWeight =
-                                                entry.getValue().stream()
-                                                        .collect(
-                                                                Collectors.groupingBy(
-                                                                        ExerciseSet::getWeightLbs));
-                                        return byWeight.entrySet().stream()
-                                                .map(
-                                                        weightEntry -> {
-                                                            BigDecimal weight =
-                                                                    weightEntry.getKey();
-                                                            List<ExerciseSet> weightSets =
-                                                                    weightEntry.getValue();
-                                                            String repScheme =
-                                                                    weightSets.stream()
-                                                                            .map(
-                                                                                    set ->
-                                                                                            String
-                                                                                                    .valueOf(
-                                                                                                            set
-                                                                                                                    .getReps()))
-                                                                            .collect(
-                                                                                    Collectors
-                                                                                            .joining(
-                                                                                                    "/"));
-                                                            return new StrengthProgressDTO
-                                                                    .SessionData(
-                                                                    date,
-                                                                    weight,
-                                                                    weightSets.size(),
-                                                                    repScheme);
-                                                        });
-                                    })
-                            .sorted(
-                                    Comparator
-                                            .<StrengthProgressDTO.SessionData, BigDecimal>comparing(
-                                                    StrengthProgressDTO.SessionData
-                                                            ::getMaxWeightLbs,
-                                                    Comparator.reverseOrder())
-                                            .thenComparingInt(sd -> -sd.getSetCount())
-                                            .thenComparingInt(
-                                                    sd ->
-                                                            -Arrays.stream(
-                                                                            sd.getRepScheme()
-                                                                                    .split("/"))
-                                                                    .mapToInt(Integer::parseInt)
-                                                                    .sum())
-                                            .thenComparing(
-                                                    StrengthProgressDTO.SessionData
-                                                            ::getSessionDate))
-                            .collect(Collectors.toList());
+            // A weighted lift is one entry per (day, weight). A bodyweight exercise is one entry
+            // per day: its weight follows the lifter's body weight, so splitting by it says
+            // nothing about the lift.
+            List<StrengthProgressDTO.SessionData> sessionDataList = new ArrayList<>();
+            for (Map.Entry<LocalDate, List<ExerciseSet>> day : byDate.entrySet()) {
+                Collection<List<ExerciseSet>> groups =
+                        bodyweight
+                                ? List.of(day.getValue())
+                                : day.getValue().stream()
+                                        .collect(Collectors.groupingBy(ExerciseSet::getWeightLbs))
+                                        .values();
+                for (List<ExerciseSet> group : groups) {
+                    sessionDataList.add(sessionData(day.getKey(), group));
+                }
+            }
+            sessionDataList.sort(bodyweight ? bestByReps() : bestByWeight());
 
-            result.add(new StrengthProgressDTO(name, sessionDataList));
+            result.add(new StrengthProgressDTO(name, sessionDataList, bodyweight));
         }
         return result;
+    }
+
+    private static StrengthProgressDTO.SessionData sessionData(
+            LocalDate date, List<ExerciseSet> group) {
+        BigDecimal maxWeight =
+                group.stream().map(ExerciseSet::getWeightLbs).max(Comparator.naturalOrder()).get();
+        String repScheme =
+                group.stream()
+                        .map(set -> String.valueOf(set.getReps()))
+                        .collect(Collectors.joining("/"));
+        int maxReps = group.stream().mapToInt(ExerciseSet::getReps).max().orElse(0);
+        return new StrengthProgressDTO.SessionData(
+                date, maxWeight, group.size(), repScheme, maxReps);
+    }
+
+    private static int repTotal(StrengthProgressDTO.SessionData sd) {
+        return Arrays.stream(sd.getRepScheme().split("/")).mapToInt(Integer::parseInt).sum();
+    }
+
+    /** Heaviest first, then more sets, then more reps in total, then earliest. */
+    private static Comparator<StrengthProgressDTO.SessionData> bestByWeight() {
+        return Comparator.comparing(
+                        StrengthProgressDTO.SessionData::getMaxWeightLbs, Comparator.reverseOrder())
+                .thenComparingInt(sd -> -sd.getSetCount())
+                .thenComparingInt(sd -> -repTotal(sd))
+                .thenComparing(StrengthProgressDTO.SessionData::getSessionDate);
+    }
+
+    /** Most reps in one set first, then more reps in total, then earliest. */
+    private static Comparator<StrengthProgressDTO.SessionData> bestByReps() {
+        return Comparator.comparingInt((StrengthProgressDTO.SessionData sd) -> -sd.getMaxReps())
+                .thenComparingInt(sd -> -repTotal(sd))
+                .thenComparing(StrengthProgressDTO.SessionData::getSessionDate);
     }
 
     public List<PREntryDTO> getPRs(Long userId) {
@@ -141,25 +135,35 @@ public class ProgressService {
             // Skip older cardio/timed rows — PRs only apply to lifts
             if (sets.stream().anyMatch(ExerciseSet::isCardio)) continue;
 
+            boolean bodyweight = ExerciseSet.mostlyBodyweight(sets);
             // Group by (date, weight). Each group is one "candidate": (weight, setCount,
-            // maxRepsInSet, date)
+            // maxRepsInSet, date). A bodyweight exercise is one candidate per day.
             Map<LocalDate, Map<BigDecimal, List<ExerciseSet>>> byDateAndWeight =
                     sets.stream()
                             .collect(
                                     Collectors.groupingBy(
                                             s -> s.getSession().getSessionDate(),
-                                            Collectors.groupingBy(ExerciseSet::getWeightLbs)));
+                                            Collectors.groupingBy(
+                                                    s ->
+                                                            bodyweight
+                                                                    ? BigDecimal.ZERO
+                                                                    : s.getWeightLbs())));
+            Comparator<PREntryDTO> order = bodyweight ? repsPrComparator() : prComparator();
 
             PREntryDTO best = null;
             for (var dateEntry : byDateAndWeight.entrySet()) {
                 LocalDate date = dateEntry.getKey();
-                for (var weightEntry : dateEntry.getValue().entrySet()) {
-                    List<ExerciseSet> group = weightEntry.getValue();
+                for (List<ExerciseSet> group : dateEntry.getValue().values()) {
                     int setCount = group.size();
                     int maxReps = group.stream().mapToInt(ExerciseSet::getReps).max().orElse(0);
+                    BigDecimal maxWeight =
+                            group.stream()
+                                    .map(ExerciseSet::getWeightLbs)
+                                    .max(Comparator.naturalOrder())
+                                    .get();
                     PREntryDTO candidate =
-                            new PREntryDTO(name, weightEntry.getKey(), setCount, maxReps, date);
-                    if (best == null || prComparator().compare(candidate, best) < 0) {
+                            new PREntryDTO(name, maxWeight, setCount, maxReps, date, bodyweight);
+                    if (best == null || order.compare(candidate, best) < 0) {
                         best = candidate;
                     }
                 }
@@ -179,6 +183,13 @@ public class ProgressService {
         return Comparator.comparing(PREntryDTO::getMaxWeightLbs, Comparator.reverseOrder())
                 .thenComparingInt((PREntryDTO p) -> -p.getSetCount())
                 .thenComparingInt((PREntryDTO p) -> -p.getMaxRepsInSet())
+                .thenComparing(PREntryDTO::getAchievedDate);
+    }
+
+    /** Ranks bodyweight PR candidates: most reps in one set, then more sets, then earliest. */
+    private static Comparator<PREntryDTO> repsPrComparator() {
+        return Comparator.comparingInt((PREntryDTO p) -> -p.getMaxRepsInSet())
+                .thenComparingInt((PREntryDTO p) -> -p.getSetCount())
                 .thenComparing(PREntryDTO::getAchievedDate);
     }
 

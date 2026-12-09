@@ -1,0 +1,40 @@
+.bw-average {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	gap: 2px;
+	padding: 12px 16px;
+}
+
+.bw-average-title {
+	font-size: var(--fs-xs);
+	font-weight: var(--fw-semibold);
+	color: var(--muted);
+	text-transform: uppercase;
+	letter-spacing: 0.03em;
+}
+
+.bw-average-value {
+	font-size: var(--fs-xl);
+	font-weight: var(--fw-bold);
+	color: var(--fg);
+}
+
+.bw-average-value small {
+	font-size: var(--fs-sm);
+	font-weight: var(--fw-medium);
+	color: var(--muted);
+}
+
+.bw-average-value--none {
+	color: var(--text-subtle);
+}
+
+.bw-average-detail {
+	font-size: var(--fs-sm);
+	color: var(--muted);
+}
+
+.bw-average-log {
+	margin-top: 8px;
+}

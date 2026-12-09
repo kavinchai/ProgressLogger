@@ -89,7 +89,7 @@ describe("WorkoutBuilderModal — exercise management", () => {
 		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
 		expect(screen.getByPlaceholderText(/exercise name/i)).toBeInTheDocument();
 
-		// Two [x] buttons exist: exercise-level [x] (index 0) and set-level [x] (index 1)
+		// The exercise's [x] is the only one; sets have no remove button
 		const xButtons = screen.getAllByRole("button", { name: /×/ });
 		await userEvent.click(xButtons[0]); // exercise [x]
 		expect(
@@ -101,27 +101,12 @@ describe("WorkoutBuilderModal — exercise management", () => {
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
 		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
 
-		// 1 exercise [x] + 1 set [x] = 2 total
-		expect(screen.getAllByRole("button", { name: /×/ })).toHaveLength(2);
+		// Each set row has its own ✓ button
+		expect(screen.getAllByRole("button", { name: /^Log set/ })).toHaveLength(1);
 
 		await userEvent.click(screen.getByRole("button", { name: /\+ set/i }));
 
-		// 1 exercise [x] + 2 set [x] = 3 total
-		expect(screen.getAllByRole("button", { name: /×/ })).toHaveLength(3);
-	});
-
-	it("removing a set leaves the remaining sets renumbered from 1", async () => {
-		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
-		await userEvent.click(screen.getByRole("button", { name: /\+ set/i })); // now 2 sets
-
-		// Remove set 1 (the first set [x], which is index 1 after exercise [x])
-		const xButtons = screen.getAllByRole("button", { name: /×/ });
-		await userEvent.click(xButtons[1]); // remove set 1
-
-		// Only one set remains, and it should be numbered 1
-		expect(screen.getAllByRole("button", { name: /×/ })).toHaveLength(2); // exercise + 1 set
-		expect(screen.getByText("1")).toBeInTheDocument(); // set number label
+		expect(screen.getAllByRole("button", { name: /^Log set/ })).toHaveLength(2);
 	});
 });
 
@@ -406,15 +391,13 @@ describe("WorkoutBuilderModal — form submission", () => {
 		);
 
 		// Set 1
-		let inputs = screen.getAllByPlaceholderText("0");
-		await userEvent.type(inputs[0], "315");
-		await userEvent.type(inputs[1], "5");
+		await userEvent.type(screen.getByLabelText("Set 1 weight"), "315");
+		await userEvent.type(screen.getByLabelText("Set 1 reps"), "5");
 
 		// Add set 2
 		await userEvent.click(screen.getByRole("button", { name: /\+ set/i }));
-		inputs = screen.getAllByPlaceholderText("0");
-		await userEvent.type(inputs[2], "335");
-		await userEvent.type(inputs[3], "3");
+		await userEvent.type(screen.getByLabelText("Set 2 weight"), "335");
+		await userEvent.type(screen.getByLabelText("Set 2 reps"), "3");
 
 		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
 

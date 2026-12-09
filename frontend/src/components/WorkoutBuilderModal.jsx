@@ -5,10 +5,14 @@ import { tapSuccess } from "../native/haptics";
 import Modal from "./Modal";
 import ExerciseListEditor from "./ExerciseListEditor";
 import useWeightUnit from "../hooks/useWeightUnit";
+import useWorkouts from "../hooks/useWorkouts";
+import useWeightLog from "../hooks/useWeightLog";
 import {
+	bodyWeightOn,
 	emptyExercise,
 	exercisesToForm,
 	exercisesToPayload,
+	lastTimeSets,
 } from "../utils/workout";
 import {
 	clearMatchCache,
@@ -79,6 +83,11 @@ export default function WorkoutBuilderModal({
 	const [saving, setSaving] = useState(false);
 	// Close names found on Save, waiting for "use existing" or "save as typed".
 	const [similar, setSimilar] = useState(null);
+	const { data: workouts } = useWorkouts();
+	const { data: weights, refetch: refetchWeights } = useWeightLog();
+	const bodyWeight = bodyWeightOn(weights, date);
+	const lastSetsFor = (name) =>
+		lastTimeSets(workouts, name, date, existingSession?.id);
 
 	async function submit(e) {
 		e.preventDefault();
@@ -120,7 +129,10 @@ export default function WorkoutBuilderModal({
 			const payload = {
 				sessionDate: date,
 				sessionName: sessionName.trim() || null,
-				exercises: exercisesToPayload(list, unit),
+				exercises: exercisesToPayload(list, unit, {
+					lastSetsFor,
+					bodyWeightLbs: bodyWeight?.weightLbs ?? null,
+				}),
 			};
 			if (isEditing) {
 				await api.put(`/workouts/${existingSession.id}`, payload);
@@ -175,7 +187,14 @@ export default function WorkoutBuilderModal({
 					/>
 				</div>
 
-				<ExerciseListEditor exercises={exercises} onChange={setExercises} />
+				<ExerciseListEditor
+					exercises={exercises}
+					onChange={setExercises}
+					lastSetsFor={lastSetsFor}
+					bodyWeight={bodyWeight}
+					date={date}
+					onWeightLogged={refetchWeights}
+				/>
 
 				{similar && (
 					<dialog

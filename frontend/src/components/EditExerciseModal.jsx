@@ -1,65 +1,53 @@
-import { CircleMinus, CirclePlus } from "lucide-react";
 import { useState } from "react";
 import api from "../api";
 import { errorMessage } from "../utils/errors";
 import { tapDelete, tapSuccess } from "../native/haptics";
 import Modal from "./Modal";
 import useWeightUnit from "../hooks/useWeightUnit";
+import SetTable from "./SetTable";
+import { exercisesToForm, exercisesToPayload } from "../utils/workout";
 import "./WorkoutBuilderModal.css";
 
-/** exerciseSets: all SetDTO rows for one exercise name in a session */
+/**
+ * exerciseSets: all SetDTO rows for one exercise name in a session.
+ * lastSets: the exercise's sets from the session before; bodyWeight: the
+ * weigh-in for sessionDate (both from the page, which already has them).
+ */
 export default function EditExerciseModal({
 	sessionId,
 	exerciseName,
 	exerciseSets,
+	sessionDate,
+	lastSets = [],
+	bodyWeight = null,
+	onWeightLogged,
 	onClose,
 	onSaved,
 }) {
-	const { unit, toDisplay, fromDisplay } = useWeightUnit();
+	const { unit } = useWeightUnit();
 
-	const initialSets = exerciseSets.map((s) => ({
-		setNumber: s.setNumber,
-		reps: String(s.reps ?? ""),
-		weightLbs: String(toDisplay(s.weightLbs) ?? ""),
-	}));
-
-	const [sets, setSets] = useState(initialSets);
+	const [exercise, setExercise] = useState(
+		() => exercisesToForm([{ exerciseName, sets: exerciseSets }], unit)[0],
+	);
 	const [err, setErr] = useState("");
 	const [saving, setSaving] = useState(false);
 	const [deletePhase, setDeletePhase] = useState(null); // null | 'confirm' | 'deleted' | 'undoing' | 'undone'
-
-	function removeSet(setIndex) {
-		setSets((prev) =>
-			prev
-				.filter((_, i) => i !== setIndex)
-				.map((s, i) => ({ ...s, setNumber: i + 1 })),
-		);
-	}
-
-	function addSet() {
-		setSets((prev) => [
-			...prev,
-			{ setNumber: prev.length + 1, reps: "", weightLbs: "" },
-		]);
-	}
-
-	function updateSet(setIndex, field, val) {
-		setSets((prev) =>
-			prev.map((s, i) => (i === setIndex ? { ...s, [field]: val } : s)),
-		);
-	}
 
 	async function submit(e) {
 		e.preventDefault();
 		if (saving) return;
 		setErr("");
+		const [saved] = exercisesToPayload([exercise], unit, {
+			lastSetsFor: () => lastSets,
+			bodyWeightLbs: bodyWeight?.weightLbs ?? null,
+		});
+		if (!saved) {
+			setErr("Tick at least one set, or delete this exercise.");
+			return;
+		}
 		setSaving(true);
 		try {
-			const mappedSets = sets.map((s) => ({
-				setNumber: s.setNumber,
-				reps: parseInt(s.reps) || 0,
-				weightLbs: fromDisplay(s.weightLbs) || 0,
-			}));
+			const mappedSets = saved.sets;
 
 			await api.post("/workouts/" + sessionId + "/exercises", {
 				exerciseName,
@@ -120,49 +108,15 @@ export default function EditExerciseModal({
 			<form id="edit-exercise-form" className="modal-form" onSubmit={submit}>
 				{err && <div className="modal-error">{err}</div>}
 
-				<div className="sheet-section-header">Sets · {unit} × reps</div>
-				<div className="sheet-group">
-					{sets.map((s, setIndex) => (
-						<div key={setIndex} className="sheet-set-row">
-							<span className="sheet-set-label">Set {s.setNumber}</span>
-							<input
-								className="sheet-set-input"
-								type="number"
-								inputMode="decimal"
-								step="0.5"
-								min="0"
-								aria-label={`Set ${s.setNumber} weight`}
-								value={s.weightLbs}
-								onChange={(e) =>
-									updateSet(setIndex, "weightLbs", e.target.value)
-								}
-							/>
-							<span className="sheet-field-unit" aria-hidden="true">
-								×
-							</span>
-							<input
-								className="sheet-set-input sheet-set-input--reps"
-								type="number"
-								inputMode="numeric"
-								min="0"
-								aria-label={`Set ${s.setNumber} reps`}
-								value={s.reps}
-								onChange={(e) => updateSet(setIndex, "reps", e.target.value)}
-							/>
-							<button
-								type="button"
-								className="sheet-set-remove"
-								aria-label={`Remove set ${s.setNumber}`}
-								onClick={() => removeSet(setIndex)}
-							>
-								<CircleMinus size={20} aria-hidden="true" />
-							</button>
-						</div>
-					))}
-					<button type="button" className="sheet-add-row" onClick={addSet}>
-						<CirclePlus size={20} aria-hidden="true" />
-						Add set
-					</button>
+				<div className="sheet-group sheet-group--padded">
+					<SetTable
+						exercise={exercise}
+						onChange={setExercise}
+						lastSets={lastSets}
+						bodyWeight={bodyWeight}
+						date={sessionDate}
+						onWeightLogged={onWeightLogged}
+					/>
 				</div>
 
 				<div className="sheet-group sheet-group--spaced">
