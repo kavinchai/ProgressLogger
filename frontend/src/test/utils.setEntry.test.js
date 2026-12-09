@@ -377,3 +377,24 @@ describe("bodyweight sets in the form and on the day card", () => {
 		expect(weightLabel(bench, "lbs", (v) => v)).toBe("185 lbs");
 	});
 });
+
+describe("exercisesToPayload — deleted sets", () => {
+	it("leaves out a deleted set, even a ticked one, and renumbers", () => {
+		const out = exercisesToPayload([
+			{
+				exerciseName: "Bench Press",
+				sets: [
+					{
+						setNumber: 1,
+						reps: "5",
+						weightLbs: "185",
+						done: true,
+						removed: true,
+					},
+					{ setNumber: 2, reps: "4", weightLbs: "185", done: true },
+				],
+			},
+		]);
+		expect(out[0].sets).toEqual([{ setNumber: 1, reps: 4, weightLbs: 185 }]);
+	});
+});

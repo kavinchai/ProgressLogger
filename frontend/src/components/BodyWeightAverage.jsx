@@ -1,7 +1,7 @@
 import { useState } from "react";
 import useWeightLog from "../hooks/useWeightLog";
 import useWeightUnit from "../hooks/useWeightUnit";
-import { formatDayLabel, localDateStr } from "../utils/date";
+import { addDays, formatDayLabel, localDateStr } from "../utils/date";
 import { sevenDayAverage } from "../utils/workout";
 import WeightModal from "./WeightModal";
 import "./BodyWeightAverage.css";
@@ -41,6 +41,23 @@ export default function BodyWeightAverage() {
 							<small>{unit}</small>
 						</span>
 						<span className="bw-average-detail">{detail}</span>
+						<ol className="bw-days" aria-label="Weigh-ins in the last 7 days">
+							{[-6, -5, -4, -3, -2, -1, 0].map((n) => {
+								const day = addDays(today, n);
+								const w = weights.filter((x) => x.logDate === day).pop();
+								const shown = w && Math.round(toDisplay(w.weightLbs) * 10) / 10;
+								return (
+									<li
+										key={day}
+										className={"bw-day" + (w ? " bw-day--logged" : "")}
+										aria-label={`${monthDay(day)}: ${w ? `${shown} ${unit}` : "no weigh-in"}`}
+									>
+										<span className="bw-day-box" aria-hidden="true" />
+										<span aria-hidden="true">{Number(day.slice(8))}</span>
+									</li>
+								);
+							})}
+						</ol>
 					</>
 				) : (
 					<>

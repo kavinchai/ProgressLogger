@@ -11,18 +11,44 @@
 	margin-top: 4px;
 }
 
+/* Each exercise is an iOS inset card: its name, then its sets as rows. */
 .wbm-exercise-block {
-	border: 1px solid var(--border-dim);
-	border-radius: var(--radius-md);
-	padding: 12px;
-	background: var(--bg);
+	--st-inset: 14px;
+	border-radius: 12px;
+	padding: 4px 14px 0;
+	background: var(--bg-card);
 }
 
 .wbm-exercise-header {
 	display: flex;
 	gap: 8px;
 	align-items: center;
-	margin-bottom: 10px;
+	margin-bottom: 4px;
+}
+
+.wbm-exercise-block .wbm-exercise-name,
+.wbm-exercise-block .wbm-exercise-name:focus {
+	border: 0;
+	box-shadow: none;
+	background: transparent;
+	padding: 10px 0;
+	font-size: 17px;
+}
+
+/* The × is a small grey circle, like an iOS clear button. */
+.wbm-exercise-header > .btn,
+.wbm-exercise-header > .btn:hover:not(:disabled) {
+	width: 26px;
+	height: 26px;
+	min-height: 0;
+	padding: 0;
+	flex-shrink: 0;
+	border: 0;
+	border-radius: 50%;
+	background: var(--hover-bg);
+	color: var(--text-muted);
+	font-size: 18px;
+	line-height: 1;
 }
 
 .wbm-exercise-name {
@@ -123,10 +149,6 @@
 
 /* ── Mobile ── */
 @media (max-width: 640px) {
-	.wbm-exercise-block {
-		padding: 10px;
-	}
-
 	.wbm-suggestions {
 		max-width: calc(100vw - 80px);
 	}

@@ -37,7 +37,7 @@ describe("WorkoutBuilderModal — rendering", () => {
 		expect(screen.getByText(/Log Workout/)).toBeInTheDocument();
 	});
 
-	it("pre-fills date from prefillDate prop", () => {
+	it("has no date field: the workout goes on the day the sheet was opened for", () => {
 		render(
 			<WorkoutBuilderModal
 				prefillDate="2026-01-05"
@@ -45,7 +45,7 @@ describe("WorkoutBuilderModal — rendering", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		expect(screen.getByDisplayValue("2026-01-05")).toBeInTheDocument();
+		expect(screen.queryByLabelText("Date")).not.toBeInTheDocument();
 	});
 
 	it("renders Session Name field", () => {
@@ -228,7 +228,6 @@ describe("WorkoutBuilderModal — editing an existing session", () => {
 		);
 
 		expect(screen.getByText(/Edit Workout/)).toBeInTheDocument();
-		expect(screen.getByDisplayValue("2026-01-05")).toBeInTheDocument();
 		expect(screen.getByDisplayValue("Push")).toBeInTheDocument();
 		expect(screen.getByDisplayValue("Bench Press")).toBeInTheDocument();
 		expect(screen.getByDisplayValue("135")).toBeInTheDocument();
@@ -395,8 +394,11 @@ describe("WorkoutBuilderModal — form submission", () => {
 		await userEvent.type(screen.getByLabelText("Set 1 reps"), "5");
 
 		// Add set 2
+		// Set 2 starts as a copy of set 1, so clear its boxes first.
 		await userEvent.click(screen.getByRole("button", { name: /\+ set/i }));
+		await userEvent.clear(screen.getByLabelText("Set 2 weight"));
 		await userEvent.type(screen.getByLabelText("Set 2 weight"), "335");
+		await userEvent.clear(screen.getByLabelText("Set 2 reps"));
 		await userEvent.type(screen.getByLabelText("Set 2 reps"), "3");
 
 		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
@@ -715,9 +717,8 @@ describe("WorkoutBuilderModal — name matching", () => {
 });
 
 describe("WorkoutBuilderModal — labels", () => {
-	it("labels the date, session name, exercise name and set inputs", async () => {
+	it("labels the session name, exercise name and set inputs", async () => {
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-		expect(screen.getByLabelText("Date")).toHaveAttribute("type", "date");
 		expect(screen.getByLabelText("Session Name")).toHaveAttribute(
 			"type",
 			"text",

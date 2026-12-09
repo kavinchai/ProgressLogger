@@ -63,11 +63,20 @@ public class WorkoutBuilderModal {
     }
 
     public void enterWeight(int exerciseIdx, int setIdx, String weight) {
-        setRow(exerciseIdx, setIdx).locator("input[aria-label$=' weight']").fill(weight);
+        retype(setRow(exerciseIdx, setIdx).locator("input[aria-label$=' weight']"), weight);
     }
 
     public void enterReps(int exerciseIdx, int setIdx, String reps) {
-        setRow(exerciseIdx, setIdx).locator("input[aria-label$=' reps']").fill(reps);
+        retype(setRow(exerciseIdx, setIdx).locator("input[aria-label$=' reps']"), reps);
+    }
+
+    /**
+     * Boxes start with last time's number, and filling in the same number
+     * changes nothing (so nothing ticks). Clear first, as a person would.
+     */
+    static void retype(Locator input, String value) {
+        input.fill("");
+        input.fill(value);
     }
 
     /** Taps the set's ✓, which logs last time's numbers if nothing was typed. */

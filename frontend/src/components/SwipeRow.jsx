@@ -12,6 +12,8 @@ const LONG_PRESS_MS = 500;
  * A log entry, iOS style: tap it to edit, swipe left to reveal Delete, or
  * long-press for a menu with Edit and Delete. On the website (no touch) the
  * same menu sits behind a ••• button. Without `onDelete` it's tap-to-edit only.
+ * Without `onOpen` the content is a plain row (say, of inputs) that only
+ * swipes to delete: no tap target, chevron or long press.
  */
 export default function SwipeRow({
 	label,
@@ -46,6 +48,7 @@ export default function SwipeRow({
 			swiping: false,
 		};
 		cancelLongPress();
+		if (!onOpen) return;
 		longPress.current = setTimeout(() => {
 			longPress.current = null;
 			touch.current = null;
@@ -137,29 +140,35 @@ export default function SwipeRow({
 				style={revealed ? { transform: `translateX(${offset}px)` } : undefined}
 			>
 				<div
-					className="swipe-row-main"
-					role="button"
-					tabIndex={0}
-					aria-label={openLabel}
+					className={
+						"swipe-row-main" + (onOpen ? "" : " swipe-row-main--plain")
+					}
+					{...(onOpen && {
+						role: "button",
+						tabIndex: 0,
+						"aria-label": openLabel,
+						onKeyDown: (e) => {
+							if (e.key === "Enter" || e.key === " ") {
+								e.preventDefault();
+								onOpen();
+							}
+						},
+					})}
 					onClick={handleClick}
-					onKeyDown={(e) => {
-						if (e.key === "Enter" || e.key === " ") {
-							e.preventDefault();
-							onOpen?.();
-						}
-					}}
 					onTouchStart={onTouchStart}
 					onTouchMove={onTouchMove}
 					onTouchEnd={onTouchEnd}
 					onTouchCancel={onTouchEnd}
-					onContextMenu={(e) => e.preventDefault()}
+					onContextMenu={onOpen ? (e) => e.preventDefault() : undefined}
 				>
 					<div className="swipe-row-content">{children}</div>
-					<ChevronRight
-						size={16}
-						className="swipe-row-chevron"
-						aria-hidden="true"
-					/>
+					{onOpen && (
+						<ChevronRight
+							size={16}
+							className="swipe-row-chevron"
+							aria-hidden="true"
+						/>
+					)}
 				</div>
 				{onDelete && (
 					<MoreMenu

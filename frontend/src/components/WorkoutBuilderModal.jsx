@@ -70,9 +70,8 @@ export default function WorkoutBuilderModal({
 }) {
 	const { unit } = useWeightUnit();
 	const isEditing = Boolean(existingSession?.id);
-	const [date, setDate] = useState(
-		existingSession?.sessionDate ?? prefillDate ?? TODAY,
-	);
+	// The day the sheet was opened for; the sheet doesn't change it.
+	const date = existingSession?.sessionDate ?? prefillDate ?? TODAY;
 	const [sessionName, setSessionName] = useState(
 		existingSession?.sessionName ?? "",
 	);
@@ -158,20 +157,6 @@ export default function WorkoutBuilderModal({
 		>
 			<form id="workout-form" className="wbm-form" onSubmit={submit}>
 				{err && <div className="modal-error">{err}</div>}
-
-				<div className="modal-field">
-					<label className="modal-label" htmlFor="workout-date">
-						Date
-					</label>
-					<input
-						id="workout-date"
-						className="modal-input"
-						type="date"
-						value={date}
-						onChange={(e) => setDate(e.target.value)}
-						required
-					/>
-				</div>
 
 				<div className="modal-field">
 					<label className="modal-label" htmlFor="workout-session-name">

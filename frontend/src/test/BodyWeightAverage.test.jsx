@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import BodyWeightAverage from "../components/BodyWeightAverage";
 import useUnitStore from "../store/unitStore";
@@ -66,5 +66,27 @@ describe("BodyWeightAverage", () => {
 		expect(screen.queryByText(/180/)).not.toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Log weight" }));
 		expect(screen.getByTestId("weight-modal")).toHaveTextContent(today);
+	});
+
+	it("shows the last 7 days with a dot on each day that has a weigh-in", () => {
+		mockWeights.mockReturnValue([
+			{ logDate: addDays(today, -7), weightLbs: 190 }, // too old
+			{ logDate: addDays(today, -6), weightLbs: 173 },
+			{ logDate: addDays(today, -3), weightLbs: 172 },
+			{ logDate: today, weightLbs: 171 },
+		]);
+		render(<BodyWeightAverage />);
+		const days = within(
+			screen.getByRole("list", { name: "Weigh-ins in the last 7 days" }),
+		).getAllByRole("listitem");
+		expect(days).toHaveLength(7);
+		expect(days.map((d) => d.textContent)).toEqual(
+			[-6, -5, -4, -3, -2, -1, 0].map((n) =>
+				String(Number(addDays(today, n).slice(8))),
+			),
+		);
+		const weighed = days.map((d) => d.classList.contains("bw-day--logged"));
+		expect(weighed).toEqual([true, false, false, true, false, false, true]);
+		expect(days[3]).toHaveAccessibleName(/172 lbs/);
 	});
 });

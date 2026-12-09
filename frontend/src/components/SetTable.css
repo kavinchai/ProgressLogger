@@ -2,7 +2,8 @@
 .st {
 	display: flex;
 	flex-direction: column;
-	gap: 4px;
+	/* Rows run to the card's edges, so a swiped row's Delete meets the edge. */
+	margin-inline: calc(-1 * var(--st-inset, 0px));
 }
 
 .st-head,
@@ -15,33 +16,42 @@
 }
 
 .st-head {
-	font-size: var(--fs-xs);
-	font-weight: var(--fw-semibold);
-	color: var(--muted);
+	font-size: 12px;
+	font-weight: var(--fw-medium);
+	color: var(--text-muted);
 	text-transform: uppercase;
-	letter-spacing: 0.03em;
-	padding: 0 4px 2px;
+	letter-spacing: 0.04em;
+	padding: 2px calc(var(--st-inset, 0px) + 2px) 6px;
+}
+
+/* iOS grouped list: each set is a row with a hairline above it, indented
+   on the left like iOS. */
+.st-swipe::before,
+.st .wbm-add-set::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: var(--st-inset, 0px);
+	z-index: 1;
+	border-top: 0.5px solid var(--border-strong);
+	pointer-events: none;
 }
 
 .st-row {
-	padding: 4px;
-	border-radius: var(--radius-sm);
-	transition: background var(--transition-fast);
-}
-
-.st-row--done {
-	background: var(--success-light);
+	min-height: 46px;
+	padding: 0 calc(var(--st-inset, 0px) + 2px);
+	font-variant-numeric: tabular-nums;
 }
 
 .st-num {
-	font-size: var(--fs-sm);
-	color: var(--muted);
-	font-weight: var(--fw-medium);
+	font-size: 15px;
+	color: var(--text-subtle);
 }
 
 .st-last {
-	font-size: var(--fs-sm);
-	color: var(--muted);
+	font-size: 15px;
+	color: var(--text-muted);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
@@ -80,6 +90,25 @@
 	background: var(--bg-card);
 }
 
+/* In a set row the numbers are plain text, black once ticked and grey till
+   then; the box shows only while typing. */
+.st-row .st-cell {
+	background: transparent;
+	border: 0;
+	border-radius: 8px;
+	padding: 8px 2px;
+	font-size: 17px;
+	font-weight: var(--fw-semibold);
+}
+
+.st-row .st-cell:focus {
+	background: var(--hover-bg);
+}
+
+.st-row .st-cell--ghost {
+	font-weight: var(--fw-normal);
+}
+
 .st-bw {
 	display: flex;
 	flex-direction: column;
@@ -105,23 +134,46 @@
 	padding: 3px 0;
 }
 
+/* Round like a Reminders check: an empty ring, filled green when logged. */
 .st-check {
-	width: 30px;
-	height: 30px;
+	width: 26px;
+	height: 26px;
 	margin: 0 auto;
+	padding: 0;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	border: none;
-	border-radius: var(--radius-sm);
-	background: var(--hover-bg);
-	color: var(--muted);
+	border: 1.5px solid var(--border-strong);
+	border-radius: 50%;
+	background: transparent;
+	color: transparent;
 	cursor: pointer;
+	transition:
+		background var(--transition-fast),
+		border-color var(--transition-fast);
 }
 
 .st-check[aria-pressed="true"] {
 	background: var(--success);
+	border-color: var(--success);
 	color: #fff;
+}
+
+/* "+ Set" is the last row of the list, in the accent colour. */
+.st .wbm-add-set,
+.st .wbm-add-set:hover:not(:disabled) {
+	position: relative;
+	align-self: stretch;
+	justify-content: flex-start;
+	min-height: 46px;
+	padding: 0 calc(var(--st-inset, 0px) + 2px);
+	border: 0;
+	border-radius: 0;
+	background: none;
+	color: var(--accent);
+	font-size: 17px;
+	font-weight: var(--fw-normal);
+	text-align: left;
 }
 
 .st-bw-line {
@@ -235,5 +287,6 @@
 
 /* Inside a sheet group (the Edit exercise sheet). */
 .sheet-group--padded {
-	padding: 10px;
+	--st-inset: 10px;
+	padding: 10px 10px 0;
 }

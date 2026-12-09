@@ -143,3 +143,25 @@ describe("SwipeRow — menu", () => {
 });
 
 afterEach(() => vi.useRealTimers());
+
+describe("SwipeRow — without onOpen", () => {
+	it("leaves its content usable: no tap target, no chevron, Delete still in the menu", async () => {
+		const onDelete = vi.fn();
+		render(
+			<SwipeRow label="Set 1" onDelete={onDelete}>
+				<input aria-label="Set 1 reps" />
+			</SwipeRow>,
+		);
+		expect(
+			screen.queryByRole("button", { name: /edit/i }),
+		).not.toBeInTheDocument();
+		expect(document.querySelector(".swipe-row-chevron")).toBeNull();
+		await userEvent.type(screen.getByLabelText("Set 1 reps"), "8");
+		expect(screen.getByLabelText("Set 1 reps")).toHaveValue("8");
+		await userEvent.click(
+			screen.getByRole("button", { name: "More actions for Set 1" }),
+		);
+		await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+		expect(onDelete).toHaveBeenCalled();
+	});
+});

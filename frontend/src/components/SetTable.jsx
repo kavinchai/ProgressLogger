@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Check } from "lucide-react";
 import api from "../api";
+import SwipeRow from "./SwipeRow";
 import useWeightUnit from "../hooks/useWeightUnit";
 import { formatDayLabel, localDateStr } from "../utils/date";
 import { errorMessage } from "../utils/errors";
@@ -26,8 +27,9 @@ function loggedLabel(logDate) {
 
 /**
  * One exercise's sets as option A: Set · Last time · weight · Reps · ✓.
- * Each set starts with last time's numbers in grey; ✓ logs it as is, typing a
- * number logs it with that number. Only ticked sets are saved. A bodyweight
+ * Each set starts with last time's numbers in its boxes, grey until ticked; ✓
+ * logs it as is, editing a number logs it with that number. Swipe a set left
+ * (••• on the website) to delete it. Only ticked sets are saved. A bodyweight
  * exercise fills the weight box with `bodyWeight` (the weigh-in for `date`).
  */
 export default function SetTable({
@@ -62,6 +64,23 @@ export default function SetTable({
 		});
 	}
 
+	/** Change set `i`, first copying in the numbers it shows if it has none. */
+	function editSet(i, patch) {
+		const row = rows[i];
+		const own = typedAny(row.set)
+			? {}
+			: {
+					weightLbs: String(row.value.weightLbs ?? ""),
+					reps: String(row.value.reps ?? ""),
+					...(bodyweight && { added: String(row.value.added ?? "") }),
+				};
+		patchSet(i, { ...own, ...patch });
+	}
+
+	/** What a box shows: the set's own number once it has any, else last time's. */
+	const shown = (row, field) =>
+		typedAny(row.set) ? row.set[field] : row.value[field];
+
 	function setBodyweight(on) {
 		onChange((prev) => ({ ...prev, bodyweight: on }));
 	}
@@ -95,77 +114,82 @@ export default function SetTable({
 				<span />
 			</div>
 			{rows.map((row, i) => {
-				const n = i + 1;
+				if (row.removed) return null;
+				const n = rows.slice(0, i).filter((r) => !r.removed).length + 1;
 				const added = Number(row.value.added) || 0;
+				const ghost = row.ticked ? "" : " st-cell--ghost";
 				return (
 					<div key={i}>
-						<div className={"st-row" + (row.ticked ? " st-row--done" : "")}>
-							<span className="st-num">{n}</span>
-							<span className="st-last">
-								{lastLabel(lastSets[i], toDisplay)}
-							</span>
-							{bodyweight ? (
-								<button
-									type="button"
-									aria-label={`Set ${n} weight`}
-									aria-expanded={menuFor === i}
-									className={
-										"st-cell st-bw" +
-										(typedAny(row.set) || row.set.done ? "" : " st-cell--ghost")
-									}
-									onClick={() => setMenuFor(menuFor === i ? null : i)}
-								>
-									{bwShown == null ? (
-										<span className="st-bw-tag st-bw-tag--alone">
-											{added > 0 ? `BW+${added}` : "BW"}
-										</span>
-									) : (
-										<>
-											<span>{round1(bwShown + added)}</span>
-											<span className="st-bw-tag">
+						<SwipeRow
+							label={`Set ${n}`}
+							onDelete={() => patchSet(i, { removed: true })}
+							className="st-swipe"
+						>
+							<div className={"st-row" + (row.ticked ? " st-row--done" : "")}>
+								<span className="st-num">{n}</span>
+								<span className="st-last">
+									{lastLabel(lastSets[i], toDisplay)}
+								</span>
+								{bodyweight ? (
+									<button
+										type="button"
+										aria-label={`Set ${n} weight`}
+										aria-expanded={menuFor === i}
+										className={"st-cell st-bw" + ghost}
+										onClick={() => setMenuFor(menuFor === i ? null : i)}
+									>
+										{bwShown == null ? (
+											<span className="st-bw-tag st-bw-tag--alone">
 												{added > 0 ? `BW+${added}` : "BW"}
 											</span>
-										</>
-									)}
-								</button>
-							) : (
+										) : (
+											<>
+												<span>{round1(bwShown + added)}</span>
+												<span className="st-bw-tag">
+													{added > 0 ? `BW+${added}` : "BW"}
+												</span>
+											</>
+										)}
+									</button>
+								) : (
+									<input
+										className={"st-cell" + ghost}
+										type="number"
+										inputMode="decimal"
+										step="0.5"
+										min="0"
+										aria-label={`Set ${n} weight`}
+										placeholder={row.ghost?.weightLbs || "0"}
+										value={shown(row, "weightLbs")}
+										onChange={(e) =>
+											editSet(i, { weightLbs: e.target.value, done: true })
+										}
+									/>
+								)}
 								<input
-									className="st-cell"
+									className={"st-cell" + ghost}
 									type="number"
-									inputMode="decimal"
-									step="0.5"
+									inputMode="numeric"
 									min="0"
-									aria-label={`Set ${n} weight`}
-									placeholder={row.ghost?.weightLbs || "0"}
-									value={row.set.weightLbs}
+									aria-label={`Set ${n} reps`}
+									placeholder={row.ghost?.reps || "0"}
+									value={shown(row, "reps")}
 									onChange={(e) =>
-										patchSet(i, { weightLbs: e.target.value, done: true })
+										editSet(i, { reps: e.target.value, done: true })
 									}
 								/>
-							)}
-							<input
-								className="st-cell"
-								type="number"
-								inputMode="numeric"
-								min="0"
-								aria-label={`Set ${n} reps`}
-								placeholder={row.ghost?.reps || "0"}
-								value={row.set.reps}
-								onChange={(e) =>
-									patchSet(i, { reps: e.target.value, done: true })
-								}
-							/>
-							<button
-								type="button"
-								className="st-check"
-								aria-label={`Log set ${n}`}
-								aria-pressed={row.ticked}
-								onClick={() => patchSet(i, { done: !row.ticked })}
-							>
-								<Check size={16} strokeWidth={3} aria-hidden="true" />
-							</button>
-						</div>
-						{offerBodyweight && i === 0 && (
+								<button
+									type="button"
+									className="st-check"
+									aria-label={`Log set ${n}`}
+									aria-pressed={row.ticked}
+									onClick={() => editSet(i, { done: !row.ticked })}
+								>
+									<Check size={15} strokeWidth={3} aria-hidden="true" />
+								</button>
+							</div>
+						</SwipeRow>
+						{offerBodyweight && n === 1 && (
 							<button
 								type="button"
 								className="st-use-bw"

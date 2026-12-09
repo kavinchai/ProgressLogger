@@ -207,6 +207,7 @@ export function setRows(exercise, lastSets = [], unit = "lbs") {
 			ticked:
 				set.done ??
 				(typed(set.reps) || typed(set.weightLbs) || typed(set.added)),
+			removed: Boolean(set.removed),
 		});
 	}
 	return rows;
@@ -215,7 +216,7 @@ export function setRows(exercise, lastSets = [], unit = "lbs") {
 const round1 = (n) => Math.round(n * 10) / 10;
 
 /**
- * Form state → API sets. Only ticked sets are saved, using last time's numbers
+ * Form state → API sets. Only ticked sets are saved (deleted ones never), using last time's numbers
  * where nothing was typed. A bodyweight set saves body weight plus its extra.
  * `lastSetsFor(name)` gives last time's sets; `bodyWeightLbs` the weigh-in.
  */
@@ -231,7 +232,7 @@ export function exercisesToPayload(
 			const last = lastSetsFor(name) ?? [];
 			const bodyweight = isBodyweightExercise(ex, last);
 			const sets = setRows(ex, last, unit)
-				.filter((row) => row.ticked)
+				.filter((row) => row.ticked && !row.removed)
 				.map((row, i) => {
 					const reps = parseInt(row.value.reps) || 0;
 					if (!bodyweight) {

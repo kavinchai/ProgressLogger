@@ -8,6 +8,8 @@ import { localDateStr } from "../utils/date";
 
 vi.mock("../api", () => ({ default: { post: vi.fn() } }));
 vi.mock("../components/SetTable.css", () => ({}));
+vi.mock("../components/SwipeRow.css", () => ({}));
+vi.mock("../components/MoreMenu.css", () => ({}));
 import api from "../api";
 
 const LAST = [
@@ -108,6 +110,7 @@ describe("SetTable — last time filled in", () => {
 
 	it("typing a number ticks the set", async () => {
 		render(<Harness initial={blank()} lastSets={LAST} />);
+		await userEvent.clear(screen.getByLabelText("Set 1 weight"));
 		await userEvent.type(screen.getByLabelText("Set 1 weight"), "190");
 		expect(latest.sets[0]).toMatchObject({ weightLbs: "190", done: true });
 		expect(screen.getByRole("button", { name: "Log set 1" })).toHaveAttribute(
@@ -308,5 +311,51 @@ describe("SetTable — bodyweight", () => {
 			weightLbs: 172,
 		});
 		expect(onWeightLogged).toHaveBeenCalled();
+	});
+});
+
+describe("SetTable — editing and deleting last time's sets", () => {
+	it("last time's numbers sit in the boxes, unticked, ready to edit", async () => {
+		render(<Harness initial={blank()} lastSets={LAST} />);
+		const weight = screen.getByLabelText("Set 1 weight");
+		expect(weight).toHaveValue(185);
+		expect(screen.getByRole("button", { name: "Log set 1" })).toHaveAttribute(
+			"aria-pressed",
+			"false",
+		);
+		await userEvent.type(weight, "{backspace}0");
+		expect(weight).toHaveValue(180);
+		expect(latest.sets[0]).toMatchObject({
+			weightLbs: "180",
+			reps: "5",
+			done: true,
+		});
+	});
+
+	it("+ Set's new row holds the numbers of the row above", async () => {
+		render(<Harness initial={blank()} lastSets={LAST} />);
+		await userEvent.click(screen.getByRole("button", { name: "+ Set" }));
+		expect(screen.getByLabelText("Set 3 weight")).toHaveValue(185);
+		expect(screen.getByLabelText("Set 3 reps")).toHaveValue(4);
+	});
+
+	it("a cleared box stays empty, with last time's number as a hint", async () => {
+		render(<Harness initial={blank()} lastSets={LAST} />);
+		const reps = screen.getByLabelText("Set 2 reps");
+		await userEvent.clear(reps);
+		expect(reps).toHaveValue(null);
+		expect(reps).toHaveAttribute("placeholder", "4");
+	});
+
+	it("deletes a set from its menu and renumbers the rest", async () => {
+		render(<Harness initial={blank()} lastSets={LAST} />);
+		await userEvent.click(
+			screen.getByRole("button", { name: "More actions for Set 1" }),
+		);
+		await userEvent.click(screen.getByRole("menuitem", { name: "Delete" }));
+		expect(screen.queryByLabelText("Set 2 weight")).not.toBeInTheDocument();
+		expect(screen.getByLabelText("Set 1 reps")).toHaveValue(4);
+		expect(screen.queryByText("185 × 5")).not.toBeInTheDocument();
+		expect(latest.sets[0].removed).toBe(true);
 	});
 });
