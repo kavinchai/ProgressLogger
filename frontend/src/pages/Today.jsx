@@ -236,7 +236,7 @@ export default function Today() {
 
 	if (isLoading) {
 		return (
-			<div className="today-page">
+			<div className="page today-page">
 				<PageHeader
 					title={formatDayLabel(TODAY)}
 					titleClassName="today-title"
@@ -247,7 +247,9 @@ export default function Today() {
 	}
 
 	return (
-		<div className={"today-page" + (daysBack > 0 ? " is-earlier-day" : "")}>
+		<div
+			className={"page today-page" + (daysBack > 0 ? " is-earlier-day" : "")}
+		>
 			{failedLoads.length > 0 && (
 				<div className="notice error today-load-error">
 					<span>Couldn't load some of today's data.</span>

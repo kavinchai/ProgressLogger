@@ -517,7 +517,7 @@ function statusMessage(data, error) {
 /** Signed out: what the app does and how to start. No one's data shows. */
 function PublicCommunity() {
 	return (
-		<div className="lb-page lb-public">
+		<div className="page lb-page lb-public">
 			<header className="lb-topbar">
 				<span className="lb-brand">Progress Logger</span>
 				<span className="lb-spacer" />
@@ -667,7 +667,7 @@ function SignedInCommunity() {
 	);
 
 	return (
-		<div className="lb-page">
+		<div className="page lb-page">
 			<PageHeader
 				title="Community"
 				trailing={

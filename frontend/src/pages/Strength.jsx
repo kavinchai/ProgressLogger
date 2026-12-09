@@ -436,7 +436,7 @@ export default function Strength({ above = null }) {
 
 	if (opened) {
 		return (
-			<div className="strength-page">
+			<div className="page strength-page">
 				<LiftDetail
 					exercise={opened}
 					rangeKey={rangeKey}
@@ -451,7 +451,7 @@ export default function Strength({ above = null }) {
 
 	if (!lifts.length) {
 		return (
-			<div className="strength-page">
+			<div className="page strength-page">
 				<PageHeader title="Progress" />
 				<div className="strength-empty">
 					<p>No strength data logged yet.</p>
@@ -470,7 +470,7 @@ export default function Strength({ above = null }) {
 	};
 
 	return (
-		<div className="strength-page">
+		<div className="page strength-page">
 			<PageHeader
 				title="Progress"
 				subtitle={

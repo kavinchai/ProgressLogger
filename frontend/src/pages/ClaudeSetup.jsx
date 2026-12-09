@@ -67,7 +67,7 @@ export default function ClaudeSetup() {
 	const mcpUrl = apiKey ? `${MCP_URL}?apiKey=${apiKey}` : null;
 
 	return (
-		<div className="claude-setup-page">
+		<div className="page claude-setup-page">
 			<button
 				className="btn btn-sm claude-setup-back"
 				onClick={() => navigate("/settings")}

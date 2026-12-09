@@ -32,6 +32,7 @@
 
 	/* ── Layout ── */
 	--sidebar-width: 240px;
+	--page-max-width: 640px;
 	--bottom-tab-height: 60px;
 
 	/* ── Typography — Inter, monospace only for --font-mono ── */

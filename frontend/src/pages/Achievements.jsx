@@ -160,7 +160,7 @@ function AchievementsHome() {
 	};
 
 	return (
-		<div className="achievements-page">
+		<div className="page achievements-page">
 			<PageHeader
 				title="Achievements"
 				subtitle={`${achievements.earnedCount} of ${achievements.totalCount} earned`}
@@ -216,7 +216,7 @@ function WeightLifted() {
 	const { volume } = useAchievements();
 	const { weight } = useFormat();
 	return (
-		<div className="achievements-page">
+		<div className="page achievements-page">
 			<PageHeader
 				title="Weight lifted"
 				back={useBack("/progress/achievements", "Back to Achievements")}

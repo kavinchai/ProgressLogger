@@ -1286,7 +1286,7 @@ export default function Settings() {
 		: `${goals.calorieTargetTraining.toLocaleString()} / ${goals.calorieTargetRest.toLocaleString()} kcal · ${goals.proteinTarget} g`;
 
 	return (
-		<div className="settings-page">
+		<div className="page settings-page">
 			<PageHeader title="Settings" />
 
 			<Group title="Goals">

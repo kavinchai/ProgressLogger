@@ -373,12 +373,16 @@
 	}
 }
 
-/* ── Tablet ── */
+/* ── Tablet, and the website's one-column page (global.css) ── */
 @media (max-width: 960px) {
 	.sc-layout {
 		grid-template-columns: minmax(0, 1fr);
 		gap: var(--space-md);
 	}
+}
+html:not(.ios-app) .sc-layout {
+	grid-template-columns: minmax(0, 1fr);
+	gap: var(--space-md);
 }
 
 /* ── Phone: small coloured dots per lifter; chips run edge to edge ── */

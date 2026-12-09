@@ -83,6 +83,16 @@ a:hover {
 	min-width: 0;
 }
 
+/* Pages on the website: one centred column, as wide as History. Phones
+   and the iOS app (any orientation) keep their own layout. */
+@media (min-width: 641px) {
+	html:not(.ios-app) .page,
+	html:not(.ios-app) .offline-banner {
+		max-width: var(--page-max-width);
+		margin-inline: auto;
+	}
+}
+
 @media (max-width: 640px) {
 	.app-layout {
 		flex-direction: column;

@@ -217,7 +217,7 @@ export default function History() {
 	);
 
 	return (
-		<div className={"hcal-page" + (week ? " is-week" : "")}>
+		<div className={"page hcal-page" + (week ? " is-week" : "")}>
 			<PageHeader
 				title={title}
 				titleClassName="hcal-title"
