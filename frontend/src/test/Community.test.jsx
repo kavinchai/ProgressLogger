@@ -204,7 +204,7 @@ describe("Community — period", () => {
 				params: { period: "month" },
 			}),
 		);
-		expect(await periodButton("This month")).toHaveAttribute(
+		expect(await periodButton("This Month")).toHaveAttribute(
 			"aria-pressed",
 			"true",
 		);
@@ -216,13 +216,13 @@ describe("Community — period", () => {
 		signIn();
 		renderCommunity();
 		await showLeaderboard();
-		await choosePeriod(user, "All time");
+		await choosePeriod(user, "All Time");
 		await waitFor(() =>
 			expect(mockApiGet).toHaveBeenCalledWith("/leaderboard", {
 				params: { period: "all" },
 			}),
 		);
-		expect(await periodButton("All time")).toHaveAttribute(
+		expect(await periodButton("All Time")).toHaveAttribute(
 			"aria-pressed",
 			"true",
 		);
@@ -274,7 +274,7 @@ describe("Community — lift board", () => {
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
 		renderCommunity();
 		await showLeaderboard();
-		expect(await screen.findByText("Most active")).toBeInTheDocument();
+		expect(await screen.findByText("Most Active")).toBeInTheDocument();
 		expect(screen.getByText("19 sessions")).toBeInTheDocument();
 	});
 	it("drops a lift that has no board after switching period", async () => {
@@ -324,12 +324,12 @@ describe("Community — lift board", () => {
 		);
 		renderCommunity();
 		await showLeaderboard();
-		await choosePeriod(user, "All time");
+		await choosePeriod(user, "All Time");
 		await user.click(
 			await screen.findByRole("button", { name: /overhead press.*#1/i }),
 		);
 		expect(screen.getByText("You're #1")).toBeInTheDocument();
-		await choosePeriod(user, "This month");
+		await choosePeriod(user, "This Month");
 		await waitFor(async () =>
 			expect(await liftChips()).not.toContain("Overhead Press"),
 		);
@@ -405,7 +405,7 @@ describe("Community — choose lifts", () => {
 		await boardLoaded();
 		expect(await liftChips()).toEqual(["Bench Press", "Squats"]);
 		expect(
-			screen.getByRole("button", { name: "Edit lifts" }),
+			screen.getByRole("button", { name: "Edit Lifts" }),
 		).toBeInTheDocument();
 		expect(
 			screen.queryByRole("button", { name: /zercher squats.*#2/i }),
@@ -418,8 +418,8 @@ describe("Community — choose lifts", () => {
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME_WITH_ZERCHER } });
 		renderCommunity();
 		await showLeaderboard();
-		await user.click(await screen.findByRole("button", { name: "Edit lifts" }));
-		const dialog = screen.getByRole("dialog", { name: "Choose lifts" });
+		await user.click(await screen.findByRole("button", { name: "Edit Lifts" }));
+		const dialog = screen.getByRole("dialog", { name: "Choose Lifts" });
 		await user.click(within(dialog).getByLabelText(/zercher squats/i));
 		await user.click(within(dialog).getByRole("button", { name: "Done" }));
 
@@ -466,15 +466,15 @@ describe("Community — choose lifts", () => {
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
 		renderCommunity();
 		await showLeaderboard();
-		await user.click(await screen.findByRole("button", { name: "Edit lifts" }));
-		let dialog = screen.getByRole("dialog", { name: "Choose lifts" });
+		await user.click(await screen.findByRole("button", { name: "Edit Lifts" }));
+		let dialog = screen.getByRole("dialog", { name: "Choose Lifts" });
 		await user.click(within(dialog).getByLabelText(/^squats/i));
 		await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
 		expect(await liftChips()).toEqual(["Bench Press", "Squats"]);
 		expect(localStorage.getItem("community.chosenLifts")).toBeNull();
 
-		await user.click(screen.getByRole("button", { name: "Edit lifts" }));
-		dialog = screen.getByRole("dialog", { name: "Choose lifts" });
+		await user.click(screen.getByRole("button", { name: "Edit Lifts" }));
+		dialog = screen.getByRole("dialog", { name: "Choose Lifts" });
 		expect(within(dialog).getByLabelText(/^squats/i)).toHaveAccessibleName(
 			/2 lifters.*you #2/i,
 		);
@@ -545,14 +545,14 @@ describe("Community — signed out", () => {
 describe("Community — signed out, get started bar", () => {
 	it("has a bar to create an account or sign in", () => {
 		renderCommunity();
-		const bar = screen.getByRole("region", { name: "Get started" });
+		const bar = screen.getByRole("region", { name: "Get Started" });
 		expect(
-			within(bar).getByRole("link", { name: "Create free account" }),
+			within(bar).getByRole("link", { name: "Create Free Account" }),
 		).toHaveAttribute("href", "/login?mode=signup");
 		expect(
 			within(bar).getByText(/already have an account/i),
 		).toBeInTheDocument();
-		expect(within(bar).getByRole("link", { name: "Sign in" })).toHaveAttribute(
+		expect(within(bar).getByRole("link", { name: "Sign In" })).toHaveAttribute(
 			"href",
 			"/login",
 		);
@@ -640,7 +640,7 @@ describe("Community — signed in", () => {
 		expect(
 			await screen.findByText(/to see where you rank/i),
 		).toBeInTheDocument();
-		expect(screen.getByText("Show my lifts to friends")).toBeInTheDocument();
+		expect(screen.getByText("Show My Lifts to Friends")).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: /settings/i })).toHaveAttribute(
 			"href",
 			"/settings",
@@ -854,7 +854,7 @@ describe("Community — redesigned board", () => {
 		await user.click(
 			within(within(board).getByRole("group", { name: "Period" })).getByRole(
 				"button",
-				{ name: "All time" },
+				{ name: "All Time" },
 			),
 		);
 		await waitFor(() =>
@@ -862,7 +862,7 @@ describe("Community — redesigned board", () => {
 				params: { period: "all" },
 			}),
 		);
-		expect(await periodButton("All time")).toHaveAttribute(
+		expect(await periodButton("All Time")).toHaveAttribute(
 			"aria-pressed",
 			"true",
 		);
@@ -892,7 +892,7 @@ describe("Community — redesigned board", () => {
 		});
 		renderCommunity();
 		await showLeaderboard();
-		const feed = await screen.findByRole("region", { name: "New bests" });
+		const feed = await screen.findByRole("region", { name: "New Bests" });
 		const items = within(feed).getAllByRole("listitem");
 		expect(items[0]).toHaveTextContent("You hit 275 lbs × 5");
 		expect(items[0]).toHaveTextContent("Squats · #2");
@@ -905,7 +905,7 @@ describe("Community — redesigned board", () => {
 		mockApiGet.mockResolvedValue({ data: { ...DATA, me: ME } });
 		renderCommunity();
 		await showLeaderboard();
-		const active = await screen.findByRole("region", { name: "Most active" });
+		const active = await screen.findByRole("region", { name: "Most Active" });
 		expect(within(active).getByText("Community sessions")).toBeInTheDocument();
 		expect(within(active).getByText("3")).toBeInTheDocument();
 		expect(within(active).getByText("#2 most active")).toBeInTheDocument();

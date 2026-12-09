@@ -451,12 +451,12 @@ export default function Today() {
 														},
 													},
 													{
-														label: "Edit workout",
+														label: "Edit Workout",
 														onSelect: () => openWorkoutModal(),
 														hidden: !hasSingleWorkoutSession,
 													},
 													{
-														label: "Delete workout",
+														label: "Delete Workout",
 														destructive: true,
 														onSelect: () =>
 															deleteWithUndo({
@@ -482,7 +482,7 @@ export default function Today() {
 								<AddRow
 									title="No workout yet"
 									label="Start workout"
-									action="+ Start"
+									action="Start"
 									className="today-row"
 									onClick={() => openWorkoutModal()}
 								/>
@@ -549,7 +549,7 @@ export default function Today() {
 												onClick={() => openWorkoutModal({ appendBlank: true })}
 											>
 												<CirclePlus size={20} aria-hidden="true" />
-												Add exercise
+												Add Exercise
 											</button>
 										</div>
 									)}
@@ -578,14 +578,14 @@ export default function Today() {
 											onOpenChange={setNutritionMenuOpen}
 											items={[
 												{
-													label: "Edit day",
+													label: "Edit Day",
 													onSelect: () => {
 														setEditingEntry(todayNutritionEntry);
 														setModal("dayinfo");
 													},
 												},
 												{
-													label: "Delete nutrition log",
+													label: "Delete Nutrition Log",
 													destructive: true,
 													onSelect: () =>
 														deleteWithUndo({
@@ -626,7 +626,7 @@ export default function Today() {
 					onClick={() => setDaysBack(0)}
 				>
 					<CornerUpRight size={16} aria-hidden="true" />
-					Back to today
+					Back to Today
 				</button>
 			)}
 

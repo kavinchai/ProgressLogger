@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import StepsModal from "../components/StepsModal";
+import { localDateStr } from "../utils/date";
 
 vi.mock("../api", () => ({ default: { post: vi.fn() } }));
 vi.mock("../components/Modal.css", () => ({}));
@@ -27,12 +28,12 @@ function renderModal(props = {}) {
 beforeEach(() => vi.clearAllMocks());
 
 describe("StepsModal", () => {
-	it("opens as Log Steps with the date filled in and steps empty", () => {
+	it("opens as Log Steps with no date field and steps empty", () => {
 		renderModal();
 		expect(
 			screen.getByRole("dialog", { name: "Log Steps" }),
 		).toBeInTheDocument();
-		expect(screen.getByLabelText("Date")).toHaveValue("2026-01-05");
+		expect(screen.queryByLabelText("Date")).toBeNull();
 		expect(screen.getByLabelText("Steps")).toHaveValue(null);
 		expect(screen.getByLabelText("Steps")).toHaveAttribute("type", "number");
 	});
@@ -42,7 +43,6 @@ describe("StepsModal", () => {
 		expect(
 			screen.getByRole("dialog", { name: "Edit Steps" }),
 		).toBeInTheDocument();
-		expect(screen.getByLabelText("Date")).toHaveValue("2026-01-03");
 		expect(screen.getByLabelText("Steps")).toHaveValue(8000);
 	});
 
@@ -115,5 +115,26 @@ describe("StepsModal", () => {
 		fireEvent.submit(form);
 		fireEvent.submit(form);
 		expect(api.post).toHaveBeenCalledTimes(1);
+	});
+
+	it("saves an existing entry on its own day", async () => {
+		api.post.mockResolvedValue({});
+		renderModal({ existing: { id: 3, logDate: "2026-01-03", steps: 8000 } });
+		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+		expect(api.post).toHaveBeenCalledWith("/steps", {
+			logDate: "2026-01-03",
+			steps: 8000,
+		});
+	});
+
+	it("with no day given it logs for today", async () => {
+		api.post.mockResolvedValue({});
+		renderModal({ prefillDate: undefined });
+		await userEvent.type(screen.getByLabelText("Steps"), "5000");
+		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+		expect(api.post).toHaveBeenCalledWith("/steps", {
+			logDate: localDateStr(new Date()),
+			steps: 5000,
+		});
 	});
 });

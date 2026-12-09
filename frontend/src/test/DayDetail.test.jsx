@@ -3,7 +3,7 @@
  *
  * Mirrors Today: rows tap to edit and swipe (or ••• on the website) to delete,
  * with an Undo bar. When a single workout session already exists for the day,
- * "Add exercise" appends to that session (existingSession +
+ * "Add Exercise" appends to that session (existingSession +
  * appendBlankExercise) rather than creating a brand-new workout.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
@@ -229,7 +229,7 @@ describe("DayDetail — workout add", () => {
 
 	it("falls back to creating a new workout when the day has multiple sessions", async () => {
 		renderDetail(MULTI_SESSION);
-		const add = screen.getByRole("button", { name: "Add workout" });
+		const add = screen.getByRole("button", { name: "Add Workout" });
 		expect(add).toHaveClass("status-add-chip");
 		await userEvent.click(add);
 		const modal = screen.getByTestId("workout-modal");
@@ -255,7 +255,7 @@ describe("DayDetail — exercise rows", () => {
 		renderDetail({ ...SINGLE_SESSION, exerciseSets: [] });
 		expect(screen.getByText("No exercises yet")).toBeInTheDocument();
 		expect(
-			screen.getByRole("button", { name: "Add exercise" }),
+			screen.getByRole("button", { name: "Add Exercise" }),
 		).toBeInTheDocument();
 	});
 
@@ -367,13 +367,13 @@ describe("DayDetail — tap, swipe and ••• menus", () => {
 			}),
 		);
 
-		await chooseFromMenu("More actions for workout", "Delete workout");
+		await chooseFromMenu("More actions for workout", "Delete Workout");
 		await waitFor(() =>
 			expect(api.delete).toHaveBeenCalledWith("/workouts/10"),
 		);
 		expect(onRefetchWo).toHaveBeenCalled();
 
-		await chooseFromMenu("More actions for nutrition", "Delete nutrition log");
+		await chooseFromMenu("More actions for nutrition", "Delete Nutrition Log");
 		await waitFor(() =>
 			expect(api.delete).toHaveBeenCalledWith("/nutrition/7"),
 		);
@@ -382,7 +382,7 @@ describe("DayDetail — tap, swipe and ••• menus", () => {
 
 	it("opens Edit day and Rename from the menus", async () => {
 		renderWith();
-		await chooseFromMenu("More actions for nutrition", "Edit day");
+		await chooseFromMenu("More actions for nutrition", "Edit Day");
 		expect(screen.getByTestId("dayinfo-modal")).toBeInTheDocument();
 
 		await chooseFromMenu("More actions for workout", "Rename");
@@ -404,7 +404,7 @@ describe("DayDetail — tap, swipe and ••• menus", () => {
 			screen.getByRole("button", { name: "More actions for workout" }),
 		);
 		expect(
-			screen.queryByRole("menuitem", { name: "Delete workout" }),
+			screen.queryByRole("menuitem", { name: "Delete Workout" }),
 		).not.toBeInTheDocument();
 		for (const row of ["Weight", "Steps", "Bench Press"]) {
 			expect(
@@ -416,7 +416,7 @@ describe("DayDetail — tap, swipe and ••• menus", () => {
 			screen.getByRole("button", { name: "More actions for nutrition" }),
 		);
 		expect(
-			screen.queryByRole("menuitem", { name: "Delete nutrition log" }),
+			screen.queryByRole("menuitem", { name: "Delete Nutrition Log" }),
 		).not.toBeInTheDocument();
 		expect(
 			screen.getByRole("button", { name: "Edit weight" }),

@@ -78,13 +78,20 @@ class SharedCalendarFlowIT extends IntegrationTestBase {
         mockMvc.perform(get("/api/shared-calendar").header("Authorization", "Bearer " + bobToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.entries[?(@.username == 'calendar_alice')]", hasSize(1)))
-                .andExpect(jsonPath("$.entries[?(@.username == 'calendar_bob')]", hasSize(0)))
+                // Bob still sees his own days, marked as not shared
+                .andExpect(jsonPath("$.entries[?(@.username == 'calendar_bob')]", hasSize(1)))
+                .andExpect(jsonPath("$.sharing").value(false))
                 .andExpect(jsonPath("$.entries[0].sessionDate").value(today))
                 .andExpect(jsonPath("$.entries[0].sessionName").value("Test"))
                 .andExpect(jsonPath("$.entries[0].sets", hasSize(1)))
                 .andExpect(jsonPath("$.entries[0].sets[0].exerciseName").value("Bench Press"))
                 .andExpect(jsonPath("$.entries[0].sets[0].reps").value(5))
                 .andExpect(jsonPath("$.entries[0].sets[0].weightLbs").value(185.0));
+
+        // ...but Alice, his friend, doesn't
+        mockMvc.perform(get("/api/shared-calendar").header("Authorization", "Bearer " + aliceToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.entries[?(@.username == 'calendar_bob')]", hasSize(0)));
     }
 
     @Test

@@ -18,7 +18,7 @@ export default function BodyWeightAverage() {
 	const [logging, setLogging] = useState(false);
 	const today = localDateStr(new Date());
 	const average = sevenDayAverage(Array.isArray(weights) ? weights : [], today);
-	const title = "Body weight · 7-day average";
+	const title = "Body Weight · 7-Day Average";
 
 	let detail;
 	if (average?.count === 1) {
@@ -70,7 +70,7 @@ export default function BodyWeightAverage() {
 							className="btn btn-sm btn-primary bw-average-log"
 							onClick={() => setLogging(true)}
 						>
-							Log weight
+							Log Weight
 						</button>
 					</>
 				)}

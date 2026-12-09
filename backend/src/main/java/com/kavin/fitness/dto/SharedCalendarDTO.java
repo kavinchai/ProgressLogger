@@ -16,6 +16,9 @@ public class SharedCalendarDTO {
     private int totalUsers;
     private List<Entry> entries;
 
+    /** Whether the viewer shares their own days with friends. */
+    private boolean sharing;
+
     @Getter
     @Setter
     @NoArgsConstructor

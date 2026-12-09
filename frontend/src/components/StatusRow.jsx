@@ -40,11 +40,11 @@ export default function StatusRow({ status, title, detail }) {
 	);
 }
 
-/** The row for something not logged yet: a dashed circle and "+ Add". */
+/** The row for something not logged yet: a dashed circle and "Add". */
 export function AddRow({
 	title,
 	label,
-	action = "+ Add",
+	action = "Add",
 	onClick,
 	className = "",
 }) {

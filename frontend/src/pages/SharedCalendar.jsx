@@ -108,7 +108,7 @@ function WorkoutDetails({ sets }) {
 					<span className="set-pills">
 						{g.sets.map((s, i) => (
 							<span key={i} className="set-pill" data-testid="set-pill">
-								{s.reps ?? "--"}
+								{s.reps ?? "—"}
 							</span>
 						))}
 					</span>
@@ -270,7 +270,7 @@ export default function SharedCalendar({ refreshKey, noFriends, onAddFriend }) {
 			prompt || (
 				<div className="sc-empty">
 					Nothing to show yet. Your friends' workouts show up here while they
-					keep <b>Show my calendar to friends</b> on in Settings.
+					keep <b>Show My Calendar to Friends</b> on in Settings.
 				</div>
 			)
 		);
@@ -288,6 +288,12 @@ export default function SharedCalendar({ refreshKey, noFriends, onAddFriend }) {
 	return (
 		<div className="sc-wrap">
 			{prompt}
+			{data.sharing === false && (
+				<p className="sc-private">
+					Only you see your days. Turn on <b>Show My Calendar to Friends</b> in
+					Settings to share them.
+				</p>
+			)}
 			<PeriodNav
 				title={label}
 				sub={`${trainedDays} ${trainedDays === 1 ? "day" : "days"} with workouts`}

@@ -81,14 +81,20 @@ public class SharedCalendarPage {
         }
     }
 
-    /**
-     * True once the day panel (or the empty state: nothing shared yet, or the
-     * Add friends prompt) has rendered and does not list the username.
-     */
-    public boolean isUsernameAbsentFromCalendar(String username) {
-        page.locator(".sc-side, " + EMPTY).first()
-                .waitFor(new Locator.WaitForOptions().setTimeout(5000));
-        return userRow(username).count() == 0;
+    /** True once the "Only you see your days" note shows (calendar sharing off). */
+    public boolean isPrivateNoteVisible() {
+        try {
+            page.locator(".sc-private").waitFor(new Locator.WaitForOptions().setTimeout(5000));
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    /** True when the calendar has rendered without the "Only you see your days" note. */
+    public boolean isPrivateNoteAbsent() {
+        page.locator(GRID).first().waitFor(new Locator.WaitForOptions().setTimeout(5000));
+        return page.locator(".sc-private").count() == 0;
     }
 
     /** Opens the lifter's row in the day panel to show their sets. */

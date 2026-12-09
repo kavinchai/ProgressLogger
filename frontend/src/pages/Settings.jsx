@@ -19,7 +19,7 @@ import {
 	User,
 } from "lucide-react";
 import Modal from "../components/Modal";
-import { PageHeader } from "../components/ios/Ios";
+import { PageHeader, Switch as IosSwitch } from "../components/ios/Ios";
 import useUserProfile from "../hooks/useUserProfile";
 import useAuthStore from "../store/authStore";
 import useWeightUnit from "../hooks/useWeightUnit";
@@ -314,16 +314,11 @@ function Switch({ ariaLabel, on, saving, onToggle }) {
 	return (
 		<>
 			{saving && <span className="settings-saved">Saving…</span>}
-			<button
-				type="button"
-				className={"settings-switch" + (on ? " on" : "")}
-				aria-label={ariaLabel}
-				aria-pressed={on}
+			<IosSwitch
+				checked={on}
+				onChange={() => onToggle()}
+				label={ariaLabel}
 				disabled={saving}
-				onClick={() => {
-					tapSelection();
-					onToggle();
-				}}
 			/>
 		</>
 	);
@@ -416,7 +411,7 @@ function GoalsForm({ goals, saving, error, saveGoals, onSaved, onCancel }) {
 			</p>
 			{error && <p className="settings-error">{error}</p>}
 			<FormActions
-				submitLabel="Save goals"
+				submitLabel="Save Goals"
 				busy={saving}
 				disabled={!dirty}
 				onCancel={onCancel}
@@ -446,7 +441,7 @@ function StepsGoalForm({ goals, saving, error, saveGoals, onSaved, onCancel }) {
 	return (
 		<form className="settings-form" onSubmit={handleSubmit}>
 			<div className="settings-fields">
-				<Field id="stepsTarget" label="Steps per day">
+				<Field id="stepsTarget" label="Steps per Day">
 					<span className="settings-suffix">
 						<input
 							id="stepsTarget"
@@ -464,7 +459,7 @@ function StepsGoalForm({ goals, saving, error, saveGoals, onSaved, onCancel }) {
 			</div>
 			{error && <p className="settings-error">{error}</p>}
 			<FormActions
-				submitLabel="Save steps goal"
+				submitLabel="Save Steps Goal"
 				busy={saving}
 				disabled={!dirty}
 				onCancel={onCancel}
@@ -477,7 +472,7 @@ function StepsGoalForm({ goals, saving, error, saveGoals, onSaved, onCancel }) {
 
 function CurrentPassword({ value, onChange }) {
 	return (
-		<Field id="currentPassword" label="Current password">
+		<Field id="currentPassword" label="Current Password">
 			<input
 				id="currentPassword"
 				type="password"
@@ -492,7 +487,7 @@ function CurrentPassword({ value, onChange }) {
 }
 
 // Accounts created with Apple have no password until they set one, so the
-// account forms skip "Current password" for them (hasPassword false).
+// account forms skip "Current Password" for them (hasPassword false).
 function UsernameForm({ hasPassword, onDone, onCancel }) {
 	const login = useAuthStore((s) => s.login);
 	const [newUsername, setNewUsername] = useState("");
@@ -524,7 +519,7 @@ function UsernameForm({ hasPassword, onDone, onCancel }) {
 	return (
 		<form className="settings-form" onSubmit={handleSubmit}>
 			<div className="settings-fields settings-fields-2">
-				<Field id="newUsername" label="New username">
+				<Field id="newUsername" label="New Username">
 					<input
 						id="newUsername"
 						type="text"
@@ -549,7 +544,7 @@ function UsernameForm({ hasPassword, onDone, onCancel }) {
 			</div>
 			{error && <p className="settings-error">{error}</p>}
 			<FormActions
-				submitLabel="Save username"
+				submitLabel="Save Username"
 				busy={busy}
 				onCancel={onCancel}
 			/>
@@ -591,7 +586,7 @@ function EmailForm({ currentEmail, hasPassword, onDone, onCancel }) {
 	return (
 		<form className="settings-form" onSubmit={handleSubmit}>
 			<div className="settings-fields settings-fields-2">
-				<Field id="newEmail" label="New email">
+				<Field id="newEmail" label="New Email">
 					<input
 						id="newEmail"
 						type="email"
@@ -611,7 +606,7 @@ function EmailForm({ currentEmail, hasPassword, onDone, onCancel }) {
 				)}
 			</div>
 			{error && <p className="settings-error">{error}</p>}
-			<FormActions submitLabel="Save email" busy={busy} onCancel={onCancel} />
+			<FormActions submitLabel="Save Email" busy={busy} onCancel={onCancel} />
 		</form>
 	);
 }
@@ -656,7 +651,7 @@ function PasswordForm({ hasPassword, onDone, onCancel }) {
 		<form className="settings-form" onSubmit={handleSubmit}>
 			<div className="settings-fields">
 				{hasPassword && (
-					<Field id="currentPassword" label="Current password">
+					<Field id="currentPassword" label="Current Password">
 						<input
 							id="currentPassword"
 							type={type}
@@ -668,7 +663,7 @@ function PasswordForm({ hasPassword, onDone, onCancel }) {
 						/>
 					</Field>
 				)}
-				<Field id="newPassword" label="New password">
+				<Field id="newPassword" label="New Password">
 					<input
 						id="newPassword"
 						type={type}
@@ -679,7 +674,7 @@ function PasswordForm({ hasPassword, onDone, onCancel }) {
 						required
 					/>
 				</Field>
-				<Field id="confirmPassword" label="Confirm new password">
+				<Field id="confirmPassword" label="Confirm New Password">
 					<input
 						id="confirmPassword"
 						type={type}
@@ -697,12 +692,12 @@ function PasswordForm({ hasPassword, onDone, onCancel }) {
 					checked={show}
 					onChange={(e) => setShow(e.target.checked)}
 				/>
-				Show passwords
+				Show Passwords
 			</label>
 			<p className="settings-hint">At least {MIN_PASSWORD} characters.</p>
 			{error && <p className="settings-error">{error}</p>}
 			<FormActions
-				submitLabel={hasPassword ? "Update password" : "Set password"}
+				submitLabel={hasPassword ? "Update Password" : "Set Password"}
 				busy={busy}
 				onCancel={onCancel}
 			/>
@@ -770,7 +765,7 @@ function DeleteAccountForm({ hasPassword, onDeleted }) {
 				type="submit"
 				disabled={busy}
 			>
-				{busy ? "Deleting..." : "Permanently delete"}
+				{busy ? "Deleting..." : "Permanently Delete"}
 			</button>
 		</form>
 	);
@@ -946,16 +941,16 @@ function AppleHealthRow() {
 						run(connected ? () => syncHealth(MANUAL_SYNC_DAYS) : connectHealth)
 					}
 				>
-					{busy ? "Importing…" : connected ? "Sync now" : "Connect"}
+					{busy ? "Importing…" : connected ? "Sync Now" : "Connect"}
 				</button>
 			</Row>
 			{connected && (
 				<Row
-					label="Update steps automatically"
+					label="Update Steps Automatically"
 					hint="From Apple Health, each time you open the app"
 				>
 					<Switch
-						ariaLabel="Update steps automatically"
+						ariaLabel="Update Steps Automatically"
 						on={autoSteps}
 						onToggle={toggleAutoSteps}
 					/>
@@ -1045,7 +1040,7 @@ function PrivacyGroup() {
 			) : (
 				<>
 					<Row
-						label="Show my lifts to friends"
+						label="Show My Lifts to Friends"
 						hint={leaderboardHint}
 						icon={Trophy}
 						iconColor="#4f46e5"
@@ -1058,7 +1053,7 @@ function PrivacyGroup() {
 						/>
 					</Row>
 					<Row
-						label="Show my calendar to friends"
+						label="Show My Calendar to Friends"
 						hint="The days you trained"
 						icon={CalendarDays}
 						iconColor="#4f46e5"
@@ -1080,7 +1075,7 @@ function PrivacyGroup() {
 				never shared.
 			</p>
 			<Link to="/privacy" className="settings-row settings-row-button">
-				<span className="settings-row-label">Privacy policy</span>
+				<span className="settings-row-label">Privacy Policy</span>
 				<span className="settings-chevron" aria-hidden="true">
 					›
 				</span>
@@ -1170,7 +1165,7 @@ function DataGroup() {
 	return (
 		<Group title="Data">
 			<Row
-				label="Export a backup"
+				label="Export a Backup"
 				icon={Download}
 				iconColor="#7b7f8c"
 				hint={hasData ? null : "Log some data to enable export."}
@@ -1195,7 +1190,7 @@ function DataGroup() {
 				</button>
 			</Row>
 			<Row
-				label="Import a backup"
+				label="Import a Backup"
 				icon={Upload}
 				iconColor="#7b7f8c"
 				hint="Restore a JSON export. Duplicates are skipped."
@@ -1206,7 +1201,7 @@ function DataGroup() {
 					disabled={importing}
 					onClick={() => fileInputRef.current?.click()}
 				>
-					{importing ? "Importing..." : "Choose JSON file"}
+					{importing ? "Importing..." : "Choose JSON File"}
 				</button>
 				<input
 					ref={fileInputRef}
@@ -1224,7 +1219,7 @@ function DataGroup() {
 // ── Page ────────────────────────────────────────────────────────────────────
 
 // Assume a password unless the server says otherwise, so the forms never
-// drop "Current password" for an account that has one.
+// drop "Current Password" for an account that has one.
 function signInMethods(data) {
 	return {
 		appleConnected: data?.appleConnected === true,
@@ -1291,7 +1286,7 @@ export default function Settings() {
 
 			<Group title="Goals">
 				<EditRow
-					label="Calorie & protein goals"
+					label="Calorie & Protein Goals"
 					icon={Flame}
 					iconColor="#d9622b"
 					value={goalsSummary}
@@ -1310,7 +1305,7 @@ export default function Settings() {
 					/>
 				</EditRow>
 				<EditRow
-					label="Daily steps goal"
+					label="Daily Steps Goal"
 					icon={Footprints}
 					iconColor="#2f7ad6"
 					value={
@@ -1335,9 +1330,9 @@ export default function Settings() {
 			</Group>
 
 			<Group title="Preferences">
-				<Row label="Weight unit" icon={Ruler} iconColor="#5c5f6b">
+				<Row label="Weight Unit" icon={Ruler} iconColor="#5c5f6b">
 					<Segmented
-						label="Weight unit"
+						label="Weight Unit"
 						options={[
 							{ value: "lbs", label: "lbs" },
 							{ value: "kg", label: "kg" },
@@ -1369,8 +1364,8 @@ export default function Settings() {
 					onClick={() => navigate("/claude-setup")}
 				>
 					<RowIcon icon={Sparkles} color="#c06a3f" />
-					<span className="settings-row-label">Claude integration</span>
-					<span className="settings-value">Set up</span>
+					<span className="settings-row-label">Claude Integration</span>
+					<span className="settings-value">Set Up</span>
 					<span className="settings-chevron" aria-hidden="true">
 						›
 					</span>
@@ -1446,14 +1441,14 @@ export default function Settings() {
 					>
 						<RowIcon icon={Trash2} color="#c4361c" />
 						<span className="settings-row-main">
-							<span className="settings-row-label">Delete account</span>
+							<span className="settings-row-label">Delete Account</span>
 						</span>
 						<span className="settings-chevron" aria-hidden="true">
 							›
 						</span>
 					</button>
 					{openRow === "delete" && (
-						<Modal title="Delete account" onClose={() => toggleRow("delete")}>
+						<Modal title="Delete Account" onClose={() => toggleRow("delete")}>
 							<DeleteAccountForm
 								hasPassword={signIn.passwordSet}
 								onDeleted={clearAuth}
@@ -1465,14 +1460,14 @@ export default function Settings() {
 
 			<SecurityGroup />
 
-			<section className="settings-group" aria-label="Log out">
+			<section className="settings-group" aria-label="Log Out">
 				<div className="settings-list">
 					<button
 						type="button"
 						className="settings-row settings-row-button settings-logout"
 						onClick={logout}
 					>
-						<span className="settings-row-label">Log out</span>
+						<span className="settings-row-label">Log Out</span>
 					</button>
 				</div>
 			</section>

@@ -80,8 +80,8 @@ const VIEW_OPTIONS = [
 	{ value: "friends", label: "Friends" },
 ];
 const PERIOD_OPTIONS = [
-	{ value: "month", label: "This month" },
-	{ value: "all", label: "All time" },
+	{ value: "month", label: "This Month" },
+	{ value: "all", label: "All Time" },
 ];
 
 function Rank({ n }) {
@@ -134,7 +134,7 @@ function LiftChips({ choices, ranks, value, onChange, onChoose }) {
 				<button
 					type="button"
 					className="lb-chip lb-chip-edit"
-					aria-label="Edit lifts"
+					aria-label="Edit Lifts"
 					onClick={onChoose}
 				>
 					<SlidersHorizontal size={18} aria-hidden="true" />
@@ -322,7 +322,7 @@ function StandingNotice({ me, chosen }) {
 	if (!me.sharing) {
 		text = (
 			<>
-				Turn on <b>Show my lifts to friends</b> in{" "}
+				Turn on <b>Show My Lifts to Friends</b> in{" "}
 				<Link to="/settings">Settings</Link> to see where you rank.
 			</>
 		);
@@ -351,7 +351,7 @@ function NewBests({ boards, me, period, setLabel }) {
 	return (
 		<section className="lb-section" aria-labelledby="lb-new-bests">
 			<h2 id="lb-new-bests" className="lb-section-title">
-				{period === "month" ? "New bests" : "Latest bests"}
+				{period === "month" ? "New Bests" : "Latest Bests"}
 			</h2>
 			<ol className="lb-feed">
 				{items.map((e) => (
@@ -383,7 +383,7 @@ function MostActive({ users, activity, me }) {
 	return (
 		<section className="lb-section" aria-labelledby="lb-most-active">
 			<h2 id="lb-most-active" className="lb-section-title">
-				Most active
+				Most Active
 			</h2>
 			<div className={"lb-tiles" + (mine ? "" : " lb-tiles--one")}>
 				<div className="lb-tile">
@@ -458,7 +458,7 @@ const STEPS = [
 function Steps() {
 	return (
 		<section className="lb-card">
-			<h2 className="lb-card-title lb-steps-title">How it works</h2>
+			<h2 className="lb-card-title lb-steps-title">How It Works</h2>
 			<ol className="lb-steps">
 				{STEPS.map(([title, text], i) => (
 					<li key={title}>
@@ -508,7 +508,7 @@ function statusMessage(data, error) {
 	if (data.totalUsers > 0) return null;
 	return (
 		<p className="lb-empty">
-			Nothing to show yet. Keep <b>Show my lifts to friends</b> on in{" "}
+			Nothing to show yet. Keep <b>Show My Lifts to Friends</b> on in{" "}
 			<Link to="/settings">Settings</Link> to get on the board.
 		</p>
 	);
@@ -522,10 +522,10 @@ function PublicCommunity() {
 				<span className="lb-brand">Progress Logger</span>
 				<span className="lb-spacer" />
 				<Link to="/login" className="btn btn-ghost">
-					Sign in
+					Sign In
 				</Link>
 				<Link to="/login?mode=signup" className="btn btn-primary">
-					Create free account
+					Create Free Account
 				</Link>
 			</header>
 			<div className="lb-wrap">
@@ -540,12 +540,12 @@ function PublicCommunity() {
 			</div>
 			{/* Phones: pinned to the bottom, in thumb reach (the top bar's
 			    buttons show on wider screens instead). */}
-			<section className="lb-get-started" aria-label="Get started">
+			<section className="lb-get-started" aria-label="Get Started">
 				<Link to="/login?mode=signup" className="btn btn-primary">
-					Create free account
+					Create Free Account
 				</Link>
 				<p>
-					I already have an account · <Link to="/login">Sign in</Link>
+					I already have an account · <Link to="/login">Sign In</Link>
 				</p>
 			</section>
 		</div>
@@ -745,7 +745,7 @@ function SignedInCommunity() {
 					}))}
 					chosen={choices}
 					defaults={liftChoices(boards, new Set(FEATURED))}
-					recentLabel="All lifts"
+					recentLabel="All Lifts"
 					onSave={(names) => {
 						saveChoice(names);
 						setChoosing(false);

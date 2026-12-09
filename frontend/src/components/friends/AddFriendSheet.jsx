@@ -104,7 +104,7 @@ export default function AddFriendSheet({ onClose }) {
 
 	return (
 		<Modal
-			title="Add friend"
+			title="Add Friend"
 			onClose={onClose}
 			form={{
 				id: "add-friend-form",
@@ -174,17 +174,17 @@ export default function AddFriendSheet({ onClose }) {
 							onClick={send}
 							disabled={busy}
 						>
-							Send invite
+							Send Invite
 						</button>
 					)}
 					{relation === "FRIENDS" && <span className="fr-ok">✓ Friends</span>}
 					{relation === "SENT" && (
 						<span className="fr-found-row">
-							<span className="fr-muted">Invite sent</span>
+							<span className="fr-muted">Invite Sent</span>
 							<button
 								type="button"
 								className="fr-btn fr-btn-quiet"
-								aria-label="Cancel invite"
+								aria-label="Cancel Invite"
 								onClick={cancel}
 								disabled={busy}
 							>

@@ -16,11 +16,11 @@ import java.time.LocalDate;
  * The calendar shows you and your friends. Sharing starts on for new
  * accounts; setup turns it off so each run starts from the same place.
  *
- *   1. With shareCalendar=false, the user's workout does NOT appear on the
- *      Shared Calendar tab of the leaderboard.
- *   2. Toggling "Show my calendar to friends" ON in Settings makes the user's
- *      workout appear on the Shared Calendar.
- *   3. Toggling OFF removes them again.
+ *   1. With shareCalendar=false, the user still sees their own workout, with an
+ *      "Only you see your days" note, and their friend's calendar leaves it out.
+ *   2. Toggling "Show My Calendar to Friends" ON in Settings drops the note and
+ *      puts the workout on the friend's calendar.
+ *   3. Toggling OFF brings the note back and takes it off the friend's calendar.
  */
 public class SharedCalendarTest extends BaseTest {
     private SharedCalendarPage calendar;
@@ -75,8 +75,17 @@ public class SharedCalendarTest extends BaseTest {
         }
     }
 
+    /** Whether the friend's own calendar (fetched as the friend) includes the user. */
+    private boolean friendSeesUser() {
+        var res = friendApi.get("/shared-calendar");
+        if (res.statusCode() != 200 || !res.body().contains("\"username\":\"" + friend + "\"")) {
+            throw new AssertionError("Friend's calendar didn't load: " + res.statusCode());
+        }
+        return res.body().contains("\"username\":\"" + testUsername + "\"");
+    }
+
     @Test(priority = 2, dependsOnMethods = "sharedCalendarHasSubnavTab")
-    public void calendarHidesUserByDefault() {
+    public void calendarShowsOwnDaysPrivatelyByDefault() {
         step("switch to Shared Calendar with shareCalendar=false");
         calendar.open(baseUrl);
         calendar.clickSharedCalendarTab();
@@ -86,13 +95,20 @@ public class SharedCalendarTest extends BaseTest {
         if (!calendar.isUsernameOnCalendar(friend)) {
             throw new AssertionError("Expected friend '" + friend + "' on the shared calendar");
         }
-        if (!calendar.isUsernameAbsentFromCalendar(testUsername)) {
+        if (!calendar.isUsernameOnCalendar(testUsername)) {
             throw new AssertionError("Expected user '" + testUsername
-                    + "' NOT on shared calendar when shareCalendar=false");
+                    + "' to see their own days with shareCalendar=false");
+        }
+        if (!calendar.isPrivateNoteVisible()) {
+            throw new AssertionError("Expected the 'Only you see your days' note");
+        }
+        if (friendSeesUser()) {
+            throw new AssertionError("Friend should NOT see '" + testUsername
+                    + "' when shareCalendar=false");
         }
     }
 
-    @Test(priority = 3, dependsOnMethods = "calendarHidesUserByDefault")
+    @Test(priority = 3, dependsOnMethods = "calendarShowsOwnDaysPrivatelyByDefault")
     public void enablingToggleShowsUserOnCalendar() {
         step("toggle Show my calendar to friends ON via Settings");
         settings.open(baseUrl);
@@ -109,6 +125,12 @@ public class SharedCalendarTest extends BaseTest {
         if (!calendar.isUsernameOnCalendar(testUsername)) {
             throw new AssertionError("Expected user '" + testUsername
                     + "' on shared calendar after enabling shareCalendar");
+        }
+        if (!calendar.isPrivateNoteAbsent()) {
+            throw new AssertionError("Expected no 'Only you see your days' note while sharing");
+        }
+        if (!friendSeesUser()) {
+            throw new AssertionError("Expected friend to see '" + testUsername + "' while sharing");
         }
 
         step("verify session name appears in today's day panel");
@@ -163,9 +185,12 @@ public class SharedCalendarTest extends BaseTest {
         if (!calendar.isUsernameOnCalendar(friend)) {
             throw new AssertionError("Expected friend '" + friend + "' on the shared calendar");
         }
-        if (!calendar.isUsernameAbsentFromCalendar(testUsername)) {
-            throw new AssertionError("Expected user '" + testUsername
-                    + "' NOT on shared calendar after disabling shareCalendar");
+        if (!calendar.isPrivateNoteVisible()) {
+            throw new AssertionError("Expected the 'Only you see your days' note after disabling");
+        }
+        if (friendSeesUser()) {
+            throw new AssertionError("Friend should NOT see '" + testUsername
+                    + "' after disabling shareCalendar");
         }
 
         step("cleanup");

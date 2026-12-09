@@ -25,7 +25,7 @@ public class ForgotPasswordPage {
         return this;
     }
 
-    /** Sends the code request and waits for the "Check your email" step. */
+    /** Sends the code request and waits for the "Check Your Email" step. */
     public ForgotPasswordPage requestCode(String identifier) {
         page.locator(IDENTIFIER).fill(identifier);
         page.locator(SUBMIT).click();
@@ -35,7 +35,7 @@ public class ForgotPasswordPage {
 
     public boolean isOnCodeStep() {
         return page.getByRole(AriaRole.HEADING,
-                new Page.GetByRoleOptions().setName("Check your email")).isVisible();
+                new Page.GetByRoleOptions().setName("Check Your Email")).isVisible();
     }
 
     public void submitCode(String code, String newPassword) {
@@ -56,7 +56,7 @@ public class ForgotPasswordPage {
         }
     }
 
-    /** Follows "‹ Sign in" back to the login page. */
+    /** Follows "‹ Sign In" back to the login page. */
     public void backToSignIn() {
         page.locator("a.login-back").click();
         page.locator("#username").waitFor();

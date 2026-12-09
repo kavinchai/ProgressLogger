@@ -11,9 +11,9 @@ import {
 // Lives in its own file so recharts is only downloaded when a chart is shown.
 export default function StrengthLineChart({
 	chartData,
-	minVal,
-	maxVal,
-	pad,
+	yTicks,
+	xTicks,
+	dateLabel,
 	unit,
 }) {
 	return (
@@ -28,7 +28,13 @@ export default function StrengthLineChart({
 					vertical={false}
 				/>
 				<XAxis
-					dataKey="label"
+					dataKey="t"
+					type="number"
+					scale="time"
+					domain={["dataMin", "dataMax"]}
+					ticks={xTicks}
+					tickFormatter={dateLabel}
+					padding={{ left: 12, right: 12 }}
 					tick={{
 						fill: "var(--muted)",
 						fontSize: 11,
@@ -38,7 +44,9 @@ export default function StrengthLineChart({
 					tickLine={false}
 				/>
 				<YAxis
-					domain={[minVal - pad, maxVal + pad]}
+					domain={[yTicks[0], yTicks[yTicks.length - 1]]}
+					ticks={yTicks}
+					interval={0}
 					tick={{
 						fill: "var(--muted)",
 						fontSize: 11,
@@ -50,10 +58,12 @@ export default function StrengthLineChart({
 					width={48}
 				/>
 				<Tooltip
-					content={({ active, payload, label }) =>
+					content={({ active, payload }) =>
 						active && payload?.length ? (
 							<div className="chart-tooltip">
-								<div className="chart-tooltip-label">{label}</div>
+								<div className="chart-tooltip-label">
+									{payload[0].payload.label}
+								</div>
 								<div className="chart-tooltip-value">
 									{payload[0].value} {unit}
 									{payload[0].payload.isPR && (

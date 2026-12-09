@@ -85,10 +85,10 @@ public class HistoryPageTest extends BaseTest {
         } catch (Exception ignored) {}
     }
 
-    /** The card's title, e.g. "Sunday, December 6". */
+    /** The date in the card's title, e.g. "Sun, Dec 6" (after "Today · " / "Yesterday · "). */
     private static String longDay(LocalDate d) {
-        return d.getDayOfWeek().getDisplayName(TextStyle.FULL, Locale.US) + ", "
-                + d.getMonth().getDisplayName(TextStyle.FULL, Locale.US) + " " + d.getDayOfMonth();
+        return d.getDayOfWeek().getDisplayName(TextStyle.SHORT, Locale.US) + ", "
+                + d.getMonth().getDisplayName(TextStyle.SHORT, Locale.US) + " " + d.getDayOfMonth();
     }
 
     /** The sheet's title and the week column labels, e.g. "Sun, Dec 6". */

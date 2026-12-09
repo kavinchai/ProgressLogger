@@ -17,6 +17,13 @@
 	color: var(--danger, #d33);
 }
 
+/* "Only you see your days" while calendar sharing is off. */
+.sc-private {
+	margin: 0 4px 12px;
+	font-size: var(--fs-sm);
+	color: var(--muted);
+}
+
 .ios-period-nav .ios-link {
 	margin-right: 4px;
 }

@@ -127,7 +127,7 @@ export default function EditExerciseModal({
 							onClick={() => setDeletePhase("confirm")}
 							disabled={saving}
 						>
-							Delete exercise
+							Delete Exercise
 						</button>
 					)}
 					{deletePhase === "confirm" && (
@@ -138,14 +138,14 @@ export default function EditExerciseModal({
 								onClick={deleteExercise}
 								disabled={saving}
 							>
-								Confirm delete
+								Confirm Delete
 							</button>
 							<button
 								type="button"
 								className="sheet-row-button"
 								onClick={() => setDeletePhase(null)}
 							>
-								Keep exercise
+								Keep Exercise
 							</button>
 						</>
 					)}

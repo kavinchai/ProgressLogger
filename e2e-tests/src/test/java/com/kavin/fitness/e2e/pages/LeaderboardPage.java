@@ -165,11 +165,11 @@ public class LeaderboardPage {
     // ── Choose lifts dialog (signed in) ──────────────────────────────────────
 
     private Locator chooser() {
-        return page.getByRole(AriaRole.DIALOG, new Page.GetByRoleOptions().setName("Choose lifts"));
+        return page.getByRole(AriaRole.DIALOG, new Page.GetByRoleOptions().setName("Choose Lifts"));
     }
 
     public void openChooser() {
-        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Edit lifts")).click();
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Edit Lifts")).click();
         chooser().waitFor();
     }
 

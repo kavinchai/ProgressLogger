@@ -179,7 +179,10 @@ export default function SwipeRow({
 					{onOpen && (
 						<ChevronRight
 							size={16}
-							className="swipe-row-chevron"
+							className={
+								"swipe-row-chevron" +
+								(onDelete ? " swipe-row-chevron--menu" : "")
+							}
 							aria-hidden="true"
 						/>
 					)}

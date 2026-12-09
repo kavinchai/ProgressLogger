@@ -8,7 +8,7 @@ import com.microsoft.playwright.options.Cookie;
 import org.testng.annotations.Test;
 
 /**
- * "Keep me signed in" on the sign-in page decides how long the sign-in cookie lasts:
+ * "Keep Me Signed In" on the sign-in page decides how long the sign-in cookie lasts:
  * 30 days when ticked, 1 day when not. Each test signs in from a fresh browser context.
  */
 public class KeepSignedInTest extends BaseTest {

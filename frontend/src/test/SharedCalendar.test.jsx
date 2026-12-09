@@ -416,3 +416,22 @@ describe("SharedCalendar — phone, redesigned", () => {
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 	});
 });
+
+describe("SharedCalendar — your own days", () => {
+	it("says only you see your days while calendar sharing is off", async () => {
+		mockApiGet.mockResolvedValue({
+			data: { ...CALENDAR_DATA, sharing: false },
+		});
+		renderCalendar();
+		expect(
+			await screen.findByText(/only you see your days/i),
+		).toBeInTheDocument();
+	});
+
+	it("has no such note while you share", async () => {
+		mockApiGet.mockResolvedValue({ data: { ...CALENDAR_DATA, sharing: true } });
+		renderCalendar();
+		await screen.findByText(/days? with workouts/);
+		expect(screen.queryByText(/only you see your days/i)).toBeNull();
+	});
+});

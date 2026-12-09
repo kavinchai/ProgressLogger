@@ -214,7 +214,7 @@ export default function WorkoutBuilderModal({
 								className="btn btn-sm"
 								onClick={saveAsTyped}
 							>
-								Save as typed
+								Save as Typed
 							</button>
 						</div>
 					</dialog>

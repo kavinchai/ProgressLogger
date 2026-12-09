@@ -38,7 +38,7 @@ export default function ExerciseRow({
 				<span className="set-pills">
 					{sets.map((s) => (
 						<span key={s.id} className="set-pill">
-							{s.reps ?? "--"}
+							{s.reps ?? "—"}
 						</span>
 					))}
 				</span>

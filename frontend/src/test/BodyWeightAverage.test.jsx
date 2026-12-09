@@ -30,7 +30,7 @@ describe("BodyWeightAverage", () => {
 		]);
 		render(<BodyWeightAverage />);
 		const section = screen.getByRole("region", {
-			name: "Body weight · 7-day average",
+			name: "Body Weight · 7-Day Average",
 		});
 		expect(section).toHaveTextContent("172 lbs");
 		expect(section).toHaveTextContent("From 3 weigh-ins");
@@ -64,7 +64,7 @@ describe("BodyWeightAverage", () => {
 			"No weigh-ins in the last 7 days",
 		);
 		expect(screen.queryByText(/180/)).not.toBeInTheDocument();
-		await userEvent.click(screen.getByRole("button", { name: "Log weight" }));
+		await userEvent.click(screen.getByRole("button", { name: "Log Weight" }));
 		expect(screen.getByTestId("weight-modal")).toHaveTextContent(today);
 	});
 

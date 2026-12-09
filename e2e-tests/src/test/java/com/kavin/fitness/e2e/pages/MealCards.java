@@ -63,13 +63,13 @@ public class MealCards {
     public void skipMeal(String slot) {
         button("+ Add " + slot).click();
         sheet().getByRole(AriaRole.SWITCH, new Locator.GetByRoleOptions()
-                .setName("Skipped " + slot.toLowerCase()).setExact(true)).click();
+                .setName("Skipped " + slot).setExact(true)).click();
         saveSheet();
     }
 
-    /** "Add meal": names the meal, fills it and saves it. */
+    /** "Add Meal": names the meal, fills it and saves it. */
     public void addExtraMeal(String label, String name, String calories, String protein) {
-        button("Add meal").click();
+        button("Add Meal").click();
         field("Meal name").fill(label);
         fillFields(name, calories, protein);
         saveSheet();

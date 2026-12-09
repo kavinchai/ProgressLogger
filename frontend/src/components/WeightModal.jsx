@@ -4,6 +4,7 @@ import { errorMessage } from "../utils/errors";
 import { tapSuccess } from "../native/haptics";
 import Modal from "./Modal";
 import SheetField from "./SheetField";
+import { localDateStr } from "../utils/date";
 import useWeightUnit from "../hooks/useWeightUnit";
 
 export default function WeightModal({
@@ -14,7 +15,7 @@ export default function WeightModal({
 }) {
 	const formId = useId();
 	const { unit, toDisplay, fromDisplay } = useWeightUnit();
-	const [date, setDate] = useState(existing?.logDate ?? prefillDate ?? "");
+	const date = existing?.logDate ?? prefillDate ?? localDateStr(new Date());
 	const [weight, setWeight] = useState(
 		existing?.weightLbs != null ? String(toDisplay(existing.weightLbs)) : "",
 	);
@@ -50,13 +51,6 @@ export default function WeightModal({
 			<form id={formId} className="modal-form" onSubmit={submit}>
 				{err && <div className="modal-error">{err}</div>}
 				<div className="sheet-group">
-					<SheetField
-						label="Date"
-						type="date"
-						value={date}
-						onChange={(e) => setDate(e.target.value)}
-						required
-					/>
 					<SheetField
 						label="Weight"
 						type="number"

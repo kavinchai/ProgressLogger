@@ -40,14 +40,14 @@ describe("MoreMenu", () => {
 
 	it("marks destructive actions and keeps them last", async () => {
 		renderMenu([
-			{ label: "Delete workout", onSelect: vi.fn(), destructive: true },
+			{ label: "Delete Workout", onSelect: vi.fn(), destructive: true },
 			{ label: "Rename", onSelect: vi.fn() },
 		]);
 		await userEvent.click(trigger());
 		const items = screen.getAllByRole("menuitem");
 		expect(items.map((i) => i.textContent)).toEqual([
 			"Rename",
-			"Delete workout",
+			"Delete Workout",
 		]);
 		expect(items[1]).toHaveClass("more-menu-item--danger");
 	});
@@ -55,10 +55,10 @@ describe("MoreMenu", () => {
 	it("leaves out hidden actions", async () => {
 		renderMenu([
 			{ label: "Rename", onSelect: vi.fn() },
-			{ label: "Edit workout", onSelect: vi.fn(), hidden: true },
+			{ label: "Edit Workout", onSelect: vi.fn(), hidden: true },
 		]);
 		await userEvent.click(trigger());
-		expect(screen.queryByRole("menuitem", { name: "Edit workout" })).toBeNull();
+		expect(screen.queryByRole("menuitem", { name: "Edit Workout" })).toBeNull();
 	});
 
 	it("closes with Escape or a tap outside", async () => {

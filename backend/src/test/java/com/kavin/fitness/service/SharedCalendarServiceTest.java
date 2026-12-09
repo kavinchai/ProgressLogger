@@ -107,4 +107,53 @@ class SharedCalendarServiceTest {
         assertEquals(1, dto.getTotalUsers());
         assertEquals(1, dto.getEntries().size());
     }
+
+    @Test
+    void getCalendar_alwaysShowsTheViewersOwnDays_evenWithSharingOff() {
+        alice.setShareCalendar(false);
+        WorkoutSession mine = session(1, LocalDate.of(2026, 10, 1));
+        addSet(mine, "Squats", "225", null, null);
+        when(friendService.circleIds("alice")).thenReturn(Set.of(1L));
+        when(userRepository.findByUsername("alice")).thenReturn(java.util.Optional.of(alice));
+        when(userRepository.findByShareCalendarTrue()).thenReturn(List.of());
+        when(workoutSessionRepository.findByUserIdInWithSetsOrderByDateDesc(List.of(1L)))
+                .thenReturn(List.of(mine));
+
+        SharedCalendarDTO dto = sharedCalendarService.getCalendar("alice");
+
+        assertEquals(1, dto.getTotalUsers());
+        assertEquals("alice", dto.getEntries().get(0).getUsername());
+        assertFalse(dto.isSharing());
+    }
+
+    @Test
+    void getCalendar_saysWhenTheViewerShares() {
+        when(friendService.circleIds("alice")).thenReturn(Set.of(1L));
+        when(userRepository.findByUsername("alice")).thenReturn(java.util.Optional.of(alice));
+        when(userRepository.findByShareCalendarTrue()).thenReturn(List.of(alice));
+
+        SharedCalendarDTO dto = sharedCalendarService.getCalendar("alice");
+
+        assertTrue(dto.isSharing());
+        assertEquals(1, dto.getTotalUsers()); // listed once, though found twice
+    }
+
+    @Test
+    void getCalendar_privateViewerStillSeesFriendsWhoShare() {
+        alice.setShareCalendar(false);
+        User bob = new User();
+        bob.setUsername("bob");
+        bob.setShareCalendar(true);
+        ReflectionTestUtils.setField(bob, "id", 2L);
+        when(friendService.circleIds("alice")).thenReturn(Set.of(1L, 2L));
+        when(userRepository.findByUsername("alice")).thenReturn(java.util.Optional.of(alice));
+        when(userRepository.findByShareCalendarTrue()).thenReturn(List.of(bob));
+        when(workoutSessionRepository.findByUserIdInWithSetsOrderByDateDesc(anyList()))
+                .thenReturn(List.of());
+
+        SharedCalendarDTO dto = sharedCalendarService.getCalendar("alice");
+
+        assertEquals(2, dto.getTotalUsers());
+        assertFalse(dto.isSharing());
+    }
 }

@@ -158,7 +158,7 @@ describe("SetTable — bodyweight", () => {
 		);
 		expect(
 			screen.getByText(/body weight/i, { selector: ".st-bw-line" }),
-		).toHaveTextContent("Body weight 172 lbs · logged today");
+		).toHaveTextContent("Body Weight 172 lbs · logged today");
 		const box = screen.getByRole("button", { name: "Set 1 weight" });
 		expect(box).toHaveTextContent("172");
 		expect(box).toHaveTextContent("BW");
@@ -216,10 +216,10 @@ describe("SetTable — bodyweight", () => {
 			screen.getByRole("button", { name: "Set 1 weight" }),
 		).toHaveTextContent(/^BW$/);
 		await userEvent.click(
-			screen.getByRole("button", { name: "Log your weight" }),
+			screen.getByRole("button", { name: "Log Your Weight" }),
 		);
-		await userEvent.type(screen.getByLabelText("Body weight"), "172");
-		await userEvent.click(screen.getByRole("button", { name: "Save weight" }));
+		await userEvent.type(screen.getByLabelText("Body Weight"), "172");
+		await userEvent.click(screen.getByRole("button", { name: "Save Weight" }));
 		expect(api.post).toHaveBeenCalledWith("/weight", {
 			logDate: "2026-12-08",
 			weightLbs: 172,

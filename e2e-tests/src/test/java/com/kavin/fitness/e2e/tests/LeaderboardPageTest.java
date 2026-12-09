@@ -53,17 +53,17 @@ public class LeaderboardPageTest extends BaseTest {
         }
 
         step("verify This month is active by default");
-        if (!"This month".equals(leaderboard.getActivePeriod())) {
-            throw new AssertionError("Expected 'This month' active, got: "
+        if (!"This Month".equals(leaderboard.getActivePeriod())) {
+            throw new AssertionError("Expected 'This Month' active, got: "
                     + leaderboard.getActivePeriod());
         }
 
         step("choose All time");
-        leaderboard.choosePeriod("All time");
-        leaderboard.waitForActivePeriod("All time");
+        leaderboard.choosePeriod("All Time");
+        leaderboard.waitForActivePeriod("All Time");
 
         step("switch back to This month");
-        leaderboard.choosePeriod("This month");
-        leaderboard.waitForActivePeriod("This month");
+        leaderboard.choosePeriod("This Month");
+        leaderboard.waitForActivePeriod("This Month");
     }
 }

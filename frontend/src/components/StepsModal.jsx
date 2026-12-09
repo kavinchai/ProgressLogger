@@ -4,6 +4,7 @@ import { errorMessage } from "../utils/errors";
 import { tapSuccess } from "../native/haptics";
 import Modal from "./Modal";
 import SheetField from "./SheetField";
+import { localDateStr } from "../utils/date";
 
 export default function StepsModal({
 	prefillDate,
@@ -12,7 +13,7 @@ export default function StepsModal({
 	onSaved,
 }) {
 	const formId = useId();
-	const [date, setDate] = useState(existing?.logDate ?? prefillDate ?? "");
+	const date = existing?.logDate ?? prefillDate ?? localDateStr(new Date());
 	const [steps, setSteps] = useState(
 		existing?.steps != null ? String(existing.steps) : "",
 	);
@@ -45,13 +46,6 @@ export default function StepsModal({
 			<form id={formId} className="modal-form" onSubmit={submit}>
 				{err && <div className="modal-error">{err}</div>}
 				<div className="sheet-group">
-					<SheetField
-						label="Date"
-						type="date"
-						value={date}
-						onChange={(e) => setDate(e.target.value)}
-						required
-					/>
 					<SheetField
 						label="Steps"
 						type="number"

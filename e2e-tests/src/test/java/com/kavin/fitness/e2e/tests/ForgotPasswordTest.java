@@ -47,7 +47,7 @@ public class ForgotPasswordTest extends BaseTest {
     public void askingForACodeShowsTheCodeStep() {
         step("ask for a code with the username");
         forgot = new ForgotPasswordPage(page).open(baseUrl).requestCode(username);
-        Assert.assertTrue(forgot.isOnCodeStep(), "Expected the 'Check your email' step");
+        Assert.assertTrue(forgot.isOnCodeStep(), "Expected the 'Check Your Email' step");
     }
 
     @Test(priority = 3, dependsOnMethods = "askingForACodeShowsTheCodeStep")

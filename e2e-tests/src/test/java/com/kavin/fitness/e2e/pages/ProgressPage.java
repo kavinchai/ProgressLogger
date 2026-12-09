@@ -69,7 +69,7 @@ public class ProgressPage {
     /** The filter icon beside the title; it opens Choose lifts. */
     private Locator chooseLiftsButton() {
         return page.getByRole(AriaRole.BUTTON,
-                new Page.GetByRoleOptions().setName("Choose lifts").setExact(true));
+                new Page.GetByRoleOptions().setName("Choose Lifts").setExact(true));
     }
 
     /** True when the old Strength / Cardio sub-tabs are on the page. */
@@ -82,7 +82,7 @@ public class ProgressPage {
     // ── Choose lifts dialog ──────────────────────────────────────────────────
 
     private Locator chooser() {
-        return page.getByRole(AriaRole.DIALOG, new Page.GetByRoleOptions().setName("Choose lifts"));
+        return page.getByRole(AriaRole.DIALOG, new Page.GetByRoleOptions().setName("Choose Lifts"));
     }
 
     /** The filter icon beside the title opens Choose lifts. */
@@ -149,7 +149,7 @@ public class ProgressPage {
                         new Locator.GetByRoleOptions().setName("Sort by: " + current).setExact(true)));
     }
 
-    /** Picks "Recent", "Biggest change" or "Name" from the Lifts header. */
+    /** Picks "Recent", "Biggest Change" or "Name" from the Lifts header. */
     public void sortLiftsBy(String option) {
         pick("Sort by", option);
     }
@@ -160,7 +160,7 @@ public class ProgressPage {
                 new Locator.GetByRoleOptions().setName("Range: " + words).setExact(true)));
     }
 
-    /** Picks "4 weeks", "3 months", "6 months" or "All time" from the subtitle. */
+    /** Picks "4 Weeks", "3 Months", "6 Months" or "All Time" from the subtitle. */
     public void setListRange(String option) {
         pick("Range", option);
     }

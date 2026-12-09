@@ -232,7 +232,7 @@ function BodyWeightMenu({
 	return (
 		<div className="st-menu" role="group" aria-label={`Set ${n} weight`}>
 			<button type="button" className="st-menu-row" onClick={onPlain}>
-				<span>Body weight</span>
+				<span>Body Weight</span>
 				<small>
 					{bodyWeight
 						? `${bwShown} ${unit} · ${loggedLabel(bodyWeight.logDate)}`
@@ -240,7 +240,7 @@ function BodyWeightMenu({
 				</small>
 			</button>
 			<label className="st-menu-row st-menu-extra">
-				<span>Body weight + extra</span>
+				<span>Body Weight + Extra</span>
 				<span className="st-menu-extra-input">
 					+
 					<input
@@ -265,7 +265,7 @@ function BodyWeightMenu({
 }
 
 /**
- * The "Body weight" switch row at the foot of the sets, iOS style. On, it says
+ * The "Body Weight" switch row at the foot of the sets, iOS style. On, it says
  * which weigh-in fills the BW boxes ("172 lbs · logged today"), or offers to
  * log one when there's none.
  */
@@ -321,7 +321,7 @@ function BodyWeightLine({
 					inputMode="decimal"
 					step="0.1"
 					min="0"
-					aria-label="Body weight"
+					aria-label="Body Weight"
 					value={value}
 					onChange={(e) => setValue(e.target.value)}
 				/>
@@ -332,7 +332,7 @@ function BodyWeightLine({
 					onClick={save}
 					disabled={saving}
 				>
-					Save weight
+					Save Weight
 				</button>
 				{err && <span className="st-bw-err">{err}</span>}
 			</span>
@@ -342,7 +342,7 @@ function BodyWeightLine({
 			<>
 				No weigh-in yet ·{" "}
 				<button type="button" className="st-link" onClick={() => setOpen(true)}>
-					Log your weight
+					Log Your Weight
 				</button>
 			</>
 		);
@@ -351,7 +351,7 @@ function BodyWeightLine({
 	return (
 		<div className="st-bw-row">
 			<span className="st-bw-line">
-				Body weight {detail && <small className="st-bw-detail">{detail}</small>}
+				Body Weight {detail && <small className="st-bw-detail">{detail}</small>}
 			</span>
 			<Switch checked={on} onChange={onToggle} label="Body weight exercise" />
 		</div>

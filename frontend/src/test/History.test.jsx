@@ -128,7 +128,7 @@ describe("History — month view", () => {
 		expect(day("2026-04-01")).toBeInTheDocument();
 		expect(day("2026-04-30")).toBeInTheDocument();
 		expect(day("2026-04-15")).toHaveAttribute("aria-current", "date");
-		expect(within(card()).getByText(/Wednesday, April 15/)).toBeInTheDocument();
+		expect(within(card()).getByText("Today · Wed, Apr 15")).toBeInTheDocument();
 		expect(screen.queryByRole("button", { name: "Today" })).toBeNull();
 	});
 
@@ -201,12 +201,12 @@ describe("History — month view", () => {
 		renderHistory();
 		await userEvent.click(day("2026-04-10"));
 		expect(day("2026-04-10")).toHaveAttribute("aria-pressed", "true");
-		expect(within(card()).getByText(/Friday, April 10/)).toBeInTheDocument();
+		expect(within(card()).getByText("Fri, Apr 10")).toBeInTheDocument();
 		expect(within(card()).getByText("2,600")).toBeInTheDocument();
 		expect(within(card()).getByText("Push Day")).toBeInTheDocument();
 
 		await userEvent.click(screen.getByRole("button", { name: "Today" }));
-		expect(within(card()).getByText(/Wednesday, April 15/)).toBeInTheDocument();
+		expect(within(card()).getByText("Today · Wed, Apr 15")).toBeInTheDocument();
 	});
 
 	it("swiping right goes to last month, and never past this month", () => {
@@ -335,7 +335,7 @@ describe("History — always six weeks", () => {
 		expect(heading()).toHaveTextContent("March 2026");
 		expect(day("2026-03-31")).toHaveAttribute("aria-pressed", "true");
 		expect(day("2026-03-31")).not.toHaveClass("is-outside");
-		expect(within(card()).getByText(/Tuesday, March 31/)).toBeInTheDocument();
+		expect(within(card()).getByText("Tue, Mar 31")).toBeInTheDocument();
 	});
 
 	it("doesn't add a week to a month that already needs six", () => {
@@ -369,5 +369,68 @@ describe("History — no trends", () => {
 		expect(
 			screen.queryByRole("group", { name: "Time range" }),
 		).not.toBeInTheDocument();
+	});
+});
+
+describe("History — card title, Workout tile and empty values", () => {
+	const tile = (label) =>
+		within(card()).getByText(label, { selector: ".hcal-tile-label" })
+			.parentElement;
+	const withNutrition = (...extra) => {
+		const base = useNutrition().data;
+		useNutrition.mockReturnValue({
+			data: [...base, ...extra],
+			refetch: vi.fn(),
+		});
+	};
+	const entry = (logDate, dayType) => ({
+		id: logDate,
+		logDate,
+		dayType,
+		totalCalories: 500,
+		totalProtein: 20,
+		meals: [{ id: logDate, mealName: "x", calories: 500 }],
+	});
+
+	it("titles today and yesterday first, other days with a short date", async () => {
+		withNutrition(
+			entry("2026-04-15", "training"),
+			entry("2026-04-14", "training"),
+		);
+		renderHistory();
+		expect(within(card()).getByText("Today · Wed, Apr 15")).toBeInTheDocument();
+		await userEvent.click(day("2026-04-14"));
+		expect(
+			within(card()).getByText("Yesterday · Tue, Apr 14"),
+		).toBeInTheDocument();
+		await userEvent.click(day("2026-04-10"));
+		expect(within(card()).getByText("Fri, Apr 10")).toBeInTheDocument();
+	});
+
+	it("a training day with no workout shows — today and None before", async () => {
+		withNutrition(
+			entry("2026-04-15", "training"),
+			entry("2026-04-14", "training"),
+		);
+		renderHistory();
+		expect(tile("Workout")).toHaveTextContent("Workout—");
+		await userEvent.click(day("2026-04-14"));
+		expect(tile("Workout")).toHaveTextContent("WorkoutNone");
+	});
+
+	it("says Rest only on a day set to Rest", async () => {
+		withNutrition(entry("2026-04-13", "rest"));
+		renderHistory();
+		await userEvent.click(day("2026-04-13"));
+		expect(tile("Workout")).toHaveTextContent("WorkoutRest");
+	});
+
+	it("empty values show a proper dash", async () => {
+		withNutrition(entry("2026-04-13", "rest"));
+		renderHistory();
+		await userEvent.click(day("2026-04-13"));
+		expect(tile("Weight")).toHaveTextContent("Weight—");
+		expect(tile("Steps")).toHaveTextContent(/^Steps—/);
+		expect(within(card()).queryByText("--")).toBeNull();
 	});
 });

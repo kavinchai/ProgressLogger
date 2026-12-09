@@ -288,12 +288,12 @@ describe("Today — empty states", () => {
 		).not.toBeInTheDocument();
 	});
 
-	it("shows a No workout yet row with + Start when no workout is logged", () => {
+	it("shows a No workout yet row with Start when no workout is logged", () => {
 		setup();
 		render(<Today />);
 		const start = screen.getByRole("button", { name: "Start workout" });
 		expect(start).toHaveTextContent("No workout yet");
-		expect(start).toHaveTextContent("+ Start");
+		expect(start).toHaveTextContent(/^No workout yetStart$/);
 		expect(start.querySelector(".status-row-icon--empty")).not.toBeNull();
 	});
 
@@ -386,7 +386,7 @@ describe("Today — workout display", () => {
 			screen.getByText("Workout").closest(".section-header"),
 		).not.toHaveTextContent("0 exercises");
 		expect(
-			screen.getByRole("button", { name: "Add exercise" }),
+			screen.getByRole("button", { name: "Add Exercise" }),
 		).toBeInTheDocument();
 	});
 
@@ -719,7 +719,7 @@ describe("Today — opening modals", () => {
 	it("Edit workout (••• menu) opens WorkoutBuilderModal for the existing session", async () => {
 		setup({ workouts: [WORKOUT_ENTRY] });
 		render(<Today />);
-		await chooseFromMenu("More actions for workout", "Edit workout");
+		await chooseFromMenu("More actions for workout", "Edit Workout");
 		const modal = screen.getByTestId("workout-modal");
 		expect(modal).toBeInTheDocument();
 		expect(modal.dataset.existingSessionId).toBe("10");
@@ -729,7 +729,7 @@ describe("Today — opening modals", () => {
 	it("+ Add exercise opens the existing workout with a blank exercise appended", async () => {
 		setup({ workouts: [WORKOUT_ENTRY] });
 		render(<Today />);
-		await userEvent.click(screen.getByRole("button", { name: "Add exercise" }));
+		await userEvent.click(screen.getByRole("button", { name: "Add Exercise" }));
 		const modal = screen.getByTestId("workout-modal");
 		expect(modal).toBeInTheDocument();
 		expect(modal.dataset.existingSessionId).toBe("10");
@@ -751,7 +751,7 @@ describe("Today — opening modals", () => {
 	it("Edit day (••• menu) opens DayInfoModal with the existing nutrition entry", async () => {
 		setup({ nutrition: [NUTRITION_ENTRY] });
 		render(<Today />);
-		await chooseFromMenu("More actions for nutrition", "Edit day");
+		await chooseFromMenu("More actions for nutrition", "Edit Day");
 		const modal = screen.getByTestId("dayinfo-modal");
 		expect(modal).toBeInTheDocument();
 		expect(modal.dataset.existingId).toBe("5");
@@ -822,7 +822,7 @@ describe("Today — delete actions", () => {
 		const { refetchWorkouts } = setup({ workouts: [WORKOUT_ENTRY] });
 		render(<Today />);
 
-		await chooseFromMenu("More actions for workout", "Delete workout");
+		await chooseFromMenu("More actions for workout", "Delete Workout");
 
 		await waitFor(() => {
 			expect(api.delete).toHaveBeenCalledWith("/workouts/10");
@@ -839,7 +839,7 @@ describe("Today — delete actions", () => {
 		});
 		render(<Today />);
 
-		await chooseFromMenu("More actions for nutrition", "Delete nutrition log");
+		await chooseFromMenu("More actions for nutrition", "Delete Nutrition Log");
 
 		await waitFor(() => {
 			expect(api.delete).toHaveBeenCalledWith("/nutrition/5");
@@ -1113,12 +1113,12 @@ describe("Today — swipe, exercise delete and Undo", () => {
 		);
 	});
 
-	it("shows an empty row with a dashed circle and + Add", () => {
+	it("shows an empty row with a dashed circle and Add", () => {
 		setup();
 		render(<Today />);
 		const addSteps = screen.getByRole("button", { name: "+ Add steps" });
 		expect(addSteps.querySelector(".status-row-icon--empty")).not.toBeNull();
-		expect(addSteps).toHaveTextContent("Steps+ Add");
+		expect(addSteps).toHaveTextContent(/^StepsAdd$/);
 	});
 
 	it("Delete steps calls DELETE /steps/{id} without a confirmation", async () => {
@@ -1179,10 +1179,10 @@ describe("Today — swipe, exercise delete and Undo", () => {
 			screen.getByRole("button", { name: "More actions for workout" }),
 		);
 		expect(
-			screen.queryByRole("menuitem", { name: "Edit workout" }),
+			screen.queryByRole("menuitem", { name: "Edit Workout" }),
 		).not.toBeInTheDocument();
 		expect(
-			screen.getByRole("menuitem", { name: "Delete workout" }),
+			screen.getByRole("menuitem", { name: "Delete Workout" }),
 		).toBeInTheDocument();
 	});
 });

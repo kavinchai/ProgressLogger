@@ -52,12 +52,12 @@ public class FriendsPage {
     public void openAddFriend() {
         Locator from = page.locator(DIALOG).count() > 0 ? page.locator(DIALOG) : page.locator(".fr-view");
         from.getByRole(AriaRole.BUTTON,
-                new Locator.GetByRoleOptions().setName("Add friend").setExact(true)).click();
-        dialog("Add friend").waitFor();
+                new Locator.GetByRoleOptions().setName("Add Friend").setExact(true)).click();
+        dialog("Add Friend").waitFor();
     }
 
     public void findUsername(String username) {
-        Locator sheet = dialog("Add friend");
+        Locator sheet = dialog("Add Friend");
         sheet.getByLabel("Username").fill(username);
         sheet.getByRole(AriaRole.BUTTON,
                 new Locator.GetByRoleOptions().setName("Find").setExact(true)).click();
@@ -65,15 +65,15 @@ public class FriendsPage {
 
     /** The red line under the field, waited for. */
     public String awaitError() {
-        Locator error = dialog("Add friend").locator(ERROR);
+        Locator error = dialog("Add Friend").locator(ERROR);
         error.waitFor();
         return error.innerText();
     }
 
     public void sendInvite() {
-        Locator sheet = dialog("Add friend");
+        Locator sheet = dialog("Add Friend");
         sheet.getByRole(AriaRole.BUTTON,
-                new Locator.GetByRoleOptions().setName("Send invite").setExact(true)).click();
+                new Locator.GetByRoleOptions().setName("Send Invite").setExact(true)).click();
         sheet.waitFor(new Locator.WaitForOptions()
                 .setState(com.microsoft.playwright.options.WaitForSelectorState.DETACHED));
     }
@@ -107,7 +107,7 @@ public class FriendsPage {
     public void removeFriend(String username) {
         friendRow(username).click();
         dialog(username).getByRole(AriaRole.BUTTON,
-                new Locator.GetByRoleOptions().setName("Remove friend").setExact(true)).click();
+                new Locator.GetByRoleOptions().setName("Remove Friend").setExact(true)).click();
     }
 
     private Locator dialog(String title) {

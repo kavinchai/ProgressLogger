@@ -238,7 +238,7 @@ describe("exercisesToPayload with ticks, ghosts and bodyweight", () => {
 					bodyweight: true,
 					sets: [
 						{ setNumber: 1, reps: "8", weightLbs: "", added: "25", done: true },
-						// "Body weight" with no extra is saved as 0, so it doesn't copy set 1's extra.
+						// "Body Weight" with no extra is saved as 0, so it doesn't copy set 1's extra.
 						{ setNumber: 2, reps: "10", weightLbs: "", added: "0", done: true },
 					],
 				},

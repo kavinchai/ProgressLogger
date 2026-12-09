@@ -314,11 +314,11 @@ describe("Settings — Apple Health", () => {
 			await screen.findByText(/imported 12 days of steps and 5 weigh-ins/i),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("button", { name: "Sync now" }),
+			screen.getByRole("button", { name: "Sync Now" }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("button", { name: "Update steps automatically" }),
-		).toHaveAttribute("aria-pressed", "false");
+			screen.getByRole("switch", { name: "Update Steps Automatically" }),
+		).toHaveAttribute("aria-checked", "false");
 	});
 
 	it("shows why connecting failed", async () => {
@@ -354,7 +354,7 @@ describe("Settings — Apple Health", () => {
 		renderSettings();
 		expect(screen.getByRole("button", { name: "Connect" })).toBeInTheDocument();
 		expect(
-			screen.queryByRole("button", { name: "Update steps automatically" }),
+			screen.queryByRole("switch", { name: "Update Steps Automatically" }),
 		).not.toBeInTheDocument();
 	});
 
@@ -365,15 +365,15 @@ describe("Settings — Apple Health", () => {
 		setupProfile();
 		renderSettings();
 
-		const toggle = screen.getByRole("button", {
-			name: "Update steps automatically",
+		const toggle = screen.getByRole("switch", {
+			name: "Update Steps Automatically",
 		});
-		expect(toggle).toHaveAttribute("aria-pressed", "true");
+		expect(toggle).toHaveAttribute("aria-checked", "true");
 
 		await userEvent.click(toggle);
 
 		expect(health.setAutoSteps).toHaveBeenCalledWith(false);
-		expect(toggle).toHaveAttribute("aria-pressed", "false");
+		expect(toggle).toHaveAttribute("aria-checked", "false");
 	});
 
 	it("automatic step updates start off and turn on from the switch", async () => {
@@ -382,15 +382,15 @@ describe("Settings — Apple Health", () => {
 		setupProfile();
 		renderSettings();
 
-		const toggle = screen.getByRole("button", {
-			name: "Update steps automatically",
+		const toggle = screen.getByRole("switch", {
+			name: "Update Steps Automatically",
 		});
-		expect(toggle).toHaveAttribute("aria-pressed", "false");
+		expect(toggle).toHaveAttribute("aria-checked", "false");
 
 		await userEvent.click(toggle);
 
 		expect(health.setAutoSteps).toHaveBeenCalledWith(true);
-		expect(toggle).toHaveAttribute("aria-pressed", "true");
+		expect(toggle).toHaveAttribute("aria-checked", "true");
 	});
 
 	it("syncs on demand once connected", async () => {
@@ -400,7 +400,7 @@ describe("Settings — Apple Health", () => {
 		setupProfile();
 		renderSettings();
 
-		await userEvent.click(screen.getByRole("button", { name: "Sync now" }));
+		await userEvent.click(screen.getByRole("button", { name: "Sync Now" }));
 
 		expect(health.syncHealth).toHaveBeenCalledWith(30);
 		expect(
@@ -727,7 +727,7 @@ describe("Settings — account rows", () => {
 			screen.getByRole("button", { name: /^delete account/i }),
 		);
 
-		const sheet = screen.getByRole("dialog", { name: "Delete account" });
+		const sheet = screen.getByRole("dialog", { name: "Delete Account" });
 		expect(within(sheet).getByText(/can't be undone/i)).toBeInTheDocument();
 		expect(
 			within(sheet).getByLabelText(/current password/i),
@@ -743,7 +743,7 @@ describe("Settings — account rows", () => {
 		await userEvent.click(
 			screen.getByRole("button", { name: /^delete account/i }),
 		);
-		const sheet = screen.getByRole("dialog", { name: "Delete account" });
+		const sheet = screen.getByRole("dialog", { name: "Delete Account" });
 		await userEvent.click(within(sheet).getByRole("button", { name: "Close" }));
 
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -1161,8 +1161,8 @@ describe("Settings — privacy / data sharing", () => {
 		renderSettings();
 		await waitFor(() =>
 			expect(
-				screen.getByRole("button", { name: "Toggle data sharing" }),
-			).toHaveAttribute("aria-pressed", "false"),
+				screen.getByRole("switch", { name: "Toggle data sharing" }),
+			).toHaveAttribute("aria-checked", "false"),
 		);
 	});
 
@@ -1175,7 +1175,7 @@ describe("Settings — privacy / data sharing", () => {
 			expect(screen.getByText(/show my lifts to friends/i)).toBeInTheDocument(),
 		);
 
-		const toggle = screen.getByRole("button", { name: /toggle data sharing/i });
+		const toggle = screen.getByRole("switch", { name: /toggle data sharing/i });
 		await userEvent.click(toggle);
 
 		await waitFor(() =>
@@ -1197,7 +1197,7 @@ describe("Settings — privacy / data sharing", () => {
 			expect(screen.getByText(/show my lifts to friends/i)).toBeInTheDocument(),
 		);
 
-		const toggle = screen.getByRole("button", { name: /toggle data sharing/i });
+		const toggle = screen.getByRole("switch", { name: /toggle data sharing/i });
 		await userEvent.click(toggle);
 
 		await waitFor(() =>
@@ -1218,8 +1218,8 @@ describe("Settings — privacy / data sharing", () => {
 
 		await waitFor(() =>
 			expect(
-				screen.getByRole("button", { name: "Toggle data sharing" }),
-			).toHaveAttribute("aria-pressed", "true"),
+				screen.getByRole("switch", { name: "Toggle data sharing" }),
+			).toHaveAttribute("aria-checked", "true"),
 		);
 	});
 
@@ -1246,7 +1246,7 @@ describe("Settings — privacy / data sharing", () => {
 			).toBeInTheDocument(),
 		);
 
-		const toggle = screen.getByRole("button", {
+		const toggle = screen.getByRole("switch", {
 			name: /toggle calendar sharing/i,
 		});
 		await userEvent.click(toggle);
@@ -1271,10 +1271,10 @@ describe("Settings — privacy / data sharing", () => {
 		renderSettings();
 
 		await waitFor(() => {
-			const toggle = screen.getByRole("button", {
+			const toggle = screen.getByRole("switch", {
 				name: /toggle calendar sharing/i,
 			});
-			expect(toggle).toHaveAttribute("aria-pressed", "true");
+			expect(toggle).toHaveAttribute("aria-checked", "true");
 		});
 	});
 });
@@ -1312,7 +1312,7 @@ describe("Settings — switches work from the keyboard", () => {
 		api.put.mockResolvedValue({});
 		setupProfile();
 		renderSettings();
-		const toggle = await screen.findByRole("button", {
+		const toggle = await screen.findByRole("switch", {
 			name: /toggle data sharing/i,
 		});
 		expect(toggle.tagName).toBe("BUTTON");
@@ -1331,7 +1331,7 @@ describe("Settings — switches work from the keyboard", () => {
 	it("the calendar sharing switch is a focusable button", async () => {
 		setupProfile();
 		renderSettings();
-		const toggle = await screen.findByRole("button", {
+		const toggle = await screen.findByRole("switch", {
 			name: /toggle calendar sharing/i,
 		});
 		expect(toggle.tagName).toBe("BUTTON");
@@ -1342,7 +1342,7 @@ describe("Settings — switches work from the keyboard", () => {
 		api.put.mockReturnValue(new Promise((resolve) => (finish = resolve)));
 		setupProfile();
 		renderSettings();
-		const toggle = await screen.findByRole("button", {
+		const toggle = await screen.findByRole("switch", {
 			name: /toggle data sharing/i,
 		});
 
@@ -1410,14 +1410,14 @@ describe("Settings — privacy load failure", () => {
 			await screen.findByText(/could not load privacy setting/i),
 		).toBeInTheDocument();
 		expect(
-			screen.queryByRole("button", { name: /toggle data sharing/i }),
+			screen.queryByRole("switch", { name: /toggle data sharing/i }),
 		).not.toBeInTheDocument();
 
 		await userEvent.click(screen.getByRole("button", { name: /retry/i }));
 
 		expect(
-			await screen.findByRole("button", { name: /toggle data sharing/i }),
-		).toHaveAttribute("aria-pressed", "true");
+			await screen.findByRole("switch", { name: /toggle data sharing/i }),
+		).toHaveAttribute("aria-checked", "true");
 		expect(
 			screen.queryByText(/could not load privacy setting/i),
 		).not.toBeInTheDocument();
@@ -1704,14 +1704,14 @@ describe("Settings — Face ID unlock", () => {
 		setupProfile();
 		renderSettings();
 
-		const toggle = await screen.findByRole("button", {
+		const toggle = await screen.findByRole("switch", {
 			name: /unlock with face id/i,
 		});
-		expect(toggle).toHaveAttribute("aria-pressed", "false");
+		expect(toggle).toHaveAttribute("aria-checked", "false");
 		await userEvent.click(toggle);
 
 		await waitFor(() => expect(setLockOn).toHaveBeenCalledWith(true));
-		expect(toggle).toHaveAttribute("aria-pressed", "true");
+		expect(toggle).toHaveAttribute("aria-checked", "true");
 	});
 
 	it("stays off when Face ID fails", async () => {
@@ -1720,14 +1720,14 @@ describe("Settings — Face ID unlock", () => {
 		setupProfile();
 		renderSettings();
 
-		const toggle = await screen.findByRole("button", {
+		const toggle = await screen.findByRole("switch", {
 			name: /unlock with face id/i,
 		});
 		await userEvent.click(toggle);
 
 		await waitFor(() => expect(unlockWithBiometrics).toHaveBeenCalled());
 		expect(setLockOn).not.toHaveBeenCalled();
-		expect(toggle).toHaveAttribute("aria-pressed", "false");
+		expect(toggle).toHaveAttribute("aria-checked", "false");
 	});
 
 	it("turns off without asking for Face ID", async () => {
@@ -1736,15 +1736,15 @@ describe("Settings — Face ID unlock", () => {
 		setupProfile();
 		renderSettings();
 
-		const toggle = await screen.findByRole("button", {
+		const toggle = await screen.findByRole("switch", {
 			name: /unlock with face id/i,
 		});
-		expect(toggle).toHaveAttribute("aria-pressed", "true");
+		expect(toggle).toHaveAttribute("aria-checked", "true");
 		await userEvent.click(toggle);
 
 		expect(setLockOn).toHaveBeenCalledWith(false);
 		expect(unlockWithBiometrics).not.toHaveBeenCalled();
-		expect(toggle).toHaveAttribute("aria-pressed", "false");
+		expect(toggle).toHaveAttribute("aria-checked", "false");
 	});
 
 	it("says Touch ID on phones with Touch ID", async () => {
@@ -1752,7 +1752,7 @@ describe("Settings — Face ID unlock", () => {
 		setupProfile();
 		renderSettings();
 		expect(
-			await screen.findByRole("button", { name: /unlock with touch id/i }),
+			await screen.findByRole("switch", { name: /unlock with touch id/i }),
 		).toBeInTheDocument();
 	});
 });

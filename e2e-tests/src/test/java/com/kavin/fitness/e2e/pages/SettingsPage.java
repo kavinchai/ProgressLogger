@@ -14,15 +14,15 @@ public class SettingsPage {
     private final Page page;
 
     private static final String PAGE_TITLE = ".settings-page .ios-large-title";
-    private static final String GOALS_ROW = "button.settings-row-button:has-text(\"Calorie & protein goals\")";
+    private static final String GOALS_ROW = "button.settings-row-button:has-text(\"Calorie & Protein Goals\")";
     private static final String TRAINING_INPUT = "#calorieTargetTraining";
     private static final String REST_INPUT = "#calorieTargetRest";
     private static final String PROTEIN_INPUT = "#proteinTarget";
-    private static final String SAVE_GOALS = "button:has-text(\"Save goals\")";
+    private static final String SAVE_GOALS = "button:has-text(\"Save Goals\")";
     private static final String SAVED_MESSAGE = ".settings-saved:has-text(\"Saved!\")";
-    private static final String UNIT_GROUP = "[role='group'][aria-label='Weight unit']";
+    private static final String UNIT_GROUP = "[role='group'][aria-label='Weight Unit']";
     private static final String THEME_GROUP = "[role='group'][aria-label='Theme']";
-    private static final String CLAUDE_SETUP_BTN = "button:has-text(\"Claude integration\")";
+    private static final String CLAUDE_SETUP_BTN = "button:has-text(\"Claude Integration\")";
 
     public SettingsPage(Page page) {
         this.page = page;
@@ -223,20 +223,20 @@ public class SettingsPage {
 
     /** Opens the Delete account row, enters the password and confirms. */
     public void deleteAccount(String password) {
-        openAccountRow("Delete account");
-        page.getByLabel("Current password", new Page.GetByLabelOptions().setExact(true))
+        openAccountRow("Delete Account");
+        page.getByLabel("Current Password", new Page.GetByLabelOptions().setExact(true))
                 .fill(password);
         page.getByRole(AriaRole.BUTTON,
-                new Page.GetByRoleOptions().setName("Permanently delete").setExact(true)).click();
+                new Page.GetByRoleOptions().setName("Permanently Delete").setExact(true)).click();
     }
 
     // ── Privacy / share-data switch ─────────────────────────────────────────
 
-    private static final String SHARE_DATA_TOGGLE = "button.settings-switch[aria-label='Toggle data sharing']";
+    private static final String SHARE_DATA_TOGGLE = "button[role='switch'][aria-label='Toggle data sharing']";
     private static final String PRIVACY_SAVING = ".settings-saved:has-text(\"Saving\")";
 
     private static String switchWithState(String toggle, String expectedLabel) {
-        return toggle + "[aria-pressed='" + ("On".equals(expectedLabel) ? "true" : "false") + "']";
+        return toggle + "[aria-checked='" + ("On".equals(expectedLabel) ? "true" : "false") + "']";
     }
 
     public void clickShareDataToggle() {
@@ -259,7 +259,7 @@ public class SettingsPage {
 
     // ── Share-calendar switch ───────────────────────────────────────────────
 
-    private static final String CALENDAR_TOGGLE = "button.settings-switch[aria-label='Toggle calendar sharing']";
+    private static final String CALENDAR_TOGGLE = "button[role='switch'][aria-label='Toggle calendar sharing']";
 
     public void clickShareCalendarToggle() {
         page.locator(CALENDAR_TOGGLE).click();

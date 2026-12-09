@@ -8,7 +8,7 @@ public class EditExerciseModal {
 
     private static final String TITLE = ".modal-title";
     private static final String SAVE = ".modal-box >> button:text-is(\"Save\")";
-    private static final String DELETE = ".modal-box >> button:text-is(\"Delete exercise\")";
+    private static final String DELETE = ".modal-box >> button:text-is(\"Delete Exercise\")";
 
     public EditExerciseModal(Page page) {
         this.page = page;
@@ -34,11 +34,11 @@ public class EditExerciseModal {
 
     /**
      * Delete the exercise via the inline confirmation flow:
-     * click "Delete exercise" → click "Confirm delete" → click "Done".
+     * click "Delete Exercise" → click "Confirm Delete" → click "Done".
      */
     public void deleteExercise() {
         page.locator(DELETE).first().click();
-        page.locator(".modal-box >> button:text-is(\"Confirm delete\")").click();
+        page.locator(".modal-box >> button:text-is(\"Confirm Delete\")").click();
         Locator done = page.locator(".modal-box >> button:has-text(\"Done\")");
         done.waitFor(new Locator.WaitForOptions().setTimeout(30000));
         done.click();

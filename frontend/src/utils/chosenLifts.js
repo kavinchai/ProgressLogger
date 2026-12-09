@@ -1,4 +1,4 @@
-// Saved "Choose lifts" selections and lift ordering, shared by Strength and Community.
+// Saved "Choose Lifts" selections and lift ordering, shared by Strength and Community.
 
 export function loadChosen(storageKey) {
 	try {

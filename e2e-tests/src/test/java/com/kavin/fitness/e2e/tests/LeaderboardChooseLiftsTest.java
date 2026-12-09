@@ -10,7 +10,7 @@ import org.testng.annotations.Test;
 import java.time.LocalDate;
 
 /**
- * Community "Choose lifts": the board starts on the featured lifts, and a
+ * Community "Choose Lifts": the board starts on the featured lifts, and a
  * signed-in user can add any other lift with a board this month.
  *
  * Seeds a set of a non-featured lift for the test user (on the 1st of the

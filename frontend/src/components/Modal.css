@@ -219,6 +219,10 @@
 .sheet-field-input::placeholder {
 	color: var(--text-subtle);
 }
+/* Number boxes drop their "0" hint while typing, so the cursor sits alone. */
+.sheet-field-input[type="number"]:focus::placeholder {
+	color: transparent;
+}
 
 .sheet-field-unit {
 	flex-shrink: 0;

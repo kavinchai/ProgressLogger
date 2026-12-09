@@ -34,7 +34,7 @@ export default function FriendsView({
 				<ListRow
 					icon={<UserPlus size={17} />}
 					iconColor="var(--accent)"
-					label="Add friend"
+					label="Add Friend"
 					accent
 					onClick={onAddFriend}
 				/>

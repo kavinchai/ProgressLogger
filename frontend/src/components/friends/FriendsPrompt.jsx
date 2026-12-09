@@ -7,7 +7,7 @@ export default function FriendsPrompt({ title, text, onAddFriend }) {
 			<b>{title}</b>
 			<span className="fr-muted">{text}</span>
 			<button type="button" className="btn btn-primary" onClick={onAddFriend}>
-				<UserPlus size={16} aria-hidden="true" /> Add friend
+				<UserPlus size={16} aria-hidden="true" /> Add Friend
 			</button>
 		</div>
 	);

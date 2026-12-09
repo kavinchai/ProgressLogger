@@ -121,7 +121,7 @@ export default function MealCards({
 					onClick={() => setEditing({ slot: null, meal: null })}
 				>
 					<CirclePlus size={20} aria-hidden="true" />
-					Add meal
+					Add Meal
 				</button>
 			</div>
 			{editing && (

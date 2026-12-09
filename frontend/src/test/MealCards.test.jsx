@@ -97,7 +97,7 @@ describe("MealCards — rows", () => {
 		for (const slot of ["Breakfast", "Lunch", "Dinner"]) {
 			expect(button(`+ Add ${slot}`)).toHaveTextContent(slot);
 		}
-		expect(button("Add meal")).toBeInTheDocument();
+		expect(button("Add Meal")).toBeInTheDocument();
 	});
 
 	it("shows a logged meal as one line: what, kcal and protein", () => {
@@ -261,7 +261,7 @@ describe("MealCards — offline", () => {
 });
 
 describe("MealCards — skipping a meal", () => {
-	const skipBox = () => sheet().getByRole("switch", { name: "Skipped lunch" });
+	const skipBox = () => sheet().getByRole("switch", { name: "Skipped Lunch" });
 
 	it('ticking Skipped lunch and pressing Save saves "Skipped Lunch" with 0 kcal and 0 g', async () => {
 		setup(logWith([]));
@@ -337,16 +337,16 @@ describe("MealCards — skipping a meal", () => {
 describe("MealCards — extra meals", () => {
 	it("Add meal opens a sheet with a name field", async () => {
 		setup(logWith([]));
-		await userEvent.click(button("Add meal"));
+		await userEvent.click(button("Add Meal"));
 		expect(
-			screen.getByRole("dialog", { name: "Add meal" }),
+			screen.getByRole("dialog", { name: "Add Meal" }),
 		).toBeInTheDocument();
 		expect(field("Meal name")).toHaveValue("");
 	});
 
 	it("saves a new extra meal with its name as the label", async () => {
 		setup(logWith([]));
-		await userEvent.click(button("Add meal"));
+		await userEvent.click(button("Add Meal"));
 		await fillSheet({ "Meal name": "Snack", Calories: "300" });
 		await save();
 		await waitFor(() =>

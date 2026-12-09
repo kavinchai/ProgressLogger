@@ -113,7 +113,7 @@ describe("Achievements screen", () => {
 		);
 		const sheet = screen.getByRole("dialog");
 		expect(within(sheet).getByText("315 / 405 lbs · 78%")).toBeInTheDocument();
-		expect(within(sheet).getByText("Your best")).toBeInTheDocument();
+		expect(within(sheet).getByText("Your Best")).toBeInTheDocument();
 		const levels = within(sheet).getByText("Levels").closest("section");
 		expect(within(levels).getAllByText(/-plate deadlift$/)).toHaveLength(5);
 	});
@@ -135,7 +135,7 @@ describe("Achievements screen", () => {
 			"/achievements/space-shuttle.svg",
 			"/achievements/blue-whale.svg",
 		]);
-		expect(screen.getByText("Biggest workout").parentElement).toHaveTextContent(
+		expect(screen.getByText("Biggest Workout").parentElement).toHaveTextContent(
 			"4,725 lbs",
 		);
 	});
@@ -156,7 +156,7 @@ describe("AchievementCelebration", () => {
 		const { rerender } = render(<AchievementCelebration />);
 		setup();
 		act(() => rerender(<AchievementCelebration />));
-		const sheet = screen.getByRole("dialog", { name: "Nice work" });
+		const sheet = screen.getByRole("dialog", { name: "Nice Work" });
 		expect(sheet).toHaveTextContent("Today you lifted a total of4,725 lbs");
 		expect(sheet).toHaveTextContent("About the weight of a car");
 		expect(within(sheet).getByText("3-plate deadlift")).toBeInTheDocument();

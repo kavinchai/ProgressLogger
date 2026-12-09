@@ -134,7 +134,7 @@ export default function FriendSheet({ friend, onClose }) {
 				<span className="fr-muted">Friends since {monthDay(friend.since)}</span>
 			</div>
 			<ListGroup footer="They aren't told when you remove, block or report them.">
-				<ListRow label="Remove friend" destructive onClick={remove} />
+				<ListRow label="Remove Friend" destructive onClick={remove} />
 				<ListRow label={`Block ${username}`} destructive onClick={block} />
 				<ListRow
 					label={`Report ${username}`}

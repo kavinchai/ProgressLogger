@@ -89,7 +89,7 @@ public class WorkoutBuilderModal {
         return setRow(exerciseIdx, setIdx).locator(".st-last").innerText();
     }
 
-    /** Turns on the exercise's "Body weight" switch, so its weight boxes read BW. */
+    /** Turns on the exercise's "Body Weight" switch, so its weight boxes read BW. */
     public void useBodyWeight(int exerciseIdx, int setIdx) {
         page.locator(".wbm-exercise-block").nth(exerciseIdx)
                 .getByRole(AriaRole.SWITCH, new Locator.GetByRoleOptions().setName("Body weight exercise"))

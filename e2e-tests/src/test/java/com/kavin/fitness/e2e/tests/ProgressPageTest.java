@@ -11,7 +11,7 @@ import java.time.LocalDate;
 
 /**
  * Covers /progress (Strength only). Seeds workout sessions for a lift that
- * isn't featured, then adds it through the "Choose lifts" dialog so the page
+ * isn't featured, then adds it through the "Choose Lifts" dialog so the page
  * shows its row, then its screen with chart, sessions and PR.
  *
  * Seeding throws on failure (see TestApiClient) so backend/auth issues
@@ -210,7 +210,7 @@ public class ProgressPageTest extends BaseTest {
         if (!progress.isListRange("last 3 months")) {
             throw new AssertionError("Expected the subtitle to offer 'last 3 months'");
         }
-        progress.setListRange("6 months");
+        progress.setListRange("6 Months");
         if (!progress.isListRange("last 6 months")) {
             throw new AssertionError("Expected the subtitle to read 'last 6 months'");
         }

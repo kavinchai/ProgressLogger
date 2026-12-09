@@ -144,7 +144,7 @@ async function openBell(user) {
 async function openAddFriend(user) {
 	const sheet = await openBell(user);
 	await user.click(within(sheet).getByRole("button", { name: /add friend/i }));
-	return screen.findByRole("dialog", { name: "Add friend" });
+	return screen.findByRole("dialog", { name: "Add Friend" });
 }
 
 async function find(user, sheet, name) {
@@ -281,7 +281,7 @@ describe("Friends — adding a friend", () => {
 		).toBeInTheDocument();
 		mockPost.mockResolvedValueOnce({ status: 201, data: { id: 3 } });
 		await user.click(
-			within(sheet).getByRole("button", { name: "Send invite" }),
+			within(sheet).getByRole("button", { name: "Send Invite" }),
 		);
 		expect(mockPost).toHaveBeenCalledWith("/friends/invites", {
 			username: "sam_squats",
@@ -291,7 +291,7 @@ describe("Friends — adding a friend", () => {
 		).toBeInTheDocument();
 		await waitFor(() =>
 			expect(
-				screen.queryByRole("dialog", { name: "Add friend" }),
+				screen.queryByRole("dialog", { name: "Add Friend" }),
 			).not.toBeInTheDocument(),
 		);
 	});
@@ -304,7 +304,7 @@ describe("Friends — adding a friend", () => {
 		await find(user, sheet, "sam_squats");
 		mockPost.mockResolvedValueOnce({ status: 201, data: { id: 3 } });
 		await user.click(
-			await within(sheet).findByRole("button", { name: "Send invite" }),
+			await within(sheet).findByRole("button", { name: "Send Invite" }),
 		);
 		await user.click(await screen.findByRole("button", { name: "Undo" }));
 		expect(mockDelete).toHaveBeenCalledWith("/friends/invites/3");
@@ -322,7 +322,7 @@ describe("Friends — adding a friend", () => {
 			),
 		).toBeInTheDocument();
 		expect(
-			within(sheet).queryByRole("button", { name: "Send invite" }),
+			within(sheet).queryByRole("button", { name: "Send Invite" }),
 		).not.toBeInTheDocument();
 		expect(mockPost).not.toHaveBeenCalledWith(
 			"/friends/invites",
@@ -382,9 +382,9 @@ describe("Friends — adding a friend", () => {
 
 		await user.clear(field);
 		await find(user, sheet, "sam_squats");
-		expect(await within(sheet).findByText("Invite sent")).toBeInTheDocument();
+		expect(await within(sheet).findByText("Invite Sent")).toBeInTheDocument();
 		await user.click(
-			within(sheet).getByRole("button", { name: "Cancel invite" }),
+			within(sheet).getByRole("button", { name: "Cancel Invite" }),
 		);
 		expect(mockDelete).toHaveBeenCalledWith("/friends/invites/9");
 
@@ -411,7 +411,7 @@ describe("Friends — adding a friend", () => {
 			},
 		});
 		await user.click(
-			await within(sheet).findByRole("button", { name: "Send invite" }),
+			await within(sheet).findByRole("button", { name: "Send Invite" }),
 		);
 		expect(
 			await within(sheet).findByText(
@@ -485,7 +485,7 @@ describe("Friends — the Friends tab", () => {
 		);
 		const sheet = await screen.findByRole("dialog", { name: "maya_trains" });
 		await user.click(
-			within(sheet).getByRole("button", { name: "Remove friend" }),
+			within(sheet).getByRole("button", { name: "Remove Friend" }),
 		);
 		expect(mockDelete).toHaveBeenCalledWith("/friends/maya_trains");
 		expect(await screen.findByText("Removed maya_trains")).toBeInTheDocument();
@@ -548,9 +548,9 @@ describe("Friends — friends-only Community", () => {
 		expect(
 			await screen.findByText("Add friends to compare lifts"),
 		).toBeInTheDocument();
-		await user.click(screen.getByRole("button", { name: "Add friend" }));
+		await user.click(screen.getByRole("button", { name: "Add Friend" }));
 		expect(
-			await screen.findByRole("dialog", { name: "Add friend" }),
+			await screen.findByRole("dialog", { name: "Add Friend" }),
 		).toBeInTheDocument();
 	});
 
@@ -602,7 +602,7 @@ describe("Friends — signed out", () => {
 			screen.getByRole("heading", { name: "Log lifts. Beat your friends." }),
 		).toBeInTheDocument();
 		expect(
-			screen.getAllByRole("link", { name: "Create free account" }).length,
+			screen.getAllByRole("link", { name: "Create Free Account" }).length,
 		).toBeGreaterThan(0);
 		expect(mockGet).not.toHaveBeenCalledWith("/leaderboard", expect.anything());
 		expect(screen.queryByRole("list", { name: / leaderboard$/ })).toBeNull();

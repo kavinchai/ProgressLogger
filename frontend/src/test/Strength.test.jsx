@@ -8,7 +8,7 @@
  *      selected range stay in the list, dimmed.
  *   3. Tapping a row opens the lift: big number, chart, range control,
  *      facts and its sessions. Back returns to the list.
- *   4. "Choose lifts" dialog: every logged lift with a checkbox, search,
+ *   4. "Choose Lifts" dialog: every logged lift with a checkbox, search,
  *      filter chips, and lifts trained in the range listed first.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
@@ -87,7 +87,7 @@ async function renderLoaded(data = STRENGTH_DATA) {
 }
 
 async function openChooser() {
-	await userEvent.click(screen.getByRole("button", { name: "Choose lifts" }));
+	await userEvent.click(screen.getByRole("button", { name: "Choose Lifts" }));
 	return screen.getByRole("dialog");
 }
 
@@ -253,7 +253,7 @@ describe("Strength page — sort", () => {
 			JSON.stringify(["Deadlift", "Squat", "Bench Press"]),
 		);
 		await renderLoaded();
-		await pickFromMenu("Biggest change");
+		await pickFromMenu("Biggest Change");
 		expect(cardNames()).toEqual(["Bench Press", "Squat", "Deadlift"]);
 	});
 
@@ -344,7 +344,7 @@ describe("Strength page — list range", () => {
 		);
 		const menu = screen.getByRole("menu", { name: "Range" });
 		await userEvent.click(
-			within(menu).getByRole("menuitemradio", { name: "6 months" }),
+			within(menu).getByRole("menuitemradio", { name: "6 Months" }),
 		);
 		expect(
 			within(header).getByRole("button", { name: "Range: last 6 months" }),
@@ -390,9 +390,9 @@ describe("Strength page — Choose lifts dialog", () => {
 		expect(
 			screen.queryByRole("button", { name: "Edit" }),
 		).not.toBeInTheDocument();
-		await userEvent.click(screen.getByRole("button", { name: "Choose lifts" }));
+		await userEvent.click(screen.getByRole("button", { name: "Choose Lifts" }));
 		expect(
-			screen.getByRole("dialog", { name: "Choose lifts" }),
+			screen.getByRole("dialog", { name: "Choose Lifts" }),
 		).toBeInTheDocument();
 	});
 
@@ -436,13 +436,13 @@ describe("Strength page — Choose lifts dialog", () => {
 		).toHaveAccessibleName(/(today|yesterday|days ago).*lbs/);
 		await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
 
-		await pickRange("All time");
+		await pickRange("All Time");
 		dialog = await openChooser();
 		expect(
 			within(dialog).queryByRole("button", { name: /Trained in/ }),
 		).not.toBeInTheDocument();
 		expect(
-			within(dialog).getByRole("group", { name: "All lifts" }),
+			within(dialog).getByRole("group", { name: "All Lifts" }),
 		).toBeInTheDocument();
 	});
 
@@ -558,5 +558,42 @@ describe("Strength — bodyweight exercises use reps", () => {
 		const sessions = screen.getByTestId("session-history-table");
 		expect(sessions).toHaveTextContent("BW · 13/10");
 		expect(sessions).not.toHaveTextContent("172");
+	});
+});
+
+describe("Strength page — wording", () => {
+	it("says No change when a lift held steady", async () => {
+		await renderLoaded([
+			{
+				exerciseName: "Bench Press",
+				data: [s("2026-04-01", 185), s("2026-04-15", 185)],
+			},
+		]);
+		await openLift("Bench Press");
+		expect(screen.getByTestId("stat-improvement")).toHaveTextContent(
+			"No change in 3 months",
+		);
+	});
+
+	it("dates the sessions and record with month names", async () => {
+		await renderLoaded();
+		await openLift("Bench Press");
+		expect(sessionRows()[0]).toHaveTextContent("Apr 15");
+		expect(screen.getByTestId("session-history-table")).not.toHaveTextContent(
+			"4/15",
+		);
+	});
+
+	it("shows the lifts footer only when some are hidden, with no tap hint", async () => {
+		await renderLoaded();
+		expect(screen.getByText("3 of 5 lifts shown")).toBeInTheDocument();
+		expect(screen.queryByText(/tap the filter/i)).toBeNull();
+	});
+
+	it("has no lifts footer when every lift shows", async () => {
+		await renderLoaded([
+			{ exerciseName: "Bench Press", data: [s("2026-04-15", 155)] },
+		]);
+		expect(screen.queryByText(/lifts shown/i)).toBeNull();
 	});
 });

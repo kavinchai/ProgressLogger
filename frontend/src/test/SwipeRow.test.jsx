@@ -187,3 +187,19 @@ describe("SwipeRow — one open at a time", () => {
 		expect(del1).toHaveAttribute("aria-hidden", "true");
 	});
 });
+
+describe("SwipeRow — › next to •••", () => {
+	it("marks the › so a mouse hides it when the row also has •••", () => {
+		renderRow();
+		expect(document.querySelector(".swipe-row-chevron")).toHaveClass(
+			"swipe-row-chevron--menu",
+		);
+	});
+
+	it("keeps a plain › on a row with nothing to delete", () => {
+		renderRow({ onDelete: undefined });
+		expect(document.querySelector(".swipe-row-chevron")).not.toHaveClass(
+			"swipe-row-chevron--menu",
+		);
+	});
+});

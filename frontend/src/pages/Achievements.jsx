@@ -58,7 +58,7 @@ function BadgeSheet({ badge, siblings, onClose }) {
 			</div>
 			{badge.unit === "lbs" && badge.current > 0 && (
 				<ListGroup>
-					<ListRow label="Your best" value={weight(badge.current)} />
+					<ListRow label="Your Best" value={weight(badge.current)} />
 				</ListGroup>
 			)}
 			<ListGroup header="Levels">
@@ -218,7 +218,7 @@ function WeightLifted() {
 	return (
 		<div className="page achievements-page">
 			<PageHeader
-				title="Weight lifted"
+				title="Weight Lifted"
 				back={useBack("/progress/achievements", "Back to Achievements")}
 			/>
 			<div className="weight-hero">
@@ -229,9 +229,9 @@ function WeightLifted() {
 			</div>
 			<div className="weight-stats">
 				<div>
-					<span className="weight-stat-label">Biggest workout</span>
+					<span className="weight-stat-label">Biggest Workout</span>
 					<span className="weight-stat-value">
-						{volume.biggest ? weight(volume.biggest.volume) : "--"}
+						{volume.biggest ? weight(volume.biggest.volume) : "—"}
 					</span>
 					<span className="weight-stat-sub">
 						{volume.biggest
@@ -242,7 +242,7 @@ function WeightLifted() {
 					</span>
 				</div>
 				<div>
-					<span className="weight-stat-label">This month</span>
+					<span className="weight-stat-label">This Month</span>
 					<span className="weight-stat-value">
 						{weight(volume.thisMonth.volume)}
 					</span>

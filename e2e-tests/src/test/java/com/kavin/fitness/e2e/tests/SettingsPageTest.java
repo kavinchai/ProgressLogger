@@ -159,13 +159,13 @@ public class SettingsPageTest extends BaseTest {
     public void accountRowOpensFormAndCancelCloses() {
         step("open the Password row");
         settings.openAccountRow("Password");
-        if (!settings.isFieldVisible("Confirm new password")) {
+        if (!settings.isFieldVisible("Confirm New Password")) {
             throw new AssertionError("Expected the password form to open under its row");
         }
 
         step("opening Username closes Password");
         settings.openAccountRow("Username");
-        if (!settings.isFieldVisible("New username")) {
+        if (!settings.isFieldVisible("New Username")) {
             throw new AssertionError("Expected the username form to open");
         }
         if (!settings.waitForAccountRowClosed("Password")) {

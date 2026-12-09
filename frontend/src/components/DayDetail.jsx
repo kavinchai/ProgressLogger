@@ -137,9 +137,9 @@ export default function DayDetail({
 							open={nutritionMenuOpen}
 							onOpenChange={setNutritionMenuOpen}
 							items={[
-								{ label: "Edit day", onSelect: () => setModal("dayinfo") },
+								{ label: "Edit Day", onSelect: () => setModal("dayinfo") },
 								{
-									label: "Delete nutrition log",
+									label: "Delete Nutrition Log",
 									destructive: true,
 									hidden: !showDelete,
 									onSelect: deleter(
@@ -255,7 +255,7 @@ export default function DayDetail({
 											},
 										},
 										{
-											label: "Delete workout",
+											label: "Delete Workout",
 											destructive: true,
 											hidden: !showDelete,
 											onSelect: deleter(
@@ -318,7 +318,7 @@ export default function DayDetail({
 								onClick={addWorkout}
 							>
 								<CirclePlus size={20} aria-hidden="true" />
-								{canAppendExercise ? "Add exercise" : "Add workout"}
+								{canAppendExercise ? "Add Exercise" : "Add Workout"}
 							</button>
 						</div>
 					</div>

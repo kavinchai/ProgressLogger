@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import WeightModal from "../components/WeightModal";
+import { localDateStr } from "../utils/date";
 
 vi.mock("../api", () => ({ default: { post: vi.fn() } }));
 vi.mock("../components/Modal.css", () => ({}));
@@ -35,7 +36,7 @@ describe("WeightModal — new entry", () => {
 		expect(screen.getByText(/Log Weight/)).toBeInTheDocument();
 	});
 
-	it("pre-fills the date from prefillDate", () => {
+	it("has no date field: it logs for the day it was opened from", () => {
 		render(
 			<WeightModal
 				prefillDate="2026-01-05"
@@ -43,7 +44,18 @@ describe("WeightModal — new entry", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		expect(screen.getByDisplayValue("2026-01-05")).toBeInTheDocument();
+		expect(screen.queryByLabelText("Date")).toBeNull();
+	});
+
+	it("with no day given it logs for today", async () => {
+		api.post.mockResolvedValue({});
+		render(<WeightModal onClose={onClose} onSaved={onSaved} />);
+		await userEvent.type(screen.getByRole("spinbutton"), "180");
+		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+		expect(api.post).toHaveBeenCalledWith("/weight", {
+			logDate: localDateStr(new Date()),
+			weightLbs: 180,
+		});
 	});
 
 	it("weight field starts empty", () => {
@@ -164,12 +176,17 @@ describe("WeightModal — editing existing entry", () => {
 		expect(screen.getByText(/Edit Weight/)).toBeInTheDocument();
 	});
 
-	it("pre-fills date and weight from existing entry", () => {
+	it("pre-fills the weight and keeps the entry's own day", async () => {
+		api.post.mockResolvedValue({});
 		render(
 			<WeightModal existing={existing} onClose={onClose} onSaved={onSaved} />,
 		);
-		expect(screen.getByDisplayValue("2026-01-03")).toBeInTheDocument();
 		expect(screen.getByRole("spinbutton").value).toBe("175.2");
+		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+		expect(api.post).toHaveBeenCalledWith("/weight", {
+			logDate: "2026-01-03",
+			weightLbs: 175.2,
+		});
 	});
 });
 
@@ -194,7 +211,7 @@ describe("WeightModal — double submit", () => {
 });
 
 describe("WeightModal — labels", () => {
-	it("ties the Date and Weight labels to their inputs", () => {
+	it("ties the Weight label to its input", () => {
 		render(
 			<WeightModal
 				prefillDate="2026-01-05"
@@ -202,7 +219,6 @@ describe("WeightModal — labels", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		expect(screen.getByLabelText("Date")).toHaveValue("2026-01-05");
 		expect(screen.getByLabelText(/^weight/i)).toHaveAttribute("type", "number");
 	});
 });

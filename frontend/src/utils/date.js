@@ -3,11 +3,10 @@ export function localDateStr(date) {
 	return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
 }
 
-// 'YYYY-MM-DD' → 'M/D'  (charts in Strength, Nutrition)
+// 'YYYY-MM-DD' → 'Dec 9'  (Strength lift page and chart)
 export function formatDate(iso) {
 	if (!iso) return "";
-	const [, m, d] = iso.split("-");
-	return `${parseInt(m)}/${parseInt(d)}`;
+	return formatDayLabel(iso).slice(5);
 }
 
 // 'YYYY-MM-DD' → 'M/D/YY'  (Settings export)

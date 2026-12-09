@@ -112,9 +112,9 @@ export default function ForgotPassword() {
 					{step === "ask" ? (
 						<>
 							<Link to="/login" className="login-back">
-								‹ Sign in
+								‹ Sign In
 							</Link>
-							<h1 className="login-apple-title">Reset password</h1>
+							<h1 className="login-apple-title">Reset Password</h1>
 							<p className="login-apple-hint">
 								Enter your username or email and we'll email you a 6-digit code.
 							</p>
@@ -122,7 +122,7 @@ export default function ForgotPassword() {
 								{error && <div className="login-error">{error}</div>}
 								<div className="login-group login-group--wide">
 									<div className="login-field">
-										<label htmlFor="identifier">Username or email</label>
+										<label htmlFor="identifier">Username or Email</label>
 										<input
 											id="identifier"
 											type="text"
@@ -140,7 +140,7 @@ export default function ForgotPassword() {
 									</div>
 								</div>
 								<button className="login-btn" type="submit" disabled={loading}>
-									{loading ? "Sending..." : "Send code"}
+									{loading ? "Sending..." : "Send Code"}
 								</button>
 							</form>
 						</>
@@ -149,7 +149,7 @@ export default function ForgotPassword() {
 							<button type="button" className="login-back" onClick={backToAsk}>
 								‹ Back
 							</button>
-							<h1 className="login-apple-title">Check your email</h1>
+							<h1 className="login-apple-title">Check Your Email</h1>
 							<p className="login-apple-hint">
 								If an account matches, we sent it a 6-digit code. It expires in
 								15 minutes.
@@ -179,7 +179,7 @@ export default function ForgotPassword() {
 										/>
 									</div>
 									<div className="login-field">
-										<label htmlFor="new-password">New password</label>
+										<label htmlFor="new-password">New Password</label>
 										<input
 											id="new-password"
 											type="password"
@@ -191,7 +191,7 @@ export default function ForgotPassword() {
 										/>
 									</div>
 									<div className="login-field">
-										<label htmlFor="confirm-password">Confirm password</label>
+										<label htmlFor="confirm-password">Confirm Password</label>
 										<input
 											id="confirm-password"
 											type="password"
@@ -204,7 +204,7 @@ export default function ForgotPassword() {
 									</div>
 								</div>
 								<button className="login-btn" type="submit" disabled={loading}>
-									{loading ? "Resetting..." : "Reset password"}
+									{loading ? "Resetting..." : "Reset Password"}
 								</button>
 							</form>
 							<button
@@ -213,7 +213,7 @@ export default function ForgotPassword() {
 								onClick={handleResend}
 								disabled={loading}
 							>
-								Resend code
+								Resend Code
 							</button>
 						</>
 					)}

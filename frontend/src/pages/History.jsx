@@ -36,15 +36,6 @@ const MONTHS = [
 	"November",
 	"December",
 ];
-const DAYS = [
-	"Sunday",
-	"Monday",
-	"Tuesday",
-	"Wednesday",
-	"Thursday",
-	"Friday",
-	"Saturday",
-];
 const STEPS_GOAL = 10000;
 const CHIPS = [
 	{ key: "calories", label: "Calories" },
@@ -74,10 +65,12 @@ function initialView(pathname) {
 	return localStorage.getItem(VIEW_KEY) === "week" ? "week" : "month";
 }
 
-const fmt = (n) => (n == null ? "--" : Math.round(n).toLocaleString());
-const longDay = (iso) => {
-	const [, m, d] = iso.split("-").map(Number);
-	return `${DAYS[new Date(`${iso}T12:00:00`).getDay()]}, ${MONTHS[m - 1]} ${d}`;
+const fmt = (n) => (n == null ? "—" : Math.round(n).toLocaleString());
+// "Today · Wed, Apr 15", "Yesterday · Tue, Apr 14", or "Fri, Apr 10".
+const cardTitle = (iso, today) => {
+	const relative =
+		iso === today ? "Today" : iso === addDays(today, -1) ? "Yesterday" : "";
+	return (relative ? `${relative} · ` : "") + formatDayLabel(iso);
 };
 const monthDay = (iso) => formatDayLabel(iso).slice(5); // "Apr 12"
 // "Apr 12 – 18", or "Mar 29 – Apr 4" across two months.
@@ -438,8 +431,7 @@ export default function History() {
 				>
 					<span className="hcal-card-head">
 						<span className="hcal-card-title">
-							{longDay(selected)}
-							{selected === today && " · Today"}
+							{cardTitle(selected, today)}
 						</span>
 						<span className="hcal-card-more">
 							{logged ? "Details" : "Add"}
@@ -459,7 +451,7 @@ export default function History() {
 								label="Protein"
 								value={
 									selectedRow.protein == null
-										? "--"
+										? "—"
 										: `${fmt(selectedRow.protein)} g`
 								}
 								sub={`/ ${goals.proteinTarget} g`}
@@ -467,14 +459,21 @@ export default function History() {
 							<Tile
 								k="workout"
 								label="Workout"
-								value={selectedRow.workout ?? "Rest"}
+								value={
+									selectedRow.workout ??
+									(selectedRow.nutritionEntry?.dayType === "rest"
+										? "Rest"
+										: selected === today
+											? "—"
+											: "None")
+								}
 							/>
 							<Tile
 								k="weight"
 								label="Weight"
 								value={
 									selectedRow.weight == null
-										? "--"
+										? "—"
 										: String(toDisplay(selectedRow.weight))
 								}
 								sub={selectedRow.weight == null ? "" : unit}

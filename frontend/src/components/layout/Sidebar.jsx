@@ -58,7 +58,7 @@ export default function Sidebar({ communityBadge: badge = 0 }) {
 					<span className="muted">{username ?? "user"}</span>
 				</div>
 				<button className="sidebar-logout" onClick={logout}>
-					Log out
+					Log Out
 				</button>
 			</div>
 		</aside>

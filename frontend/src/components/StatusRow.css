@@ -79,11 +79,11 @@
 	}
 }
 
+/* Same size and colour as "Add Meal" / "Add Exercise". */
 .status-add-row-label {
 	flex-shrink: 0;
 	color: var(--accent);
-	font-size: var(--fs-sm);
-	font-weight: var(--fw-semibold);
+	font-size: 1rem;
 }
 
 /* A card's list of rows, edge to edge, with an add button at the bottom */

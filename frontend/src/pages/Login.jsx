@@ -129,7 +129,7 @@ export default function Login() {
 			<div className="login-page">
 				<div className="login-card">
 					<div className="login-inner">
-						<h1 className="login-apple-title">Pick a username</h1>
+						<h1 className="login-apple-title">Pick a Username</h1>
 						<p className="login-apple-hint">
 							It shows on the leaderboard if you share your lifts. You can
 							change it later.
@@ -174,7 +174,7 @@ export default function Login() {
 					<img className="login-icon" src="/favicon.svg" alt="" />
 					<div className="login-title">Progress Logger</div>
 					<div className="login-divider">
-						{isSignup ? "Create your account" : "Welcome back"}
+						{isSignup ? "Create Your Account" : "Welcome Back"}
 					</div>
 					{isAppleSignInAvailable() && (
 						<>
@@ -254,7 +254,7 @@ export default function Login() {
 							</Link>
 						)}
 						<label className="login-remember login-group" htmlFor="remember-me">
-							Keep me signed in
+							Keep Me Signed In
 							<input
 								id="remember-me"
 								type="checkbox"
@@ -281,7 +281,7 @@ export default function Login() {
 					</button>
 
 					<Link to="/privacy" className="login-privacy-link">
-						Privacy policy
+						Privacy Policy
 					</Link>
 				</div>
 			</div>

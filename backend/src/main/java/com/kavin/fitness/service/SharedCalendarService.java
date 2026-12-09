@@ -21,15 +21,22 @@ public class SharedCalendarService {
     private final WorkoutSessionRepository workoutSessionRepository;
     private final FriendService friendService;
 
-    /** Workouts from the viewer and their friends who keep calendar sharing on. */
+    /**
+     * Workouts from friends who keep calendar sharing on, plus the viewer's own, which they always
+     * see (friends only see them while the viewer shares).
+     */
     public SharedCalendarDTO getCalendar(String viewer) {
         Set<Long> circle = friendService.circleIds(viewer);
-        List<User> sharers =
-                userRepository.findByShareCalendarTrue().stream()
-                        .filter(u -> circle.contains(u.getId()))
-                        .toList();
+        Optional<User> me = userRepository.findByUsername(viewer);
+        boolean sharing = me.map(User::isShareCalendar).orElse(false);
+        Map<Long, User> people = new LinkedHashMap<>();
+        me.ifPresent(u -> people.put(u.getId(), u));
+        userRepository.findByShareCalendarTrue().stream()
+                .filter(u -> circle.contains(u.getId()))
+                .forEach(u -> people.putIfAbsent(u.getId(), u));
+        List<User> sharers = new ArrayList<>(people.values());
         if (sharers.isEmpty()) {
-            return new SharedCalendarDTO(0, List.of());
+            return new SharedCalendarDTO(0, List.of(), sharing);
         }
 
         Map<Long, String> userIdToName =
@@ -54,7 +61,7 @@ public class SharedCalendarService {
                         .filter(e -> !e.getSets().isEmpty())
                         .collect(Collectors.toList());
 
-        return new SharedCalendarDTO(sharers.size(), entries);
+        return new SharedCalendarDTO(sharers.size(), entries, sharing);
     }
 
     private static List<SharedCalendarDTO.Set> toSets(List<ExerciseSet> sets) {

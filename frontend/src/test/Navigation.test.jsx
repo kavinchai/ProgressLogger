@@ -125,6 +125,6 @@ describe("main navigation", () => {
 		expect(
 			screen.queryByRole("button", { name: /dark mode|light mode/i }),
 		).not.toBeInTheDocument();
-		expect(screen.getByRole("button", { name: "Log out" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Log Out" })).toBeInTheDocument();
 	});
 });

@@ -223,7 +223,7 @@ public class HistoryPage {
     }
 
     public void clickAddExerciseInDaySheet() {
-        page.locator(".modal-box .status-add-chip:text-is(\"Add exercise\")").click();
+        page.locator(".modal-box .status-add-chip:text-is(\"Add Exercise\")").click();
     }
 
     /**

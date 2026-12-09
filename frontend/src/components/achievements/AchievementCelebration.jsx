@@ -86,7 +86,7 @@ export default function AchievementCelebration() {
 		`${Math.round(toDisplay(lbs)).toLocaleString()} ${unit}`;
 
 	return (
-		<Modal title="Nice work" onClose={() => setFresh([])} grouped>
+		<Modal title="Nice Work" onClose={() => setFresh([])} grouped>
 			{todayVolume > 0 && (
 				<div className="celebration-card">
 					<div className="celebration-kicker">Today you lifted a total of</div>

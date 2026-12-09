@@ -96,7 +96,7 @@ export default function MealSheet({
 		save(body);
 	}
 
-	const title = slot ?? (meal ? meal.mealLabel || "Meal" : "Add meal");
+	const title = slot ?? (meal ? meal.mealLabel || "Meal" : "Add Meal");
 
 	return (
 		<Modal title={title} onClose={onClose} form={{ id: formId, saving }}>
@@ -156,9 +156,9 @@ export default function MealSheet({
 					<>
 						<div className="sheet-group sheet-group--spaced">
 							<div className="sheet-switch-row">
-								<span>Skipped {slot.toLowerCase()}</span>
+								<span>Skipped {slot}</span>
 								<Switch
-									label={`Skipped ${slot.toLowerCase()}`}
+									label={`Skipped ${slot}`}
 									checked={fields.skipped}
 									disabled={saving}
 									onChange={(skipped) => update({ skipped })}

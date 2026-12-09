@@ -3,14 +3,14 @@ import Modal from "./Modal";
 import { sortLifts } from "../utils/chosenLifts";
 import "./ChooseLiftsModal.css";
 
-// "Choose lifts" dialog shared by Progress → Strength and Community.
+// "Choose Lifts" dialog shared by Progress → Strength and Community.
 // Each lift: { name, lastDate, stale, note, detail }. `stale` lifts are
 // listed under "Older"; `note` sits beside the name, `detail` on the right.
 
 /**
  * @param recentLabel     title of the group of lifts that aren't stale
  * @param rangeChipLabel  label of a "not stale only" filter chip; omit to hide it
- * @param defaults        names "Reset to featured" selects
+ * @param defaults        names "Reset to Featured" selects
  */
 export default function ChooseLiftsModal({
 	lifts,
@@ -85,7 +85,7 @@ export default function ChooseLiftsModal({
 		);
 
 	return (
-		<Modal title="Choose lifts" onClose={onClose}>
+		<Modal title="Choose Lifts" onClose={onClose}>
 			<div className="choose-lifts">
 				<input
 					type="search"
@@ -123,7 +123,7 @@ export default function ChooseLiftsModal({
 						className="btn btn-sm"
 						onClick={() => setDraft(new Set(defaults))}
 					>
-						Reset to featured
+						Reset to Featured
 					</button>
 					<span className="choose-footer-spacer" />
 					<button type="button" className="btn btn-sm" onClick={onClose}>

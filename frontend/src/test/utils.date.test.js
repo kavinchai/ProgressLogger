@@ -24,12 +24,12 @@ describe("localDateStr", () => {
 });
 
 describe("formatDate", () => {
-	it("converts YYYY-MM-DD to M/D", () => {
-		expect(formatDate("2026-01-05")).toBe("1/5");
+	it("converts YYYY-MM-DD to a short month and day", () => {
+		expect(formatDate("2026-01-05")).toBe("Jan 5");
 	});
 
-	it("strips leading zeros from month and day", () => {
-		expect(formatDate("2026-03-09")).toBe("3/9");
+	it("strips leading zeros from the day", () => {
+		expect(formatDate("2026-12-09")).toBe("Dec 9");
 	});
 
 	it("returns empty string for falsy input", () => {

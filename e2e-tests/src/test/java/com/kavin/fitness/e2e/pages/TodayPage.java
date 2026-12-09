@@ -71,7 +71,7 @@ public class TodayPage {
 
     /** Taps the Today button beside the title, shown while an earlier day is open. */
     public void clickBackToToday() {
-        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Back to today")).click();
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Back to Today")).click();
     }
 
     // ── Weight ───────────────────────────────────────────────────────────────
@@ -190,7 +190,7 @@ public class TodayPage {
     }
 
     private Locator workoutAddExerciseBtn() {
-        return button("Add exercise");
+        return button("Add Exercise");
     }
 
     /** Wait until the workout section has rendered its initial state. */
@@ -206,7 +206,7 @@ public class TodayPage {
         while (workoutMenuBtn().count() > 0) {
             String before = section(WORKOUT_IDX).innerText();
             try {
-                chooseFromMenu("More actions for workout", "Delete workout");
+                chooseFromMenu("More actions for workout", "Delete Workout");
             } catch (Exception ignored) {
                 continue;
             }

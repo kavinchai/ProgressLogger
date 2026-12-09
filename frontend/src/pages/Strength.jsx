@@ -1,7 +1,8 @@
 import { useState, useMemo, lazy, Suspense } from "react";
 import useFetch from "../hooks/useFetch";
 import useWeightUnit from "../hooks/useWeightUnit";
-import { formatDate } from "../utils/date";
+import { formatDate, localDateStr } from "../utils/date";
+import { niceTicks, timeTicks } from "../utils/chartTicks";
 import { ListFilter } from "lucide-react";
 import { rangeDaysFor, filterByRange, RANGE_OPTIONS } from "../utils/dateRange";
 import {
@@ -83,6 +84,7 @@ function computeStats(sessions, toDisplay, bodyweight = false) {
 function StrengthChart({ sessions, prScore, unit, toDisplay, bodyweight }) {
 	const byDate = rollupByDate(sessions, bodyweight);
 	const chartData = byDate.map((s) => ({
+		t: Date.parse(`${s.sessionDate}T12:00:00`),
 		label: formatDate(s.sessionDate),
 		weight: shown(score(s, bodyweight), bodyweight, toDisplay),
 		isPR: score(s, bodyweight) === prScore,
@@ -92,14 +94,16 @@ function StrengthChart({ sessions, prScore, unit, toDisplay, bodyweight }) {
 	const minVal = Math.min(...vals);
 	const maxVal = Math.max(...vals);
 	const pad = (maxVal - minVal) * 0.15 || 5;
+	const yTicks = niceTicks(minVal - pad, maxVal + pad);
+	const xTicks = timeTicks(chartData[0].t, chartData[chartData.length - 1].t);
 
 	return (
 		<Suspense fallback={<div style={{ height: 240 }} />}>
 			<StrengthLineChart
 				chartData={chartData}
-				minVal={minVal}
-				maxVal={maxVal}
-				pad={pad}
+				yTicks={yTicks}
+				xTicks={xTicks}
+				dateLabel={(t) => formatDate(localDateStr(new Date(t)))}
 				unit={bodyweight ? "reps" : unit}
 			/>
 		</Suspense>
@@ -120,16 +124,24 @@ const RANGE_WORDS = {
 	ALL: "all time",
 };
 
+// "No change in 3 months" when a lift held steady.
+const RANGE_IN = {
+	"4W": "in 4 weeks",
+	"3M": "in 3 months",
+	"6M": "in 6 months",
+	ALL: "overall",
+};
+
 const RANGE_MENU_LABELS = {
-	"4W": "4 weeks",
-	"3M": "3 months",
-	"6M": "6 months",
-	ALL: "All time",
+	"4W": "4 Weeks",
+	"3M": "3 Months",
+	"6M": "6 Months",
+	ALL: "All Time",
 };
 
 const SORTS = [
 	{ key: "recent", label: "Recent" },
-	{ key: "change", label: "Biggest change" },
+	{ key: "change", label: "Biggest Change" },
 	{ key: "az", label: "Name" },
 ];
 
@@ -284,9 +296,17 @@ function LiftDetail({
 						}
 						data-testid="stat-improvement"
 					>
-						{stats.improvement >= 0 ? "+" : ""}
-						{stats.improvement} {unit}{" "}
-						<span className="muted">{RANGE_WORDS[rangeKey]}</span>
+						{stats.improvement === 0 ? (
+							<>
+								No change <span className="muted">{RANGE_IN[rangeKey]}</span>
+							</>
+						) : (
+							<>
+								{stats.improvement > 0 ? "+" : ""}
+								{stats.improvement} {unit}{" "}
+								<span className="muted">{RANGE_WORDS[rangeKey]}</span>
+							</>
+						)}
 					</div>
 				</div>
 			) : (
@@ -321,7 +341,7 @@ function LiftDetail({
 			{stats && (
 				<ListGroup className="strength-facts">
 					<ListRow
-						label="Personal record"
+						label="Personal Record"
 						value={`${stats.currentMax} ${unit} · ${formatDate(stats.prDate)}`}
 					/>
 					<div data-testid="stat-sessions">
@@ -329,7 +349,7 @@ function LiftDetail({
 					</div>
 					<div data-testid="stat-last-trained">
 						<ListRow
-							label="Last trained"
+							label="Last Trained"
 							value={
 								stats.lastTrained.charAt(0).toUpperCase() +
 								stats.lastTrained.slice(1)
@@ -495,7 +515,7 @@ export default function Strength({ above = null }) {
 				trailing={
 					<button
 						type="button"
-						aria-label="Choose lifts"
+						aria-label="Choose Lifts"
 						onClick={() => setChoosing(true)}
 					>
 						<ListFilter size={22} aria-hidden="true" />
@@ -533,7 +553,10 @@ export default function Strength({ above = null }) {
 							/>
 						</>
 					}
-					footer={`${cards.length} of ${lifts.length} lifts shown. Tap the filter button to choose which appear.`}
+					footer={
+						cards.length < lifts.length &&
+						`${cards.length} of ${lifts.length} lifts shown`
+					}
 				>
 					<div className="lift-list" data-testid="lift-grid">
 						{cards.map((lift) => (
@@ -560,7 +583,7 @@ export default function Strength({ above = null }) {
 					defaults={defaultChosen(lifts)}
 					recentLabel={
 						rangeKey === "ALL"
-							? "All lifts"
+							? "All Lifts"
 							: `Trained in the ${RANGE_WORDS[rangeKey]}`
 					}
 					rangeChipLabel={rangeKey === "ALL" ? null : `Trained in ${rangeKey}`}

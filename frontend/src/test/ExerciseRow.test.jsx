@@ -32,3 +32,12 @@ describe("ExerciseRow weight label", () => {
 		expect(screen.getByText("BW + 25 lbs")).toBeInTheDocument();
 	});
 });
+
+describe("ExerciseRow set pills", () => {
+	it("shows a proper dash for a set with no reps", () => {
+		render(
+			<ExerciseRow name="Bench Press" weight={185} sets={[{ reps: null }]} />,
+		);
+		expect(screen.getByText("—")).toBeInTheDocument();
+	});
+});

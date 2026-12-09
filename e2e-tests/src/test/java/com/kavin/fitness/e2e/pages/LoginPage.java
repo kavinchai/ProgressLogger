@@ -15,13 +15,13 @@ public class LoginPage {
         return this;
     }
 
-    /** Follows the "Privacy policy" link under the form and waits for the policy page. */
+    /** Follows the "Privacy Policy" link under the form and waits for the policy page. */
     public void openPrivacyPolicy() {
         page.locator("a.login-privacy-link").click();
         page.locator("h1.privacy-title").waitFor();
     }
 
-    /** Ticks or unticks "Keep me signed in" under the password field. */
+    /** Ticks or unticks "Keep Me Signed In" under the password field. */
     public LoginPage setKeepSignedIn(boolean keep) {
         page.locator("#remember-me").setChecked(keep);
         return this;

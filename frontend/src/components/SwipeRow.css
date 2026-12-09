@@ -74,6 +74,13 @@
 	color: var(--text-subtle);
 }
 
+/* With a mouse the row opens on click and ••• holds the rest, so no ›. */
+@media (hover: hover) {
+	.swipe-row-chevron--menu {
+		display: none;
+	}
+}
+
 /* Phones swipe and long-press, so the ••• button is only for screen readers. */
 @media (hover: none) and (pointer: coarse) {
 	.swipe-row-more {
