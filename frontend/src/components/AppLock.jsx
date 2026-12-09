@@ -9,19 +9,31 @@ import {
 import { prefetchAll } from "../hooks/useFetch";
 import "./AppLock.css";
 
-const RELOCK_AFTER_MS = 60_000;
+const RELOCK_AFTER_MS = 5 * 60 * 60_000;
+// When you last left the app unlocked. Saved, because iOS often closes apps
+// in the background and a quick reopen shouldn't ask again.
+const LEFT_AT_KEY = "progresslog-left-unlocked-at";
+
+function awayTooLong() {
+	const leftAt = Number(localStorage.getItem(LEFT_AT_KEY));
+	return !leftAt || Date.now() - leftAt > RELOCK_AFTER_MS;
+}
 
 /**
- * Face ID unlock (iPhone app, turned on in Settings): covers the app when it
- * opens and when you come back after more than a minute away. The page stays
+ * Face ID unlock (iPhone app, turned on in Settings): covers the app when you
+ * open it or come back after more than 5 hours away. The page stays
  * mounted underneath, so nothing you were doing is lost.
  */
 export default function AppLock({ children }) {
-	const [locked, setLocked] = useState(isLockOn);
+	const [locked, setLocked] = useState(() => isLockOn() && awayTooLong());
 	const [asking, setAsking] = useState(false);
 	const [method, setMethod] = useState("Face ID");
-	const hiddenAt = useRef(null);
+	const lockedRef = useRef(locked);
 	const askingRef = useRef(false);
+
+	useEffect(() => {
+		lockedRef.current = locked;
+	}, [locked]);
 
 	const unlock = useCallback(async () => {
 		if (askingRef.current) return;
@@ -43,12 +55,9 @@ export default function AppLock({ children }) {
 		});
 		function onVisibility() {
 			if (document.visibilityState === "hidden") {
-				hiddenAt.current = Date.now();
-			} else if (
-				hiddenAt.current != null &&
-				Date.now() - hiddenAt.current > RELOCK_AFTER_MS &&
-				isLockOn()
-			) {
+				if (!lockedRef.current)
+					localStorage.setItem(LEFT_AT_KEY, String(Date.now()));
+			} else if (isLockOn() && awayTooLong()) {
 				setLocked(true);
 			}
 		}

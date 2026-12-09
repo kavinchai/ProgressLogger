@@ -875,7 +875,7 @@ function SecurityGroup() {
 				label={`Unlock with ${name}`}
 				icon={ScanFace}
 				iconColor="#2f8f5b"
-				hint={`Asks for ${name} when you open the app or come back after a minute.`}
+				hint={`Asks for ${name} when you open the app after 5 hours away.`}
 			>
 				<Switch
 					ariaLabel={`Unlock with ${name}`}

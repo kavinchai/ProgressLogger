@@ -47,6 +47,7 @@ const lockScreen = () =>
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	localStorage.clear();
 	lock.on = true;
 	now = 1_000_000;
 	vi.spyOn(Date, "now").mockImplementation(() => now);
@@ -89,13 +90,13 @@ describe("AppLock", () => {
 		expect(unlockWithBiometrics).toHaveBeenCalledTimes(2);
 	});
 
-	it("locks again after more than a minute away", async () => {
+	it("locks again after more than 5 hours away", async () => {
 		unlockWithBiometrics.mockResolvedValue(true);
 		renderApp();
 		await waitFor(() => expect(lockScreen()).toBeNull());
 
 		setVisibility("hidden");
-		now += 61_000;
+		now += 5 * 60 * 60_000 + 1_000;
 		setVisibility("visible");
 
 		expect(lockScreen()).toBeInTheDocument();
@@ -114,6 +115,33 @@ describe("AppLock", () => {
 
 		expect(lockScreen()).toBeNull();
 		expect(unlockWithBiometrics).toHaveBeenCalledTimes(1);
+	});
+
+	it("doesn't ask again when the app reopens soon after you left", async () => {
+		unlockWithBiometrics.mockResolvedValue(true);
+		const { unmount } = renderApp();
+		await waitFor(() => expect(lockScreen()).toBeNull());
+
+		setVisibility("hidden");
+		unmount(); // iOS closed the app in the background
+		now += 4 * 60 * 60_000;
+		renderApp();
+
+		expect(lockScreen()).toBeNull();
+		expect(unlockWithBiometrics).toHaveBeenCalledTimes(1);
+	});
+
+	it("stays locked if you leave from the lock screen and reopen quickly", async () => {
+		unlockWithBiometrics.mockResolvedValue(false);
+		const { unmount } = renderApp();
+		await screen.findByRole("button", { name: /unlock with face id/i });
+
+		setVisibility("hidden");
+		unmount();
+		now += 60_000;
+		renderApp();
+
+		expect(lockScreen()).toBeInTheDocument();
 	});
 
 	it("keeps the page underneath so nothing is lost while locked", async () => {
