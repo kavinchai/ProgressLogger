@@ -353,7 +353,7 @@ describe("History — card title, Workout tile and empty values", () => {
 		within(card()).getByText(label, { selector: ".hcal-tile-label" })
 			.parentElement;
 	const withNutrition = (...extra) => {
-		const base = useNutrition().data;
+		const base = useNutrition.getMockImplementation()().data;
 		useNutrition.mockReturnValue({
 			data: [...base, ...extra],
 			refetch: vi.fn(),
