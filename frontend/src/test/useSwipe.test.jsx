@@ -116,3 +116,134 @@ describe("useSwipe — haptics", () => {
 		expect(tapSelection).not.toHaveBeenCalled();
 	});
 });
+
+describe("useSwipe — mouse, keyboard and trackpad on the website", () => {
+	function PagerWithButton(props) {
+		return (
+			<div data-testid="pager" {...useSwipe(props)}>
+				<button type="button" onClick={props.onPick}>
+					day
+				</button>
+				<input aria-label="box" />
+			</div>
+		);
+	}
+
+	// Like a browser, a click follows the mouseup on the element pressed.
+	function mouseDrag(el, toX) {
+		const mouse = { pointerType: "mouse", button: 0, clientY: 300 };
+		fireEvent.pointerDown(el, { ...mouse, clientX: 200 });
+		fireEvent.pointerMove(window, { ...mouse, clientX: (200 + toX) / 2 });
+		fireEvent.pointerMove(window, { ...mouse, clientX: toX });
+		fireEvent.pointerUp(window, { ...mouse, clientX: toX });
+		fireEvent.click(el);
+		act(() => vi.runAllTimers());
+	}
+
+	const key = (k, target = document.body) => {
+		fireEvent.keyDown(target, { key: k });
+		act(() => vi.runAllTimers());
+	};
+
+	const wheel = (deltaX, deltaY = 0) =>
+		fireEvent.wheel(screen.getByTestId("pager"), { deltaX, deltaY });
+
+	afterEach(() => document.documentElement.classList.remove("ios-app"));
+
+	it("click and drag left goes forward, right goes back", () => {
+		const onLeft = vi.fn();
+		const onRight = vi.fn();
+		render(<PagerWithButton onLeft={onLeft} onRight={onRight} />);
+		mouseDrag(screen.getByTestId("pager"), 80);
+		expect(onLeft).toHaveBeenCalledTimes(1);
+		mouseDrag(screen.getByTestId("pager"), 320);
+		expect(onRight).toHaveBeenCalledTimes(1);
+	});
+
+	it("a drag that starts on a day doesn't also pick it, a plain click does", () => {
+		const onLeft = vi.fn();
+		const onPick = vi.fn();
+		render(<PagerWithButton onLeft={onLeft} onPick={onPick} />);
+		const day = screen.getByRole("button", { name: "day" });
+		mouseDrag(day, 80);
+		expect(onLeft).toHaveBeenCalledTimes(1);
+		expect(onPick).not.toHaveBeenCalled();
+		fireEvent.click(day);
+		expect(onPick).toHaveBeenCalledTimes(1);
+	});
+
+	it("a short mouse drag springs back", () => {
+		const onLeft = vi.fn();
+		render(<PagerWithButton onLeft={onLeft} />);
+		mouseDrag(screen.getByTestId("pager"), 185);
+		expect(onLeft).not.toHaveBeenCalled();
+	});
+
+	it("← and → change the page", () => {
+		const onLeft = vi.fn();
+		const onRight = vi.fn();
+		render(<PagerWithButton onLeft={onLeft} onRight={onRight} />);
+		key("ArrowRight");
+		expect(onLeft).toHaveBeenCalledTimes(1);
+		key("ArrowLeft");
+		expect(onRight).toHaveBeenCalledTimes(1);
+	});
+
+	it("arrow keys stop at the edge", () => {
+		const onLeft = vi.fn();
+		render(<PagerWithButton onLeft={onLeft} canLeft={false} />);
+		key("ArrowRight");
+		expect(onLeft).not.toHaveBeenCalled();
+		expect(tapSelection).not.toHaveBeenCalled();
+	});
+
+	it("arrow keys do nothing while typing in a box or with a sheet open", () => {
+		const onLeft = vi.fn();
+		render(
+			<>
+				<PagerWithButton onLeft={onLeft} />
+				<div role="dialog">sheet</div>
+			</>,
+		);
+		key("ArrowRight");
+		expect(onLeft).not.toHaveBeenCalled();
+	});
+
+	it("arrow keys in a text box move the cursor, not the page", () => {
+		const onLeft = vi.fn();
+		render(<PagerWithButton onLeft={onLeft} />);
+		key("ArrowRight", screen.getByLabelText("box"));
+		expect(onLeft).not.toHaveBeenCalled();
+	});
+
+	it("a sideways two-finger swipe pages once per gesture", () => {
+		const onLeft = vi.fn();
+		const onRight = vi.fn();
+		render(<PagerWithButton onLeft={onLeft} onRight={onRight} />);
+		for (let i = 0; i < 10; i++) wheel(20);
+		act(() => vi.runAllTimers());
+		expect(onLeft).toHaveBeenCalledTimes(1);
+		for (let i = 0; i < 10; i++) wheel(-20);
+		act(() => vi.runAllTimers());
+		expect(onRight).toHaveBeenCalledTimes(1);
+	});
+
+	it("scrolling up and down doesn't page", () => {
+		const onLeft = vi.fn();
+		render(<PagerWithButton onLeft={onLeft} />);
+		for (let i = 0; i < 10; i++) wheel(5, 40);
+		act(() => vi.runAllTimers());
+		expect(onLeft).not.toHaveBeenCalled();
+	});
+
+	it("none of this in the iPhone app", () => {
+		document.documentElement.classList.add("ios-app");
+		const onLeft = vi.fn();
+		render(<PagerWithButton onLeft={onLeft} />);
+		mouseDrag(screen.getByTestId("pager"), 80);
+		key("ArrowRight");
+		for (let i = 0; i < 10; i++) wheel(20);
+		act(() => vi.runAllTimers());
+		expect(onLeft).not.toHaveBeenCalled();
+	});
+});

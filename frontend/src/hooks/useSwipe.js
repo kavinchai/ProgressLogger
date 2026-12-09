@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 import { tapLight, tapSelection } from "../native/haptics";
 
 const MIN_DISTANCE = 50;
@@ -12,6 +12,15 @@ const IN_MS = 320;
 const reducedMotion = () =>
 	window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
+// Mouse, arrow keys and trackpad paging are for the website only.
+const inApp = () => document.documentElement.classList.contains("ios-app");
+// A sideways trackpad swipe pages after this much travel, once per gesture.
+const WHEEL_DISTANCE = 60;
+const WHEEL_GAP_MS = 200;
+// Rows that swipe to delete keep their own gesture.
+const OWN_GESTURE = ".swipe-row-main, [data-no-page-swipe]";
+const TYPING = "input, textarea, select, [contenteditable='true']";
+
 /**
  * Horizontal swipe on touch screens. Returns handlers to spread on an element:
  * a left swipe calls `onLeft`, a right swipe calls `onRight`. Mostly-vertical
@@ -22,6 +31,9 @@ const reducedMotion = () =>
  * When `canLeft` / `canRight` is false that way only stretches and springs back
  * (with a tick). A quick flick counts too, and the page leaves at the
  * finger's speed.
+ *
+ * On the website the same page also moves with a mouse drag, the ← → keys
+ * and a sideways trackpad swipe.
  */
 export default function useSwipe({
 	onLeft,
@@ -30,13 +42,147 @@ export default function useSwipe({
 	canRight = true,
 }) {
 	const start = useRef(null);
+	const el = useRef(null);
+	const latest = useRef();
+	latest.current = { onLeft, onRight, canLeft, canRight };
 
-	function slide(el, x, ms, easing) {
-		el.style.transition = ms ? `transform ${ms}ms ${easing}` : "none";
-		el.style.transform = x ? `translateX(${x}px)` : "";
+	function slide(node, x, ms, easing) {
+		node.style.transition = ms ? `transform ${ms}ms ${easing}` : "none";
+		node.style.transform = x ? `translateX(${x}px)` : "";
+	}
+
+	// Slides the page off towards `dir` (-1 left, 1 right), swaps it, and
+	// slides the new one in from the other side.
+	function turn(node, dir) {
+		const go = dir < 0 ? latest.current.onLeft : latest.current.onRight;
+		if (!node || reducedMotion()) {
+			go?.();
+			return;
+		}
+		const width = node.offsetWidth || window.innerWidth;
+		slide(node, dir * width, OUT_MS, "linear");
+		setTimeout(() => {
+			go?.();
+			slide(node, -dir * width, 0);
+			requestAnimationFrame(() =>
+				requestAnimationFrame(() => slide(node, 0, IN_MS, SPRING)),
+			);
+		}, OUT_MS);
+	}
+
+	// A page turn from the keyboard or trackpad, if that way has a page.
+	function step(dir) {
+		const allowed = dir < 0 ? latest.current.canLeft : latest.current.canRight;
+		if (allowed) turn(el.current, dir);
+	}
+
+	// ← → keys.
+	useEffect(() => {
+		if (inApp()) return;
+		function onKey(e) {
+			if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+			if (
+				e.defaultPrevented ||
+				e.altKey ||
+				e.ctrlKey ||
+				e.metaKey ||
+				e.shiftKey
+			)
+				return;
+			if (
+				e.target.closest?.(TYPING) ||
+				document.querySelector("[role='dialog']")
+			)
+				return;
+			step(e.key === "ArrowRight" ? -1 : 1);
+		}
+		window.addEventListener("keydown", onKey);
+		return () => window.removeEventListener("keydown", onKey);
+	}, []);
+
+	// Sideways trackpad swipes: page once, then wait for the gesture to end.
+	const wheel = useRef({ dx: 0, done: false, timer: null });
+	function onWheel(e) {
+		if (inApp() || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+		const w = wheel.current;
+		clearTimeout(w.timer);
+		w.timer = setTimeout(() => {
+			w.dx = 0;
+			w.done = false;
+		}, WHEEL_GAP_MS);
+		if (w.done) return;
+		w.dx += e.deltaX;
+		if (Math.abs(w.dx) >= WHEEL_DISTANCE) {
+			w.done = true;
+			step(w.dx > 0 ? -1 : 1);
+		}
+	}
+
+	// Click and drag, like a swipe. A drag that started on a day doesn't
+	// also click it.
+	function onPointerDown(e) {
+		if (inApp() || e.pointerType !== "mouse" || e.button !== 0) return;
+		if (e.target.closest?.(`${OWN_GESTURE}, ${TYPING}`)) return;
+		const node = e.currentTarget;
+		const x0 = e.clientX;
+		const y0 = e.clientY;
+		let axis = null;
+		let prev = { x: x0, t: Date.now() };
+		let last = prev;
+		const move = (m) => {
+			const dx = m.clientX - x0;
+			const dy = m.clientY - y0;
+			prev = last;
+			last = { x: m.clientX, t: Date.now() };
+			if (!axis) {
+				if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+				axis = Math.abs(dx) > Math.abs(dy) * 1.5 ? "x" : "y";
+				if (axis === "x") document.body.classList.add("is-page-dragging");
+			}
+			if (axis !== "x" || reducedMotion()) return;
+			window.getSelection?.()?.removeAllRanges();
+			const { canLeft: l, canRight: r } = latest.current;
+			const blocked = (dx < 0 && !l) || (dx > 0 && !r);
+			slide(node, blocked ? dx / 3 : dx, 0);
+		};
+		const up = (u) => {
+			window.removeEventListener("pointermove", move);
+			window.removeEventListener("pointerup", up);
+			document.body.classList.remove("is-page-dragging");
+			if (axis !== "x") return;
+			// Swallow the click this drag would otherwise end with.
+			const swallow = (c) => {
+				c.stopPropagation();
+				c.preventDefault();
+			};
+			window.addEventListener("click", swallow, { capture: true, once: true });
+			setTimeout(
+				() => window.removeEventListener("click", swallow, { capture: true }),
+				0,
+			);
+			const dx = u.clientX - x0;
+			const v =
+				((last.x - prev.x) / Math.max(last.t - prev.t, 1)) * Math.sign(dx);
+			const isSwipe =
+				Math.abs(dx) >= MIN_DISTANCE ||
+				(Math.abs(dx) >= FLICK_DISTANCE && v >= FLICK_SPEED);
+			const dir = dx < 0 ? -1 : 1;
+			const allowed =
+				dir < 0 ? latest.current.canLeft : latest.current.canRight;
+			if (!isSwipe || !allowed) {
+				if (!reducedMotion()) slide(node, 0, IN_MS, SPRING);
+				return;
+			}
+			turn(node, dir);
+		};
+		window.addEventListener("pointermove", move);
+		window.addEventListener("pointerup", up);
 	}
 
 	return {
+		ref: el,
+		onPointerDown,
+		onWheel,
 		onTouchStart(e) {
 			// Rows that swipe to delete keep their own gesture, and touches in
 			// sheets or menus (portals, outside this element) don't count.

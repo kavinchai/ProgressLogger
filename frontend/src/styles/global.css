@@ -349,3 +349,10 @@ a:hover {
 	color: var(--danger);
 	background: var(--danger-light);
 }
+
+/* While the mouse drags a page sideways (useSwipe), don't select text. */
+.is-page-dragging {
+	cursor: grabbing;
+	user-select: none;
+	-webkit-user-select: none;
+}
