@@ -8,6 +8,8 @@
 
 html {
 	overflow-x: hidden;
+	/* The same colour past the page's edges when it's overscrolled. */
+	background: var(--bg);
 	/* Presses show their own feedback, not a gray flash. */
 	-webkit-tap-highlight-color: transparent;
 }

@@ -32,8 +32,6 @@ function useTucked(pathname) {
 			const y = window.scrollY;
 			const dy = y - lastY;
 			lastY = y;
-			// A sheet putting the page back where it was isn't a scroll.
-			if (document.documentElement.dataset.restoringScroll) return;
 			if (y <= TOP_ZONE) setTucked(false);
 			else if (touching || Date.now() - lifted < COAST_MS) {
 				if (dy > 0) setTucked(true);

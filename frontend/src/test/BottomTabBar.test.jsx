@@ -113,14 +113,4 @@ describe("BottomTabBar — tucks away while scrolling", () => {
 		scrollTo(400);
 		expect(bar()).not.toHaveClass("is-tucked");
 	});
-
-	it("stays put when a closed sheet puts the page back where it was", () => {
-		renderAt("/today");
-		fireEvent.touchStart(document);
-		fireEvent.touchEnd(document);
-		document.documentElement.dataset.restoringScroll = "1";
-		scrollTo(400);
-		delete document.documentElement.dataset.restoringScroll;
-		expect(bar()).not.toHaveClass("is-tucked");
-	});
 });

@@ -5,13 +5,24 @@ import UIKit
 /// (rather than in an npm package) with the Capacitor bridge.
 class MainViewController: CAPBridgeViewController {
     private var topStop: NSKeyValueObservation?
+    private var pageColor: NSKeyValueObservation?
 
     override open func capacitorDidLoad() {
         bridge?.registerPluginInstance(HealthImportPlugin())
         bridge?.registerPluginInstance(WidgetBridgePlugin())
         bridge?.registerPluginInstance(AppleSignInPlugin())
         bridge?.registerPluginInstance(BiometricLockPlugin())
-        guard let scrollView = webView?.scrollView else { return }
+        guard let webView = webView else { return }
+        // Overscrolling shows the page's own background colour, never white:
+        // the page puts its colour in <meta name="theme-color"> (useTheme.js)
+        // and it's copied here whenever the theme changes.
+        pageColor = webView.observe(\.themeColor, options: [.initial, .new]) { webView, _ in
+            guard let color = webView.themeColor else { return }
+            webView.underPageBackgroundColor = color
+            webView.scrollView.backgroundColor = color
+            webView.backgroundColor = color
+        }
+        let scrollView = webView.scrollView
         // The page's scroll bar never shows (CSS hides the ones inside the page).
         scrollView.showsVerticalScrollIndicator = false
         scrollView.showsHorizontalScrollIndicator = false

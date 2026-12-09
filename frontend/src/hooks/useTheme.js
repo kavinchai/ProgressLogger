@@ -29,6 +29,23 @@ function applyTheme(dark, fade) {
 	root.classList.toggle("dark", dark);
 }
 
+// The page colour as theme-color: Safari tints its bars with it, and the
+// iPhone app paints the area revealed by overscrolling with it
+// (MainViewController.swift), so no white ever shows past the page.
+function shareBackground() {
+	const bg = getComputedStyle(document.documentElement)
+		.getPropertyValue("--bg")
+		.trim();
+	if (!bg) return;
+	let meta = document.querySelector('meta[name="theme-color"]');
+	if (!meta) {
+		meta = document.createElement("meta");
+		meta.name = "theme-color";
+		document.head.appendChild(meta);
+	}
+	meta.content = bg;
+}
+
 const systemPrefersDark = () =>
 	window.matchMedia?.(DARK_QUERY).matches ?? false;
 
@@ -40,6 +57,7 @@ export default function useTheme() {
 	const applied = useRef(false);
 	useEffect(() => {
 		applyTheme(dark, applied.current);
+		shareBackground();
 		applied.current = true;
 	}, [dark]);
 

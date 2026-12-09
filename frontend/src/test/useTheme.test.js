@@ -124,4 +124,17 @@ describe("useTheme", () => {
 			delete window.matchMedia;
 		});
 	});
+
+	it("tells the browser (and the iPhone app's overscroll) the page colour", () => {
+		const root = document.documentElement;
+		root.style.setProperty("--bg", "#f2f2f7");
+		const { result } = renderHook(() => useTheme());
+		const meta = () => document.querySelector('meta[name="theme-color"]');
+		expect(meta()).toHaveAttribute("content", "#f2f2f7");
+		root.style.setProperty("--bg", "#0f1014");
+		act(() => result.current[1](true));
+		expect(meta()).toHaveAttribute("content", "#0f1014");
+		root.style.removeProperty("--bg");
+		meta().remove();
+	});
 });
