@@ -70,7 +70,11 @@ describe("equivalentFor", () => {
 		const lbs = MILESTONES.map((m) => m.lbs);
 		expect(lbs).toEqual([...lbs].sort((a, b) => a - b));
 		for (const m of MILESTONES) {
-			const file = join(import.meta.dirname, "../../public/achievements", m.art);
+			const file = join(
+				import.meta.dirname,
+				"../../public/achievements",
+				m.art,
+			);
 			expect(existsSync(file), m.art).toBe(true);
 		}
 	});
