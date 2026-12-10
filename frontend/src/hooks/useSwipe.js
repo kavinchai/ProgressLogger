@@ -6,8 +6,10 @@ const MIN_DISTANCE = 50;
 const FLICK_DISTANCE = 20;
 const FLICK_SPEED = 0.4; // px per ms
 const OUT_MS = 160;
-// Pages settle in (or spring back) on the standard spring (utils/spring.js).
-const SPRING_IN = "var(--spring-standard-ms) var(--spring-standard)";
+// Pages settle in (or spring back) on a plain cubic-bezier, not a --spring-*
+// token: iOS only runs cubic-bezier slides off the main thread, so a linear()
+// spring stutters while the new day or month renders.
+const SPRING_IN = "458ms cubic-bezier(0.25, 1, 0.3, 1)";
 
 const reducedMotion = () =>
 	window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;

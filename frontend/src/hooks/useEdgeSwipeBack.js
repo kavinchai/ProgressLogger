@@ -1,6 +1,5 @@
 import { useEffect, useRef } from "react";
 import { isIOSApp } from "../native/platform";
-import { springEasing } from "../utils/spring";
 
 const EDGE = 24; // a swipe back starts this close to the left edge
 const LOCK = 10; // moved this far, it's either a swipe back or a scroll
@@ -100,7 +99,13 @@ export default function useEdgeSwipeBack(onBack) {
 					{ transform: `translateX(${d.dx}px)` },
 					{ transform: back ? `translateX(${width}px)` : "translateX(0)" },
 				],
-				{ ...springEasing("standard"), fill: "forwards" },
+				// A plain cubic-bezier, not springEasing(): iOS only runs cubic-bezier
+				// animations off the main thread, so a linear() spring stutters.
+				{
+					duration: 458,
+					easing: "cubic-bezier(0.25, 1, 0.3, 1)",
+					fill: "forwards",
+				},
 			);
 			anim.finished
 				.then(() => {
