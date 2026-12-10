@@ -17,8 +17,12 @@ vi.mock("../native/appleSignIn", () => ({
 	signInWithApple: vi.fn(),
 }));
 
+// Creating an account asks for notifications; signing in doesn't.
+vi.mock("../native/push", () => ({ enablePush: vi.fn() }));
+
 import api from "../api";
 import { signInWithApple } from "../native/appleSignIn";
+import { enablePush } from "../native/push";
 
 beforeEach(() => {
 	vi.clearAllMocks();
@@ -102,6 +106,7 @@ describe("Login — login mode", () => {
 			expect(useAuthStore.getState().authenticated).toBe(true);
 			expect(useAuthStore.getState().username).toBe("alice");
 		});
+		expect(enablePush).not.toHaveBeenCalled();
 	});
 
 	it("calls /auth/login endpoint on submit", async () => {
@@ -201,6 +206,7 @@ describe("Login — signup mode", () => {
 			expect(useAuthStore.getState().authenticated).toBe(true);
 			expect(useAuthStore.getState().username).toBe("bob");
 		});
+		expect(enablePush).toHaveBeenCalledTimes(1);
 	});
 
 	it("failed signup shows the server error message", async () => {
@@ -405,6 +411,7 @@ describe("Login — Sign in with Apple", () => {
 			}),
 		);
 		await waitFor(() => expect(useAuthStore.getState().username).toBe("kav"));
+		expect(enablePush).not.toHaveBeenCalled();
 	});
 
 	it("asks a new Apple ID for a username, then creates the account", async () => {
@@ -438,6 +445,7 @@ describe("Login — Sign in with Apple", () => {
 		await waitFor(() =>
 			expect(useAuthStore.getState().username).toBe("kavlifts"),
 		);
+		expect(enablePush).toHaveBeenCalledTimes(1);
 	});
 
 	it("shows the server's message when the username is taken", async () => {

@@ -4,6 +4,7 @@ import api from "../api";
 import useAuthStore from "../store/authStore";
 import { errorMessage } from "../utils/errors";
 import { isAppleSignInAvailable, signInWithApple } from "../native/appleSignIn";
+import { enablePush } from "../native/push";
 import "./Login.css";
 
 const APPLE_FAILED = "Sign in with Apple didn't work. Try again.";
@@ -79,6 +80,8 @@ export default function Login() {
 				rememberMe,
 			});
 			signIn(res.data.username);
+			// A new account: ask for notifications (iOS shows its prompt once).
+			enablePush();
 		} catch (err) {
 			setError(errorMessage(err, APPLE_FAILED, OFFLINE));
 			setLoading(false);
@@ -102,6 +105,8 @@ export default function Login() {
 				: { username, password, rememberMe };
 			const res = await api.post(endpoint, body);
 			signIn(res.data.username);
+			// A new account: ask for notifications (iOS shows its prompt once).
+			if (isSignup) enablePush();
 		} catch (err) {
 			const status = err.response?.status;
 			const fallback = status

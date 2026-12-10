@@ -74,8 +74,9 @@ function AppLayout({ children }) {
 		);
 	}, [username]);
 
-	// Notifications: register this phone once signed in (it only asks in the
-	// bell's sheet), and a tapped notification opens that sheet.
+	// Notifications: register this phone once signed in (it asks after creating
+	// an account and in the bell's sheet), and a tapped notification opens that
+	// sheet.
 	const navigate = useNavigate();
 	useEffect(() => {
 		refreshPush();
