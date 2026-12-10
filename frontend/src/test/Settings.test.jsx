@@ -142,7 +142,11 @@ describe("Settings — goals row", () => {
 	it("shows loading in the goals row while goals are loading", () => {
 		setupProfile({ loading: true });
 		renderSettings();
-		expect(screen.getAllByText(/loading…/i).length).toBeGreaterThan(0);
+		const row = screen.getByRole("button", {
+			name: /calorie & protein goals/i,
+		});
+		expect(row).toHaveTextContent("Loading…");
+		expect(row).toBeDisabled();
 	});
 
 	it("summarizes the current goals in the row", () => {
