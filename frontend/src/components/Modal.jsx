@@ -1,9 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { MOBILE_QUERY } from "../hooks/useMediaQuery";
-import { springEasing } from "../utils/spring";
 import "./Modal.css";
 
 const DRAG_CLOSE_PX = 80; // drag the sheet down this far to close it
+// A plain cubic-bezier, not springEasing(): iOS only runs cubic-bezier
+// animations off the main thread, so a linear() spring makes sheets stutter.
+const SPRING = "cubic-bezier(0.32, 0.72, 0, 1)";
 
 // The page's styles as constructable sheets, for the closing copy below.
 function pageStyles() {
@@ -55,10 +57,9 @@ function animateClose(overlay) {
 	box.style.animation = "none";
 	const from = box.style.transform || "translateY(0)";
 	const sheet = window.matchMedia?.(MOBILE_QUERY).matches;
-	const { easing } = springEasing("sheet");
 	ghost.animate([{ opacity: 1 }, { opacity: 0 }], {
 		duration: 300,
-		easing,
+		easing: SPRING,
 		fill: "forwards",
 	});
 	box
@@ -69,7 +70,7 @@ function animateClose(overlay) {
 						{ opacity: 1, transform: "scale(1)" },
 						{ opacity: 0, transform: "scale(0.97)" },
 					],
-			{ duration: sheet ? 340 : 180, easing, fill: "forwards" },
+			{ duration: sheet ? 340 : 180, easing: SPRING, fill: "forwards" },
 		)
 		.finished.finally(() => host.remove());
 }

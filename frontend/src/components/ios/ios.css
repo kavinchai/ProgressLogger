@@ -390,7 +390,10 @@
 :root[data-nav]::view-transition-old(root),
 :root[data-nav]::view-transition-new(root) {
 	animation-duration: var(--spring-standard-ms);
-	animation-timing-function: var(--spring-standard);
+	/* The cubic-bezier version of --spring-standard on purpose: iOS can only
+	   run cubic-bezier slides off the main thread, so a linear() spring
+	   stutters while the new screen renders. */
+	animation-timing-function: cubic-bezier(0.25, 1, 0.3, 1);
 	animation-fill-mode: both;
 }
 :root[data-nav="tab"]::view-transition-old(root),

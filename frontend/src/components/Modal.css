@@ -288,7 +288,10 @@ fieldset.sheet-group:disabled {
 		border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 		border-bottom: none;
 		padding-bottom: env(safe-area-inset-bottom, 0px);
-		animation: modalSheetUp 280ms var(--spring-sheet);
+		/* A plain cubic-bezier on purpose, not a --spring-* token: iOS can only
+		   run cubic-bezier slides off the main thread, so a linear() spring
+		   stutters while the sheet's contents render. */
+		animation: modalSheetUp 280ms cubic-bezier(0.32, 0.72, 0, 1);
 		/* Springs back after a short drag (see Modal.jsx). */
 		transition: transform 200ms ease;
 	}
