@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { UserPlus, X } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Check, UserPlus, X } from "lucide-react";
 import api from "../../api";
 import Modal from "../Modal";
 import Avatar from "../Avatar";
@@ -9,6 +9,11 @@ import { refreshFriends } from "../../hooks/useFriends";
 import { errorMessage } from "../../utils/errors";
 import { shortAgo } from "../../utils/friends";
 import { enablePush } from "../../native/push";
+import { tapLight, tapSuccess } from "../../native/haptics";
+
+// How long an answered invite stays to animate out (Friends.css): an accepted
+// one shows ✓ Friends, then folds away; a declined one slides away at once.
+const LEAVE_MS = { accepted: 1100, declined: 500 };
 
 /**
  * Opened from the bell: Add friend, invitations to answer, and who accepted
@@ -21,6 +26,15 @@ export default function NotificationsSheet({
 	onClose,
 }) {
 	const toast = useToast();
+	// Invites just answered, kept in place while they animate out even if the
+	// list reloads meanwhile: id → { invite, state, at }.
+	const [answered, setAnswered] = useState({});
+	const rows = incoming.filter((i) => !answered[i.id]);
+	Object.values(answered)
+		.sort((a, b) => a.at - b.at)
+		.forEach((a) => rows.splice(a.at, 0, a.invite));
+	const stateOf = (id) => answered[id]?.state;
+	const forget = (id) => setAnswered(({ [id]: _, ...rest }) => rest);
 	const unseen = activity.some((a) => !a.seen);
 
 	useEffect(() => {
@@ -36,6 +50,12 @@ export default function NotificationsSheet({
 	}, []);
 
 	async function answer(invite, accept) {
+		// Animates straight away, like iOS; put back if the server says no.
+		const state = accept ? "accepted" : "declined";
+		const at = rows.indexOf(invite);
+		setAnswered((a) => ({ ...a, [invite.id]: { invite, state, at } }));
+		if (accept) tapSuccess();
+		else tapLight();
 		try {
 			await api.post(
 				`/friends/invites/${invite.id}/${accept ? "accept" : "decline"}`,
@@ -46,7 +66,15 @@ export default function NotificationsSheet({
 					message: `You and ${invite.username} are now friends.`,
 					durationMs: 3000,
 				});
+			// Let the list drop it before the folded row goes.
+			setTimeout(
+				() =>
+					Promise.resolve(refreshFriends()).finally(() => forget(invite.id)),
+				LEAVE_MS[state],
+			);
+			return;
 		} catch (err) {
+			forget(invite.id);
 			toast.error(
 				errorMessage(
 					err,
@@ -69,10 +97,16 @@ export default function NotificationsSheet({
 					onClick={onAddFriend}
 				/>
 			</ListGroup>
-			{incoming.length > 0 && (
+			{rows.length > 0 && (
 				<ListGroup header="Invitations" label="Invitations">
-					{incoming.map((inv) => (
-						<div key={inv.id} className="ios-row fr-row">
+					{rows.map((inv) => (
+						<div
+							key={inv.id}
+							className={
+								"ios-row fr-row" +
+								(stateOf(inv.id) ? ` fr-row--${stateOf(inv.id)}` : "")
+							}
+						>
 							<Avatar username={inv.username} />
 							<span className="ios-row-text">
 								<span className="ios-row-label fr-name">{inv.username}</span>
@@ -80,22 +114,33 @@ export default function NotificationsSheet({
 									wants to be friends · {shortAgo(inv.sentAt)}
 								</span>
 							</span>
-							<button
-								type="button"
-								className="fr-btn fr-btn-quiet"
-								aria-label={`Decline invite from ${inv.username}`}
-								onClick={() => answer(inv, false)}
-							>
-								<X size={16} aria-hidden="true" />
-							</button>
-							<button
-								type="button"
-								className="fr-btn fr-btn-primary"
-								aria-label={`Accept invite from ${inv.username}`}
-								onClick={() => answer(inv, true)}
-							>
-								Accept
-							</button>
+							{stateOf(inv.id) === "accepted" ? (
+								<span className="fr-done">
+									<Check size={15} aria-hidden="true" className="icon-swap" />
+									Friends
+								</span>
+							) : (
+								<>
+									<button
+										type="button"
+										className="fr-btn fr-btn-quiet"
+										aria-label={`Decline invite from ${inv.username}`}
+										disabled={!!answered[inv.id]}
+										onClick={() => answer(inv, false)}
+									>
+										<X size={16} aria-hidden="true" />
+									</button>
+									<button
+										type="button"
+										className="fr-btn fr-btn-primary"
+										aria-label={`Accept invite from ${inv.username}`}
+										disabled={!!answered[inv.id]}
+										onClick={() => answer(inv, true)}
+									>
+										Accept
+									</button>
+								</>
+							)}
 						</div>
 					))}
 				</ListGroup>
@@ -115,7 +160,7 @@ export default function NotificationsSheet({
 					))}
 				</ListGroup>
 			)}
-			{!incoming.length && !activity.length && (
+			{!rows.length && !activity.length && (
 				<p className="fr-empty">No new notifications.</p>
 			)}
 		</Modal>

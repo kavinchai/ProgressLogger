@@ -8,6 +8,7 @@ import Sidebar from "../components/layout/Sidebar";
 import { ToastProvider } from "../components/Toast";
 import useAuthStore from "../store/authStore";
 import { clearFetchCache } from "../hooks/useFetch";
+import { tapLight, tapSuccess } from "../native/haptics";
 
 vi.mock("../pages/Community.css", () => ({}));
 vi.mock("../pages/SharedCalendar.css", () => ({}));
@@ -257,6 +258,68 @@ describe("Friends — the bell", () => {
 			}),
 		);
 		expect(mockPost).toHaveBeenCalledWith("/friends/invites/8/decline");
+	});
+
+	it("an answered invite shows ✓ Friends or slides away, then leaves the list", async () => {
+		const user = userEvent.setup();
+		server({ friends: WITH_INVITES });
+		renderCommunity();
+		await screen.findByRole("button", { name: "Notifications, 3 new" });
+		const sheet = await openBell(user);
+		const invites = within(sheet).getByRole("region", { name: "Invitations" });
+
+		friendsData = { ...WITH_INVITES, incoming: [WITH_INVITES.incoming[1]] };
+		await user.click(
+			within(sheet).getByRole("button", {
+				name: "Accept invite from sam_squats",
+			}),
+		);
+		expect(await within(invites).findByText("Friends")).toBeInTheDocument();
+		expect(tapSuccess).toHaveBeenCalled();
+		expect(
+			within(sheet).queryByRole("button", {
+				name: "Decline invite from sam_squats",
+			}),
+		).not.toBeInTheDocument();
+		await waitFor(
+			() => expect(within(invites).queryByText("sam_squats")).toBeNull(),
+			{ timeout: 3000 },
+		);
+
+		await user.click(
+			within(sheet).getByRole("button", {
+				name: "Decline invite from maya_trains",
+			}),
+		);
+		expect(tapLight).toHaveBeenCalled();
+		friendsData = { ...WITH_INVITES, incoming: [] };
+		await waitFor(
+			() => expect(within(sheet).queryByText("maya_trains")).toBeNull(),
+			{ timeout: 3000 },
+		);
+	});
+
+	it("an invite that fails to save comes back to answer again", async () => {
+		const user = userEvent.setup();
+		server({ friends: WITH_INVITES });
+		renderCommunity();
+		await screen.findByRole("button", { name: "Notifications, 3 new" });
+		const sheet = await openBell(user);
+		mockPost.mockRejectedValueOnce({ response: { status: 500, data: {} } });
+		await user.click(
+			within(sheet).getByRole("button", {
+				name: "Accept invite from sam_squats",
+			}),
+		);
+		expect(
+			await screen.findByText("Couldn't answer the invite. Try again."),
+		).toBeInTheDocument();
+		expect(
+			within(sheet).getByRole("button", {
+				name: "Accept invite from sam_squats",
+			}),
+		).toBeEnabled();
+		expect(within(sheet).queryByText("Friends")).not.toBeInTheDocument();
 	});
 
 	it("the Community tab shows the count it's given", () => {

@@ -68,6 +68,68 @@
 	opacity: 0.5;
 }
 
+/* An answered invite (NotificationsSheet): Accept becomes ✓ Friends, which
+   pops in, then the row folds away; a declined row slides off and folds. */
+.fr-done {
+	flex: none;
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	min-height: 32px;
+	padding: 6px 12px;
+	border-radius: 9px;
+	background: color-mix(in srgb, var(--success, #30d158) 16%, transparent);
+	color: var(--success, #30d158);
+	font-size: var(--fs-sm);
+	font-weight: 600;
+	animation: fr-pop var(--spring-snappy-ms) var(--spring-snappy);
+}
+.fr-row--accepted,
+.fr-row--declined {
+	overflow: hidden;
+	animation: fr-fold var(--spring-sheet-ms) var(--spring-sheet) 600ms forwards;
+}
+.fr-row--declined {
+	animation:
+		fr-slide-away var(--spring-sheet-ms) var(--spring-sheet) forwards,
+		fr-fold var(--spring-sheet-ms) var(--spring-sheet) forwards;
+}
+.fr-row--declined .fr-btn:disabled {
+	opacity: 1;
+}
+@keyframes fr-pop {
+	from {
+		opacity: 0;
+		transform: scale(0.6);
+	}
+}
+@keyframes fr-fold {
+	from {
+		max-height: 80px;
+	}
+	to {
+		max-height: 0;
+		min-height: 0;
+		padding-top: 0;
+		padding-bottom: 0;
+		border-bottom-width: 0;
+		opacity: 0;
+	}
+}
+@keyframes fr-slide-away {
+	to {
+		transform: translateX(-40%);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.fr-done,
+	.fr-done .icon-swap,
+	.fr-row--accepted,
+	.fr-row--declined {
+		animation: none;
+	}
+}
+
 .fr-empty,
 .fr-hint {
 	margin: 10px 6px;
