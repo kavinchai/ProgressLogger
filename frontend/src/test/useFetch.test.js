@@ -322,7 +322,7 @@ describe("prefetchAll — everything saved for offline at sign-in", () => {
 		}
 		expect(saved("/workouts")).toEqual({ url: "/workouts" });
 		expect(saved("/progress/strength")).toEqual({ url: "/progress/strength" });
-		expect(saved("goals")).toEqual({ url: "/profile/goals" });
+		expect(saved("/profile/goals")).toEqual({ url: "/profile/goals" });
 	});
 
 	it("lets a screen never opened before show its data offline", async () => {

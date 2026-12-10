@@ -14,7 +14,7 @@ public class SettingsPage {
     private final Page page;
 
     private static final String PAGE_TITLE = ".settings-page .ios-large-title";
-    private static final String GOALS_ROW = "button.settings-row-button:has-text(\"Calorie & Protein Goals\")";
+    private static final String GOALS_ROW = "button.ios-row--button:has-text(\"Calorie & Protein Goals\")";
     private static final String TRAINING_INPUT = "#calorieTargetTraining";
     private static final String REST_INPUT = "#calorieTargetRest";
     private static final String PROTEIN_INPUT = "#proteinTarget";
@@ -28,7 +28,7 @@ public class SettingsPage {
     }
 
     private static String groupTitle(String title) {
-        return "h2.settings-group-title:has-text(\"" + title + "\")";
+        return ".settings-page .ios-section-header:has-text(\"" + title + "\")";
     }
 
     public void open(String baseUrl) {
@@ -134,8 +134,8 @@ public class SettingsPage {
     // ── Account rows ─────────────────────────────────────────────────────────
 
     private Locator accountRow(String label) {
-        return page.locator("button.settings-row-button", new Page.LocatorOptions().setHas(
-                page.locator(".settings-row-label", new Page.LocatorOptions().setHasText(label))));
+        return page.locator("button.ios-row--button", new Page.LocatorOptions().setHas(
+                page.locator(".ios-row-label", new Page.LocatorOptions().setHasText(label))));
     }
 
     public void openAccountRow(String label) {
@@ -196,12 +196,10 @@ public class SettingsPage {
     }
 
     public void waitForPrivacySaveComplete() {
-        Locator saving = page.locator(PRIVACY_SAVING);
-        if (saving.count() > 0) {
-            saving.first().waitFor(new Locator.WaitForOptions()
-                    .setState(WaitForSelectorState.HIDDEN)
-                    .setTimeout(5000));
-        }
+        // Passes at once when nothing is saving.
+        page.locator(PRIVACY_SAVING).first().waitFor(new Locator.WaitForOptions()
+                .setState(WaitForSelectorState.HIDDEN)
+                .setTimeout(5000));
     }
 
     // ── Share-calendar switch ───────────────────────────────────────────────

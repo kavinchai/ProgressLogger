@@ -9,7 +9,7 @@ import com.microsoft.playwright.options.WaitForSelectorState;
 
 /**
  * The meal rows in the Nutrition section (Today and the History day detail).
- * Breakfast / Lunch / Dinner always have a row ("+ Add" until logged); extra
+ * Breakfast / Lunch / Dinner always have a row ("Add" until logged); extra
  * meals get a row under their own name. Tapping a row opens the meal sheet,
  * which saves when you press Save at the top.
  */
@@ -52,16 +52,16 @@ public class MealCards {
         row(label).waitFor();
     }
 
-    /** Taps "+ Add {slot}", fills the sheet and saves it. */
+    /** Taps "Add {slot}", fills the sheet and saves it. */
     public void logMeal(String slot, String name, String calories, String protein) {
-        button("+ Add " + slot).click();
+        button("Add " + slot).click();
         fillFields(name, calories, protein);
         saveSheet();
     }
 
-    /** Taps "+ Add {slot}", turns on "Skipped {slot}" and saves the sheet. */
+    /** Taps "Add {slot}", turns on "Skipped {slot}" and saves the sheet. */
     public void skipMeal(String slot) {
-        button("+ Add " + slot).click();
+        button("Add " + slot).click();
         sheet().getByRole(AriaRole.SWITCH, new Locator.GetByRoleOptions()
                 .setName("Skipped " + slot).setExact(true)).click();
         saveSheet();

@@ -8,6 +8,7 @@ import {
 	exercisesToForm,
 	exercisesToPayload,
 	setsForExercise,
+	prGroups,
 } from "../utils/workout";
 
 describe("canonicalExerciseName", () => {
@@ -189,5 +190,60 @@ describe("exerciseSummary", () => {
 		expect(exerciseSummary([{ exerciseName: "Squat" }])).toBe(
 			"1 exercise · 1 set",
 		);
+	});
+});
+
+describe("prGroups", () => {
+	const group = (name, weight, reps, extra = {}) => ({
+		name,
+		weight,
+		addedWeightLbs: 0,
+		sets: reps.map((r) => ({ reps: r })),
+		...extra,
+	});
+
+	it("badges the day's best group when it matches or beats the all-time PR", () => {
+		const heavy = group("Bench Press", 185, [5, 5]);
+		const light = group("Bench Press", 135, [10, 10, 10]);
+		const prs = [
+			{
+				exerciseName: "Bench Press",
+				maxWeightLbs: "185",
+				setCount: 2,
+				maxRepsInSet: 5,
+			},
+		];
+		expect(prGroups([heavy, light], prs)).toEqual(new Set([heavy]));
+	});
+
+	it("gives no badge when the all-time PR is better", () => {
+		const today = group("Squat", 200, [5]);
+		const prs = [
+			{
+				exerciseName: "Squat",
+				maxWeightLbs: "225",
+				setCount: 3,
+				maxRepsInSet: 5,
+			},
+		];
+		expect(prGroups([today], prs).size).toBe(0);
+	});
+
+	it("ranks a bodyweight lift by its most reps in one set", () => {
+		const pullUps = group("Pull Ups", 150, [12, 8], { bodyweight: true });
+		const prs = [
+			{
+				exerciseName: "Pull Ups",
+				bodyweight: true,
+				maxRepsInSet: 10,
+				setCount: 3,
+			},
+		];
+		expect(prGroups([pullUps], prs)).toEqual(new Set([pullUps]));
+	});
+
+	it("badges a lift with no PR yet", () => {
+		const first = group("Deadlift", 225, [5]);
+		expect(prGroups([first], [])).toEqual(new Set([first]));
 	});
 });

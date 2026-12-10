@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import WorkoutBuilderModal from "../components/WorkoutBuilderModal";
+import { clearFetchCache } from "../hooks/useFetch";
 
 vi.mock("../api", () => ({
 	default: { get: vi.fn(), post: vi.fn(), put: vi.fn() },
@@ -23,6 +24,7 @@ const onSaved = vi.fn();
 beforeEach(() => {
 	vi.clearAllMocks();
 	clearMatchCache();
+	clearFetchCache();
 	localStorage.clear();
 	api.get.mockImplementation((url) => {
 		if (url === "/workouts/exercise-names")

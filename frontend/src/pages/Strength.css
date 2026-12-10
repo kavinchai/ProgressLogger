@@ -42,7 +42,7 @@
 
 .lift-row-sub {
 	font-size: 0.8125rem;
-	color: var(--text-muted);
+	color: var(--muted);
 }
 
 .lift-row-spark {
@@ -52,7 +52,7 @@
 }
 
 .lift-row-stale .lift-row-name {
-	color: var(--text-muted);
+	color: var(--muted);
 }
 
 /* ── Lift detail ── */
@@ -71,12 +71,12 @@
 .strength-hero-value small {
 	font-size: 1.25rem;
 	font-weight: var(--fw-medium);
-	color: var(--text-muted);
+	color: var(--muted);
 }
 
 .strength-hero-change {
 	font-weight: var(--fw-semibold);
-	color: var(--text-muted);
+	color: var(--muted);
 }
 
 .strength-hero-up {
@@ -99,7 +99,7 @@
 }
 
 .strength-pr-row {
-	background: var(--accent-light);
+	background: var(--accent-soft);
 }
 
 .strength-pr-tag {
@@ -129,7 +129,7 @@
 /* ── Empty / loading ── */
 .strength-empty {
 	background: var(--bg-card);
-	border-radius: 12px;
+	border-radius: var(--radius-group);
 	padding: var(--space-xl);
 	text-align: center;
 	color: var(--muted);

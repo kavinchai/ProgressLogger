@@ -881,7 +881,7 @@ describe("Community — redesigned board", () => {
 		renderCommunity();
 		await showLeaderboard();
 		const active = await screen.findByRole("region", { name: "Most Active" });
-		expect(within(active).getByText("Community sessions")).toBeInTheDocument();
+		expect(within(active).getByText("Community Sessions")).toBeInTheDocument();
 		expect(within(active).getByText("3")).toBeInTheDocument();
 		expect(within(active).getByText("#2 most active")).toBeInTheDocument();
 		expect(within(active).getByText("19 sessions")).toBeInTheDocument();

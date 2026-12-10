@@ -13,35 +13,15 @@ import {
 } from "../../utils/achievements";
 import { localDateStr } from "../../utils/date";
 import "./achievements.css";
+import { readJSON, readString, writeJSON } from "../../utils/storage";
 
 const SEEN_KEY = (user) => `achievements.seen:${user}`;
 // Set to "off" to never show the sheet (the e2e tests use this).
 const OFF_KEY = "achievements.celebrate";
 
-function readSeen(user) {
-	try {
-		const raw = localStorage.getItem(SEEN_KEY(user));
-		return raw == null ? null : JSON.parse(raw);
-	} catch {
-		return null;
-	}
-}
-
-function writeSeen(user, ids) {
-	try {
-		localStorage.setItem(SEEN_KEY(user), JSON.stringify(ids));
-	} catch {
-		/* storage blocked: the sheet may show again, nothing breaks */
-	}
-}
-
-function celebrationsOff() {
-	try {
-		return localStorage.getItem(OFF_KEY) === "off";
-	} catch {
-		return false;
-	}
-}
+const readSeen = (user) => readJSON(SEEN_KEY(user), null);
+const writeSeen = (user, ids) => writeJSON(SEEN_KEY(user), ids);
+const celebrationsOff = () => readString(OFF_KEY) === "off";
 
 /**
  * Shows a sheet once whenever something new is earned: today's total weight

@@ -9,7 +9,7 @@ public class WorkoutBuilderModal {
 
     private static final String TITLE = ".modal-title";
     private static final String SESSION_NAME = "input[placeholder*='push, pull, legs' i]";
-    // Exact match — saves it from also catching a "Saving..." in-progress label.
+    // Exact match — saves it from also catching a "Saving…" in-progress label.
     private static final String SAVE = ".modal-box >> button:text-is(\"Add\")";
     private static final String EXERCISE_NAME_INPUTS = "input[placeholder*='exercise name' i]";
     private static final String ADD_SET_BTNS = "button:has-text(\"+ Set\")";

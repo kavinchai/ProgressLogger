@@ -41,7 +41,7 @@ public class MealsTest extends BaseTest {
 
     @Test(priority = 2, dependsOnMethods = "breakfastLunchDinnerRowsAreAlwaysShown")
     public void loggingBreakfastInTheSheetSavesIt() {
-        step("+ Add Breakfast, enter Oatmeal, 620 kcal, 42 g and press Save");
+        step("Add Breakfast, enter Oatmeal, 620 kcal, 42 g and press Save");
         meals.logMeal("Breakfast", "Oatmeal", "620", "42");
 
         step("totals show 620 kcal / 42 g eaten and the row sums up the meal");
@@ -57,7 +57,7 @@ public class MealsTest extends BaseTest {
 
     @Test(priority = 3, dependsOnMethods = "loggingBreakfastInTheSheetSavesIt")
     public void markingLunchSkippedRecordsASkippedMeal() {
-        step("+ Add Lunch, turn on Skipped lunch, Save");
+        step("Add Lunch, turn on Skipped lunch, Save");
         meals.skipMeal("Lunch");
         meals.assertRowDetail("Lunch", "Skipped");
 

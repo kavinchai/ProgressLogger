@@ -7,7 +7,7 @@ import StatusRow, { AddRow } from "./StatusRow";
 import MealSheet from "./MealSheet";
 
 // Breakfast / Lunch / Dinner always have a row; any other meal is an "extra"
-// row under its own label. Tapping a row (or + Add) opens the meal sheet.
+// row under its own label. Tapping a row (or Add) opens the meal sheet.
 const SLOTS = ["Breakfast", "Lunch", "Dinner"];
 
 const sameLabel = (a, b) =>
@@ -107,7 +107,7 @@ export default function MealCards({
 					<AddRow
 						key={slot}
 						title={slot}
-						label={`+ Add ${slot}`}
+						label={`Add ${slot}`}
 						className="meal-row"
 						onClick={() => setEditing({ slot, meal: null })}
 					/>

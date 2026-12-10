@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { CirclePlus, CornerUpRight, Dumbbell, Moon } from "lucide-react";
+import { CornerUpRight, Dumbbell, Moon } from "lucide-react";
 import { tapSelection } from "../native/haptics";
 import { PageHeader } from "../components/ios/Ios";
 import api from "../api";
@@ -9,34 +9,15 @@ import useWorkouts from "../hooks/useWorkouts";
 import useSteps from "../hooks/useSteps";
 import useUserProfile from "../hooks/useUserProfile";
 import usePRs from "../hooks/usePRs";
-import { useDayActions } from "../hooks/useDayActions";
-import WeightModal from "../components/WeightModal";
-import StepsModal from "../components/StepsModal";
-import DayInfoModal from "../components/DayInfoModal";
-import MealCards from "../components/MealCards";
-import WorkoutBuilderModal from "../components/WorkoutBuilderModal";
-import EditExerciseModal from "../components/EditExerciseModal";
 import DailyProgressBar from "../components/DailyProgressBar";
-import SwipeRow from "../components/SwipeRow";
-import StatusRow, { AddRow } from "../components/StatusRow";
-import ExerciseRow from "../components/ExerciseRow";
-import MoreMenu from "../components/MoreMenu";
-import useDeleteWithUndo from "../hooks/useDeleteWithUndo";
-import useLongPress from "../hooks/useLongPress";
-import {
-	bodyWeightOn,
-	exerciseSummary,
-	groupByExercise,
-	lastTimeSets,
-	setsForExercise,
-} from "../utils/workout";
+import DayDetail from "../components/DayDetail";
+import { useToast } from "../components/Toast";
+import { errorMessage } from "../utils/errors";
 import { mergeWorkoutSessions } from "../utils/stats";
-import useWeightUnit from "../hooks/useWeightUnit";
 import useToday from "../hooks/useToday";
 import useSwipe from "../hooks/useSwipe";
 import { todayTotals } from "../utils/widget";
 import { addDays, formatDayLabel } from "../utils/date";
-import "../pages/WeeklyStats.css";
 import "./Today.css";
 
 // ── Page ──────────────────────────────────────────────────────────────────────
@@ -88,7 +69,7 @@ export default function Today() {
 		loading: loadingPRs,
 		error: errorPRs,
 	} = usePRs();
-	const { unit, toDisplay } = useWeightUnit();
+	const toast = useToast();
 
 	// PRs only drive the PR badges, so the page doesn't wait for them.
 	const isLoading =
@@ -109,21 +90,11 @@ export default function Today() {
 		failedLoads.forEach(([, refetch]) => refetch());
 	}
 
-	const [modal, setModal] = useState(null);
-	const [editingEntry, setEditingEntry] = useState(null);
-	const [editExercise, setEditExercise] = useState(null);
-	const [workoutMenuOpen, setWorkoutMenuOpen] = useState(false);
-	const [nutritionMenuOpen, setNutritionMenuOpen] = useState(false);
-	const deleteWithUndo = useDeleteWithUndo();
-	const workoutLongPress = useLongPress(() => setWorkoutMenuOpen(true));
-	const nutritionLongPress = useLongPress(() => setNutritionMenuOpen(true));
-
 	const todayWeightEntry = weightData.find((w) => w.logDate === date);
 	const todayWorkoutSessions = workoutData.filter(
 		(w) => w.sessionDate === date,
 	);
 	const todayWorkoutEntry = mergeWorkoutSessions(todayWorkoutSessions);
-	const editableWorkoutSession = todayWorkoutSessions[0] ?? null;
 	const todayNutritionEntry = nutritionData.find((n) => n.logDate === date);
 	const todayStepEntry = stepData.find((s) => s.logDate === date);
 	const totals = todayTotals({
@@ -135,79 +106,10 @@ export default function Today() {
 
 	const [dayTypeSaving, setDayTypeSaving] = useState(false);
 
-	const {
-		renamingSession,
-		setRenamingSession,
-		renameValue,
-		setRenameValue,
-		renameSaving,
-		submitRename,
-		getOrCreateNutritionLogId,
-	} = useDayActions({
-		date,
-		nutritionEntry: todayNutritionEntry,
-		workoutEntry: todayWorkoutEntry,
-		onRefetchN: refetchNutrition,
-		onRefetchWo: refetchWorkouts,
-	});
-
-	const exerciseGroups = todayWorkoutEntry?.exerciseSets?.length
-		? groupByExercise(todayWorkoutEntry.exerciseSets)
-		: [];
-
-	// PR comparison: lexicographic (weight, setCount, maxRepsInSet). Higher is better.
-	// Returns >0 if a beats b, <0 if a loses to b, 0 if tied.
-	function comparePRTuple(a, b) {
-		if (a.weight !== b.weight) return a.weight - b.weight;
-		if (a.setCount !== b.setCount) return a.setCount - b.setCount;
-		return a.maxRepsInSet - b.maxRepsInSet;
-	}
-
-	// A bodyweight exercise's PR is its most reps in one set, so reps lead its tuple.
-	function tupleForGroup(g) {
-		const maxRepsInSet = g.sets.reduce((m, s) => Math.max(m, s.reps ?? 0), 0);
-		return {
-			weight: g.bodyweight ? maxRepsInSet : g.weight,
-			setCount: g.sets.length,
-			maxRepsInSet,
-		};
-	}
-
-	const prMap = Object.fromEntries(
-		(prsData ?? []).map((pr) => [
-			pr.exerciseName,
-			{
-				weight: pr.bodyweight
-					? (pr.maxRepsInSet ?? 0)
-					: parseFloat(pr.maxWeightLbs),
-				setCount: pr.setCount ?? 0,
-				maxRepsInSet: pr.maxRepsInSet ?? 0,
-			},
-		]),
-	);
-
-	// Find today's best tuple per exercise (across its weight-groups).
-	const todayBestByExercise = {};
-	for (const g of exerciseGroups) {
-		const tuple = tupleForGroup(g);
-		const current = todayBestByExercise[g.name];
-		if (current == null || comparePRTuple(tuple, current) > 0) {
-			todayBestByExercise[g.name] = tuple;
-		}
-	}
-
+	// A change to the workouts can make or break a PR.
 	function refreshWorkouts() {
 		refetchWorkouts();
 		refetchPRs();
-	}
-
-	function closeModal() {
-		setModal(null);
-		setEditingEntry(null);
-	}
-
-	function openWorkoutModal() {
-		setModal("workout");
 	}
 
 	async function toggleDayType() {
@@ -223,7 +125,7 @@ export default function Today() {
 			});
 			refetchNutrition();
 		} catch (err) {
-			console.warn("toggleDayType failed:", err);
+			toast.error(errorMessage(err, "Couldn't change the day type."));
 		} finally {
 			setDayTypeSaving(false);
 		}
@@ -292,331 +194,28 @@ export default function Today() {
 					stepsGoal={totals.stepsGoal}
 				/>
 
-				<div className="weekly-content-layout">
-					<div className="weekly-main-col">
-						{/* WEIGHT + STEPS: one row each — tap to edit, swipe to delete */}
-						<div className="section-box today-daily-rows">
-							{errorWeight ? (
-								<div className="today-row">
-									<StatusRow
-										status="empty"
-										title="Weight"
-										detail="Not loaded."
-									/>
-								</div>
-							) : todayWeightEntry ? (
-								<SwipeRow
-									label="Weight"
-									openLabel="Edit weight"
-									className="today-row"
-									onOpen={() => {
-										setEditingEntry(todayWeightEntry);
-										setModal("weight");
-									}}
-									onDelete={() =>
-										deleteWithUndo({
-											remove: () =>
-												api.delete(`/weight/${todayWeightEntry.id}`),
-											message: "Weight deleted",
-											refresh: refetchWeight,
-										})
-									}
-								>
-									<StatusRow
-										status="done"
-										title="Weight"
-										detail={toDisplay(todayWeightEntry.weightLbs) + " " + unit}
-									/>
-								</SwipeRow>
-							) : (
-								<AddRow
-									title="Weight"
-									label="+ Add weight"
-									className="today-row"
-									onClick={() => {
-										setEditingEntry(null);
-										setModal("weight");
-									}}
-								/>
-							)}
-
-							{errorSteps ? (
-								<div className="today-row">
-									<StatusRow
-										status="empty"
-										title="Steps"
-										detail="Not loaded."
-									/>
-								</div>
-							) : todayStepEntry ? (
-								<SwipeRow
-									label="Steps"
-									openLabel="Edit steps"
-									className="today-row"
-									onOpen={() => {
-										setEditingEntry(todayStepEntry);
-										setModal("steps");
-									}}
-									onDelete={() =>
-										deleteWithUndo({
-											remove: () => api.delete(`/steps/${todayStepEntry.id}`),
-											message: "Steps deleted",
-											refresh: refetchSteps,
-										})
-									}
-								>
-									<StatusRow
-										status="done"
-										title="Steps"
-										detail={`${todayStepEntry.steps.toLocaleString()} steps`}
-									/>
-								</SwipeRow>
-							) : (
-								<AddRow
-									title="Steps"
-									label="+ Add steps"
-									className="today-row"
-									onClick={() => {
-										setEditingEntry(null);
-										setModal("steps");
-									}}
-								/>
-							)}
-						</div>
-
-						{/* WORKOUT */}
-						<div className="section-box">
-							<div
-								className="section-header"
-								{...(todayWorkoutEntry && workoutLongPress)}
-							>
-								<span className="section-title">
-									Workout
-									{todayWorkoutEntry?.sessionName && (
-										<span className="workout-session-name">
-											{todayWorkoutEntry.sessionName}
-										</span>
-									)}
-								</span>
-								<div className="btn-actions">
-									{renamingSession ? (
-										<>
-											<input
-												className="modal-input rename-session-input"
-												type="text"
-												placeholder="Session name"
-												aria-label="Session name"
-												value={renameValue}
-												disabled={renameSaving}
-												onChange={(e) => setRenameValue(e.target.value)}
-												onKeyDown={(e) => {
-													if (e.key === "Enter") submitRename();
-													if (e.key === "Escape") setRenamingSession(false);
-												}}
-												autoFocus
-											/>
-											<button
-												className="btn btn-sm btn-primary"
-												onClick={submitRename}
-												disabled={renameSaving}
-											>
-												{renameSaving ? "Saving…" : "Save"}
-											</button>
-											<button
-												className="btn btn-sm"
-												onClick={() => setRenamingSession(false)}
-												disabled={renameSaving}
-											>
-												&times;
-											</button>
-										</>
-									) : todayWorkoutEntry ? (
-										<>
-											{exerciseGroups.length > 0 && (
-												<span className="section-header-meta">
-													{exerciseSummary(todayWorkoutEntry.exerciseSets)}
-												</span>
-											)}
-											<MoreMenu
-												label="More actions for workout"
-												open={workoutMenuOpen}
-												onOpenChange={setWorkoutMenuOpen}
-												items={[
-													{
-														label: "Rename",
-														onSelect: () => {
-															setRenameValue(
-																todayWorkoutEntry.sessionName ?? "",
-															);
-															setRenamingSession(true);
-														},
-													},
-													{
-														label: "Delete Workout",
-														destructive: true,
-														onSelect: () =>
-															deleteWithUndo({
-																remove: () =>
-																	api.delete(
-																		`/workouts/${todayWorkoutEntry.id}`,
-																	),
-																message: "Workout deleted",
-																refresh: refreshWorkouts,
-															}),
-													},
-												]}
-											/>
-										</>
-									) : null}
-								</div>
-							</div>
-							{errorWorkouts ? (
-								<div className="section-body">
-									<span className="muted">Not loaded.</span>
-								</div>
-							) : !todayWorkoutEntry ? (
-								<AddRow
-									title="No workout yet"
-									label="Start workout"
-									action="Start"
-									className="today-row"
-									onClick={() => openWorkoutModal()}
-								/>
-							) : (
-								<div className="status-rows">
-									{exerciseGroups.length === 0 && (
-										<div className="status-row-static">
-											<StatusRow status="empty" title="No exercises yet" />
-										</div>
-									)}
-									{exerciseGroups.map((g) => {
-										const groupTuple = tupleForGroup(g);
-										const todayBest = todayBestByExercise[g.name];
-										const allTimePR = prMap[g.name];
-										const isBestOfDay =
-											comparePRTuple(groupTuple, todayBest) === 0;
-										const beatsAllTime =
-											allTimePR == null ||
-											comparePRTuple(todayBest, allTimePR) >= 0;
-										// No badges until PRs arrive, or every lift would look like one.
-										const isPR = !loadingPRs && isBestOfDay && beatsAllTime;
-										const sessionId =
-											g.sets[0]._sessionId ?? todayWorkoutEntry.id;
-										return (
-											<SwipeRow
-												key={`${g.name}-${g.weight}-${g.addedWeightLbs}`}
-												label={g.name}
-												openLabel={`Edit ${g.name}`}
-												className="exercise-row"
-												onOpen={() =>
-													setEditExercise({
-														sessionId,
-														name: g.name,
-														sets: setsForExercise(
-															todayWorkoutEntry.exerciseSets,
-															g.name,
-															sessionId,
-														),
-													})
-												}
-												onDelete={() =>
-													deleteWithUndo({
-														remove: () =>
-															api.delete(`/workouts/${sessionId}/exercises`, {
-																params: { name: g.name },
-															}),
-														message: `${g.name} deleted`,
-														refresh: refreshWorkouts,
-													})
-												}
-											>
-												<ExerciseRow
-													name={g.name}
-													weight={g.weight}
-													sets={g.sets}
-													bodyweight={g.bodyweight}
-													addedWeightLbs={g.addedWeightLbs}
-													isPR={isPR}
-												/>
-											</SwipeRow>
-										);
-									})}
-									{editableWorkoutSession && (
-										<div className="status-rows-footer">
-											<button
-												type="button"
-												className="status-add-chip"
-												onClick={openWorkoutModal}
-											>
-												<CirclePlus size={20} aria-hidden="true" />
-												Add Exercise
-											</button>
-										</div>
-									)}
-								</div>
-							)}
-						</div>
-
-						{/* NUTRITION */}
-						<div className="section-box">
-							<div
-								className="section-header"
-								{...(todayNutritionEntry && nutritionLongPress)}
-							>
-								<span className="section-title">Nutrition</span>
-								<div className="btn-actions">
-									{todayNutritionEntry?.meals?.length > 0 && (
-										<span className="section-header-meta">
-											{totals.calories.toLocaleString()} kcal · {totals.protein}{" "}
-											g
-										</span>
-									)}
-									{todayNutritionEntry && (
-										<MoreMenu
-											label="More actions for nutrition"
-											open={nutritionMenuOpen}
-											onOpenChange={setNutritionMenuOpen}
-											items={[
-												{
-													label: "Edit Day",
-													onSelect: () => {
-														setEditingEntry(todayNutritionEntry);
-														setModal("dayinfo");
-													},
-												},
-												{
-													label: "Delete Nutrition Log",
-													destructive: true,
-													onSelect: () =>
-														deleteWithUndo({
-															remove: () =>
-																api.delete(
-																	`/nutrition/${todayNutritionEntry.id}`,
-																),
-															message: "Nutrition log deleted",
-															refresh: refetchNutrition,
-														}),
-												},
-											]}
-										/>
-									)}
-								</div>
-							</div>
-							{errorNutrition ? (
-								<div className="section-body">
-									<span className="muted">Not loaded.</span>
-								</div>
-							) : (
-								<MealCards
-									nutritionEntry={todayNutritionEntry ?? null}
-									nutritionData={nutritionData}
-									getOrCreateNutritionLogId={getOrCreateNutritionLogId}
-									onSaved={refetchNutrition}
-								/>
-							)}
-						</div>
-					</div>
-				</div>
+				<DayDetail
+					date={date}
+					weightEntry={todayWeightEntry}
+					nutritionEntry={todayNutritionEntry}
+					nutritionData={nutritionData}
+					workoutEntry={todayWorkoutEntry}
+					stepEntry={todayStepEntry}
+					onRefetchW={refetchWeight}
+					onRefetchN={refetchNutrition}
+					onRefetchWo={refreshWorkouts}
+					onRefetchS={refetchSteps}
+					workouts={workoutData}
+					weights={weightData}
+					// No badges until PRs arrive, or every lift would look like one.
+					prs={loadingPRs ? null : prsData}
+					loadErrors={{
+						weight: errorWeight,
+						steps: errorSteps,
+						workouts: errorWorkouts,
+						nutrition: errorNutrition,
+					}}
+				/>
 			</div>
 
 			{daysBack > 0 && (
@@ -628,69 +227,6 @@ export default function Today() {
 					<CornerUpRight size={16} aria-hidden="true" />
 					Back to Today
 				</button>
-			)}
-
-			{/* Modals */}
-			{modal === "weight" && (
-				<WeightModal
-					prefillDate={date}
-					existing={editingEntry}
-					onClose={closeModal}
-					onSaved={refetchWeight}
-				/>
-			)}
-			{modal === "steps" && (
-				<StepsModal
-					prefillDate={date}
-					existing={editingEntry}
-					onClose={closeModal}
-					onSaved={refetchSteps}
-				/>
-			)}
-			{modal === "workout" && (
-				<WorkoutBuilderModal
-					prefillDate={date}
-					existingSession={todayWorkoutEntry ? editableWorkoutSession : null}
-					onExistingExercise={({ name, sets }) => {
-						closeModal();
-						setEditExercise({
-							sessionId: editableWorkoutSession.id,
-							name,
-							sets,
-						});
-					}}
-					onClose={closeModal}
-					onSaved={() => {
-						refetchWorkouts();
-						refetchPRs();
-					}}
-				/>
-			)}
-			{modal === "dayinfo" && (
-				<DayInfoModal
-					prefillDate={date}
-					existing={editingEntry}
-					onClose={closeModal}
-					onSaved={refetchNutrition}
-				/>
-			)}
-			{editExercise && (
-				<EditExerciseModal
-					sessionId={editExercise.sessionId}
-					exerciseName={editExercise.name}
-					exerciseSets={editExercise.sets}
-					sessionDate={date}
-					lastSets={lastTimeSets(
-						workoutData,
-						editExercise.name,
-						date,
-						editExercise.sessionId,
-					)}
-					bodyWeight={bodyWeightOn(weightData, date)}
-					onWeightLogged={refetchWeight}
-					onClose={() => setEditExercise(null)}
-					onSaved={refetchWorkouts}
-				/>
 			)}
 		</div>
 	);

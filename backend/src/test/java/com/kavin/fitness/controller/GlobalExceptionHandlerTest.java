@@ -32,13 +32,13 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
-    void handleIllegalState_returns500WithMessage() {
+    void handleIllegalState_returns500WithoutInternalDetails() {
         ResponseEntity<ErrorResponse> response =
                 handler.handleIllegalState(
                         new IllegalStateException("Authenticated user not found"));
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
-        assertEquals("Authenticated user not found", response.getBody().getMessage());
+        assertEquals("An unexpected error occurred.", response.getBody().getMessage());
     }
 
     @Test

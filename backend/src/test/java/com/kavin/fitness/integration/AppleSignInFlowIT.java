@@ -272,7 +272,8 @@ class AppleSignInFlowIT extends IntegrationTestBase {
                                 .header("Authorization", "Bearer " + jwt)
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(json(Map.of("newPassword", "brandnew123"))))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Current password is incorrect."));
     }
 
     // ── Deleting the account ─────────────────────────────────────────────────
@@ -426,7 +427,8 @@ class AppleSignInFlowIT extends IntegrationTestBase {
                                                 Map.of(
                                                         "currentPassword", "notmypassword",
                                                         "newPassword", "brandnew123"))))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Current password is incorrect."));
 
         loginAndGetToken("wrongcurrent", "securepass123");
     }

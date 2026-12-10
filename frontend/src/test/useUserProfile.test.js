@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { renderHook, waitFor, act } from "@testing-library/react";
 import useUserProfile from "../hooks/useUserProfile";
 import useAuthStore from "../store/authStore";
+import { clearFetchCache } from "../hooks/useFetch";
 
 vi.mock("../api", () => ({
 	default: { get: vi.fn(), put: vi.fn() },
@@ -23,6 +24,8 @@ const CUSTOM_GOALS = {
 
 beforeEach(() => {
 	vi.clearAllMocks();
+	clearFetchCache();
+	localStorage.clear();
 });
 
 describe("useUserProfile", () => {

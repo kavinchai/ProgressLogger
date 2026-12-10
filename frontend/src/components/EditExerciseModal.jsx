@@ -49,7 +49,7 @@ export default function EditExerciseModal({
 		try {
 			const mappedSets = saved.sets;
 
-			await api.post("/workouts/" + sessionId + "/exercises", {
+			await api.post(`/workouts/${sessionId}/exercises`, {
 				exerciseName,
 				sets: mappedSets,
 			});
@@ -67,7 +67,7 @@ export default function EditExerciseModal({
 		if (saving) return;
 		setSaving(true);
 		try {
-			await api.delete("/workouts/" + sessionId + "/exercises", {
+			await api.delete(`/workouts/${sessionId}/exercises`, {
 				params: { name: exerciseName },
 			});
 			tapDelete();

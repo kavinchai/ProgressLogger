@@ -1,0 +1,24 @@
+/* Chart tooltip */
+.chart-tooltip {
+	background: var(--bg-card);
+	border: 1px solid var(--border);
+	border-radius: var(--radius-md);
+	padding: 8px 12px;
+	font-family: var(--font);
+	font-size: var(--fs-sm);
+	box-shadow: var(--shadow-md);
+}
+
+.chart-tooltip-label {
+	color: var(--muted);
+	font-size: var(--fs-xs);
+	text-transform: capitalize;
+	letter-spacing: 0.02em;
+	font-weight: var(--fw-semibold);
+}
+
+.chart-tooltip-value {
+	color: var(--fg);
+	font-weight: var(--fw-bold);
+	font-size: var(--fs);
+}

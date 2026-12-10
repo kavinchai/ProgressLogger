@@ -107,7 +107,7 @@
 .volume-card-sub,
 .volume-card-foot {
 	font-size: 0.8125rem;
-	color: var(--text-muted);
+	color: var(--muted);
 }
 .volume-card-foot {
 	display: flex;
@@ -134,7 +134,7 @@
 	gap: 6px;
 	padding: 4px;
 	border: 0;
-	border-radius: 12px;
+	border-radius: var(--radius-group);
 	background: none;
 	font: inherit;
 	color: var(--fg);
@@ -148,7 +148,7 @@
 }
 .badge-cell-sub {
 	font-size: 0.75rem;
-	color: var(--text-muted);
+	color: var(--muted);
 }
 
 /* ── Badge sheet ── */
@@ -167,7 +167,7 @@
 }
 .badge-sheet-status {
 	margin: 0;
-	color: var(--text-muted);
+	color: var(--muted);
 }
 .badge-sheet-detail {
 	margin: 4px 0 0;
@@ -188,13 +188,13 @@
 }
 .weight-hero-sub {
 	margin: 2px 0 0;
-	color: var(--text-muted);
+	color: var(--muted);
 }
 .weight-stats {
 	display: grid;
 	grid-template-columns: repeat(2, minmax(0, 1fr));
 	background: var(--bg-card);
-	border-radius: 12px;
+	border-radius: var(--radius-group);
 	margin-bottom: 22px;
 }
 .weight-stats > div {
@@ -209,7 +209,7 @@
 .weight-stat-label,
 .weight-stat-sub {
 	font-size: 0.8125rem;
-	color: var(--text-muted);
+	color: var(--muted);
 }
 .weight-stat-value {
 	font-size: 1.25rem;
@@ -229,7 +229,7 @@
 	align-items: flex-end;
 	gap: 4px;
 	font-size: 0.8125rem;
-	color: var(--text-muted);
+	color: var(--muted);
 }
 
 /* ── Progress: the way in ── */
@@ -257,7 +257,7 @@
 	font-weight: var(--fw-semibold);
 }
 .achievements-entry-count {
-	color: var(--text-muted);
+	color: var(--muted);
 }
 .achievements-entry-medals {
 	display: flex;
@@ -267,11 +267,11 @@
 .achievements-entry-latest {
 	flex: 1;
 	font-size: 0.8125rem;
-	color: var(--text-muted);
+	color: var(--muted);
 }
 .achievements-entry-foot {
 	font-size: 0.8125rem;
-	color: var(--text-muted);
+	color: var(--muted);
 }
 
 /* ── Celebration sheet ── */

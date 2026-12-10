@@ -537,7 +537,7 @@ describe("Settings — account rows", () => {
 
 	it("does not save the email when the password is wrong", async () => {
 		api.post.mockRejectedValue({
-			response: { data: { message: "Incorrect password." } },
+			response: { status: 400, data: { message: "Incorrect password." } },
 		});
 		setupProfile();
 		renderSettings();

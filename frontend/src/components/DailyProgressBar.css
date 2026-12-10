@@ -4,7 +4,7 @@
 	gap: 14px;
 	padding: 16px;
 	background: var(--bg-card);
-	border-radius: 12px;
+	border-radius: var(--radius-group);
 	margin-bottom: 22px;
 }
 

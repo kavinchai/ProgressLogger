@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import useEdgeSwipeBack from "../../hooks/useEdgeSwipeBack";
+import usePopover from "../../hooks/usePopover";
 import { tapSelection } from "../../native/haptics";
 import "./ios.css";
 
@@ -134,7 +135,8 @@ export function ListGroup({ header, footer, children, className = "", label }) {
 
 /**
  * One row in a ListGroup. With `onClick` it's a button (and gets a chevron
- * when `chevron` is set); otherwise a plain row.
+ * when `chevron` is set); otherwise a plain row. Other props (disabled,
+ * aria-expanded…) go on the row itself.
  */
 export function ListRow({
 	icon,
@@ -148,6 +150,7 @@ export function ListRow({
 	accent,
 	children,
 	ariaLabel,
+	...rest
 }) {
 	const body = (
 		<>
@@ -172,11 +175,13 @@ export function ListRow({
 		(destructive ? " ios-row--destructive" : "") +
 		(accent ? " ios-row--accent" : "");
 	return onClick ? (
-		<button type="button" className={cls + " ios-row--button"} onClick={onClick} aria-label={ariaLabel}>
+		<button type="button" className={cls + " ios-row--button"} onClick={onClick} aria-label={ariaLabel} {...rest}>
 			{body}
 		</button>
 	) : (
-		<div className={cls}>{body}</div>
+		<div className={cls} {...rest}>
+			{body}
+		</div>
 	);
 }
 
@@ -206,37 +211,9 @@ export function Switch({ checked, onChange, label, disabled, busy }) {
  */
 export function PullDownMenu({ label, buttonLabel, icon, sections, className = "" }) {
 	const [open, setOpen] = useState(false);
-	const [position, setPosition] = useState(null);
 	const triggerRef = useRef(null);
 	const listRef = useRef(null);
-
-	useEffect(() => {
-		if (!open) return;
-		const rect = triggerRef.current?.getBoundingClientRect();
-		if (rect) {
-			setPosition({
-				top: rect.bottom + 6,
-				right: Math.max(window.innerWidth - rect.right, 8),
-			});
-		}
-		function onPointerDown(e) {
-			if (
-				!triggerRef.current?.contains(e.target) &&
-				!listRef.current?.contains(e.target)
-			) {
-				setOpen(false);
-			}
-		}
-		function onKeyDown(e) {
-			if (e.key === "Escape") setOpen(false);
-		}
-		document.addEventListener("pointerdown", onPointerDown);
-		document.addEventListener("keydown", onKeyDown);
-		return () => {
-			document.removeEventListener("pointerdown", onPointerDown);
-			document.removeEventListener("keydown", onKeyDown);
-		};
-	}, [open]);
+	const style = usePopover({ open, setOpen, triggerRef, listRef, gap: 6 });
 
 	return (
 		<>
@@ -259,7 +236,7 @@ export function PullDownMenu({ label, buttonLabel, icon, sections, className = "
 						className="ios-menu"
 						role="menu"
 						aria-label={label}
-						style={position ?? undefined}
+						style={style}
 					>
 						{sections.map((s, i) => (
 							<div key={s.title ?? i} className="ios-menu-section">

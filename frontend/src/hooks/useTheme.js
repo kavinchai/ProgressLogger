@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from "react";
+import { readString, writeString } from "../utils/storage";
 
 // Theme mode: "light" | "dark" | "system" (follows the OS setting).
 // Every useTheme caller (app layout, Settings) stays in sync
@@ -7,7 +8,7 @@ const THEME_EVENT = "themechange";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 function readMode() {
-	const saved = localStorage.getItem("theme");
+	const saved = readString("theme");
 	return saved === "dark" || saved === "system" ? saved : "light";
 }
 
@@ -78,16 +79,10 @@ export default function useTheme() {
 	}, [mode]);
 
 	function setMode(next) {
-		localStorage.setItem("theme", next);
+		writeString("theme", next);
 		setModeState(next);
 		window.dispatchEvent(new Event(THEME_EVENT));
 	}
 
-	// Light/dark toggle used by the sidebar and phone top bar.
-	function setDark(value) {
-		const next = typeof value === "function" ? value(dark) : value;
-		setMode(next ? "dark" : "light");
-	}
-
-	return [dark, setDark, mode, setMode];
+	return { dark, mode, setMode };
 }

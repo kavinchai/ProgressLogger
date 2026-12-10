@@ -11,11 +11,10 @@ import com.kavin.fitness.repository.UserRepository;
 import com.kavin.fitness.security.CookieUtil;
 import com.kavin.fitness.security.JwtUtil;
 import com.kavin.fitness.service.PasswordResetService;
+import com.kavin.fitness.service.ProfileService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
-import java.security.SecureRandom;
 import java.time.Duration;
-import java.util.Base64;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -40,6 +39,8 @@ public class AuthController {
     private final PasswordEncoder passwordEncoder;
     private final CookieUtil cookieUtil;
     private final PasswordResetService passwordResetService;
+    private final ProfileService profileService;
+    private final UserResolver userResolver;
 
     @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(
@@ -107,30 +108,14 @@ public class AuthController {
     @GetMapping("/api-key")
     public ResponseEntity<ApiKeyResponse> getApiKey(
             @AuthenticationPrincipal UserDetails userDetails) {
-        User user =
-                userRepository
-                        .findByUsername(userDetails.getUsername())
-                        .orElseThrow(() -> new IllegalArgumentException("User not found"));
-        return ResponseEntity.ok(new ApiKeyResponse(user.getApiKey()));
+        return ResponseEntity.ok(new ApiKeyResponse(userResolver.resolve(userDetails).getApiKey()));
     }
 
     @PostMapping("/api-key")
     public ResponseEntity<ApiKeyResponse> generateApiKey(
             @AuthenticationPrincipal UserDetails userDetails) {
-        log.info("API key generation requested by user={}", userDetails.getUsername());
-        User user =
-                userRepository
-                        .findByUsername(userDetails.getUsername())
-                        .orElseThrow(() -> new IllegalArgumentException("User not found"));
-
-        byte[] bytes = new byte[32];
-        new SecureRandom().nextBytes(bytes);
-        String apiKey = "ftk_" + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-
-        user.setApiKey(apiKey);
-        userRepository.save(user);
-
-        log.info("API key generated for user={}", userDetails.getUsername());
-        return ResponseEntity.ok(new ApiKeyResponse(apiKey));
+        return ResponseEntity.ok(
+                new ApiKeyResponse(
+                        profileService.generateApiKey(userResolver.resolve(userDetails))));
     }
 }

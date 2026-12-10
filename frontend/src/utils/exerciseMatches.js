@@ -3,6 +3,7 @@
 // what counts as the same lift; this caches answers per name and remembers
 // names the user chose to keep as typed.
 import api from "../api";
+import { readJSON, writeJSON } from "./storage";
 
 const EMPTY = { exact: null, same: [], possible: [] };
 const KEPT_KEY = "exerciseNames.kept";
@@ -35,12 +36,8 @@ export function clearMatchCache() {
 }
 
 function loadKept() {
-	try {
-		const saved = JSON.parse(localStorage.getItem(KEPT_KEY));
-		return new Set(Array.isArray(saved) ? saved : []);
-	} catch {
-		return new Set();
-	}
+	const saved = readJSON(KEPT_KEY, []);
+	return new Set(Array.isArray(saved) ? saved : []);
 }
 
 /** True if the user chose to keep this exact name instead of a suggestion. */
@@ -51,11 +48,7 @@ export function isKept(name) {
 export function keepName(name) {
 	const kept = loadKept();
 	kept.add(name.trim().toLowerCase());
-	try {
-		localStorage.setItem(KEPT_KEY, JSON.stringify([...kept]));
-	} catch {
-		// Storage unavailable (private mode) — the choice lasts this visit only.
-	}
+	writeJSON(KEPT_KEY, [...kept]);
 }
 
 /** The existing lift to suggest for a typed name, or null (none for a name already in use). */

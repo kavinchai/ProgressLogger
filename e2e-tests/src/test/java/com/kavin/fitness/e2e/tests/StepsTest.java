@@ -18,7 +18,7 @@ public class StepsTest extends BaseTest {
 
     @Test(priority = 1)
     public void addStepsForTheDay() {
-        step("click + Add steps: Log Steps opens; enter 10000, save");
+        step("click Add steps: Log Steps opens; enter 10000, save");
         today.clickAddSteps();
         today.waitForStepsSheet("Log Steps");
         today.enterSteps("10000");
@@ -46,7 +46,7 @@ public class StepsTest extends BaseTest {
         step("click Delete Steps");
         today.clickDeleteSteps();
 
-        step("steps row goes back to + Add");
+        step("steps row goes back to Add");
         today.waitForNoSteps();
     }
 }

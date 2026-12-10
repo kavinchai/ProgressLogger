@@ -1,8 +1,9 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { MOBILE_QUERY } from "../hooks/useMediaQuery";
+import { springEasing } from "../utils/spring";
 import "./Modal.css";
 
 const DRAG_CLOSE_PX = 80; // drag the sheet down this far to close it
-const SPRING = "cubic-bezier(0.32, 0.72, 0, 1)";
 
 // The page's styles as constructable sheets, for the closing copy below.
 function pageStyles() {
@@ -53,10 +54,11 @@ function animateClose(overlay) {
 	const box = ghost.querySelector(".modal-box");
 	box.style.animation = "none";
 	const from = box.style.transform || "translateY(0)";
-	const sheet = window.matchMedia?.("(max-width: 640px)").matches;
+	const sheet = window.matchMedia?.(MOBILE_QUERY).matches;
+	const { easing } = springEasing("sheet");
 	ghost.animate([{ opacity: 1 }, { opacity: 0 }], {
 		duration: 300,
-		easing: SPRING,
+		easing,
 		fill: "forwards",
 	});
 	box
@@ -67,7 +69,7 @@ function animateClose(overlay) {
 						{ opacity: 1, transform: "scale(1)" },
 						{ opacity: 0, transform: "scale(0.97)" },
 					],
-			{ duration: sheet ? 340 : 180, easing: SPRING, fill: "forwards" },
+			{ duration: sheet ? 340 : 180, easing, fill: "forwards" },
 		)
 		.finished.finally(() => host.remove());
 }
@@ -182,7 +184,7 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 	};
 	dragHandlers.onTouchCancel = dragHandlers.onTouchEnd;
 
-	const titleId = `modal-title-${Math.random().toString(36).slice(2, 9)}`;
+	const titleId = useId();
 
 	return (
 		<div className="modal-overlay" ref={overlayRef} onClick={onClose}>

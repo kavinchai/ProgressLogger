@@ -1,6 +1,7 @@
 import useNetworkStore from "../store/networkStore";
 
 const OFFLINE_SAVE = "You're offline. Connect to save this.";
+export const OFFLINE_LOAD = "You're offline. Connect to load this.";
 
 export const isNetworkError = (ex) => ex?.code === "ERR_NETWORK";
 

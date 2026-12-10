@@ -28,14 +28,14 @@
 	margin: 0 0 6px;
 	font-size: 20px;
 	font-weight: var(--fw-bold);
-	color: var(--text);
+	color: var(--fg);
 }
 
 .data-loading-lead {
 	margin: 0 0 22px;
 	font-size: 14px;
 	line-height: 1.4;
-	color: var(--text-muted);
+	color: var(--muted);
 }
 
 .data-loading-bar {
@@ -83,7 +83,7 @@
 }
 
 .data-loading-list li.is-done {
-	color: var(--text);
+	color: var(--fg);
 }
 
 /* Waiting: a spinning ring. Saved: a filled check. */

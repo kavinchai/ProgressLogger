@@ -1,9 +1,9 @@
 package com.kavin.fitness.service;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.anyCollection;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 import com.kavin.fitness.dto.LeaderboardDTO;
@@ -74,7 +74,7 @@ class LeaderboardServiceTest {
     private void givenSharers(List<User> sharers, List<ExerciseSet> sets) {
         when(friendService.circleIds(anyString()))
                 .thenReturn(sharers.stream().map(User::getId).collect(Collectors.toSet()));
-        when(userRepository.findByShareDataTrue()).thenReturn(sharers);
+        when(userRepository.findByIdInAndShareDataTrue(anyCollection())).thenReturn(sharers);
         when(exerciseSetRepository.findByUserIdIn(anyList())).thenReturn(sets);
     }
 
@@ -88,19 +88,9 @@ class LeaderboardServiceTest {
     // ── tests ────────────────────────────────────────────────────────────────
 
     @Test
-    void anonymousViewer_getsAnEmptyBoardAndNoMe() {
-        LeaderboardDTO dto = leaderboardService.getLeaderboard("month", null, TODAY);
-
-        assertEquals(0, dto.getTotalUsers());
-        assertTrue(dto.getExercises().isEmpty());
-        assertTrue(dto.getMostActive().isEmpty());
-        assertNull(dto.getMe());
-    }
-
-    @Test
     void noSharers_signedInViewerIsToldTheyAreNotSharing() {
         when(friendService.circleIds("kavin")).thenReturn(Set.of());
-        when(userRepository.findByShareDataTrue()).thenReturn(List.of());
+        when(userRepository.findByIdInAndShareDataTrue(Set.of())).thenReturn(List.of());
 
         LeaderboardDTO.Me me = leaderboardService.getLeaderboard("month", "kavin", TODAY).getMe();
 
@@ -232,9 +222,9 @@ class LeaderboardServiceTest {
     void boards_onlyRankTheViewerAndTheirFriends() {
         User a = user(1, "alice", true);
         User k = user(2, "kavin", true);
-        User s = user(3, "stranger", true);
         when(friendService.circleIds("kavin")).thenReturn(Set.of(1L, 2L));
-        when(userRepository.findByShareDataTrue()).thenReturn(List.of(a, k, s));
+        // Only the circle's sharers are asked for; a stranger who shares never comes back.
+        when(userRepository.findByIdInAndShareDataTrue(Set.of(1L, 2L))).thenReturn(List.of(a, k));
         when(exerciseSetRepository.findByUserIdIn(anyList()))
                 .thenReturn(
                         List.of(
@@ -249,7 +239,6 @@ class LeaderboardServiceTest {
                 board(dto, "Bench Press").getEntries().stream()
                         .map(LeaderboardDTO.Entry::getUsername)
                         .toList());
-        verify(exerciseSetRepository).findByUserIdIn(argThat(ids -> !ids.contains(3L)));
     }
 
     @Test

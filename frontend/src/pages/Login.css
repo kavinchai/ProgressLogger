@@ -43,7 +43,7 @@
 	text-align: center;
 	font-size: 0.9375rem;
 	margin-bottom: 28px;
-	color: var(--text-muted);
+	color: var(--muted);
 }
 
 .login-form {
@@ -55,7 +55,7 @@
 /* Fields in one rounded group: label left, entry right. */
 .login-group {
 	background: var(--bg-card);
-	border-radius: 12px;
+	border-radius: var(--radius-group);
 	overflow: hidden;
 }
 
@@ -149,7 +149,7 @@
 	background: var(--accent);
 	color: var(--accent-fg);
 	border: none;
-	border-radius: 12px;
+	border-radius: var(--radius-group);
 	min-height: 50px;
 	font-size: 1.0625rem;
 	cursor: pointer;
@@ -277,7 +277,7 @@
 	color: #fff;
 	background: #000;
 	border: none;
-	border-radius: 12px;
+	border-radius: var(--radius-group);
 	cursor: pointer;
 }
 

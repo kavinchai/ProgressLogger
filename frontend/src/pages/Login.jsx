@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Link, useLocation, useSearchParams } from "react-router-dom";
 import api from "../api";
 import useAuthStore from "../store/authStore";
+import { errorMessage } from "../utils/errors";
 import { isAppleSignInAvailable, signInWithApple } from "../native/appleSignIn";
 import "./Login.css";
 
 const APPLE_FAILED = "Sign in with Apple didn't work. Try again.";
+const OFFLINE = "You're offline. Connect to sign in.";
 
 // A starting username from the first name Apple shares, if it's usable.
 function suggestUsername(givenName) {
@@ -58,7 +60,7 @@ export default function Login() {
 				signIn(res.data.username);
 			}
 		} catch (err) {
-			setError(err.response?.data?.message ?? APPLE_FAILED);
+			setError(errorMessage(err, APPLE_FAILED, OFFLINE));
 		} finally {
 			setLoading(false);
 		}
@@ -78,7 +80,7 @@ export default function Login() {
 			});
 			signIn(res.data.username);
 		} catch (err) {
-			setError(err.response?.data?.message ?? APPLE_FAILED);
+			setError(errorMessage(err, APPLE_FAILED, OFFLINE));
 			setLoading(false);
 		}
 	}
@@ -102,15 +104,12 @@ export default function Login() {
 			signIn(res.data.username);
 		} catch (err) {
 			const status = err.response?.status;
-			const msg = err.response?.data?.message;
-			setError(
-				msg ??
-					(status
-						? `${isSignup ? "Registration" : "Login"} failed (HTTP ${status}).`
-						: isSignup
-							? "Registration failed."
-							: "Invalid username or password."),
-			);
+			const fallback = status
+				? `${isSignup ? "Registration" : "Login"} failed (HTTP ${status}).`
+				: isSignup
+					? "Registration failed."
+					: "Invalid username or password.";
+			setError(errorMessage(err, fallback, OFFLINE));
 		} finally {
 			setLoading(false);
 		}
@@ -155,7 +154,7 @@ export default function Login() {
 								/>
 							</div>
 							<button className="login-btn" type="submit" disabled={loading}>
-								{loading ? "Creating account..." : "Continue"}
+								{loading ? "Creating account…" : "Continue"}
 							</button>
 						</form>
 						<button className="login-switch-btn" onClick={cancelAppleSignup}>
@@ -266,8 +265,8 @@ export default function Login() {
 						<button className="login-btn" type="submit" disabled={loading}>
 							{loading
 								? isSignup
-									? "Creating account..."
-									: "Signing in..."
+									? "Creating account…"
+									: "Signing in…"
 								: isSignup
 									? "Create Account"
 									: "Sign In"}

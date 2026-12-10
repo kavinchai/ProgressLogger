@@ -92,10 +92,10 @@ beforeEach(() => {
 });
 
 describe("MealCards — rows", () => {
-	it("always lists Breakfast, Lunch and Dinner, each with + Add when empty", () => {
+	it("always lists Breakfast, Lunch and Dinner, each with Add when empty", () => {
 		setup(null);
 		for (const slot of ["Breakfast", "Lunch", "Dinner"]) {
-			expect(button(`+ Add ${slot}`)).toHaveTextContent(slot);
+			expect(button(`Add ${slot}`)).toHaveTextContent(slot);
 		}
 		expect(button("Add Meal")).toBeInTheDocument();
 	});
@@ -105,7 +105,7 @@ describe("MealCards — rows", () => {
 		const row = button("Edit Breakfast");
 		expect(row).toHaveTextContent("Oatmeal and eggs · 620 kcal · 42 g");
 		expect(
-			screen.queryByRole("button", { name: "+ Add Breakfast" }),
+			screen.queryByRole("button", { name: "Add Breakfast" }),
 		).not.toBeInTheDocument();
 	});
 
@@ -125,9 +125,9 @@ describe("MealCards — rows", () => {
 });
 
 describe("MealCards — adding and editing in the sheet", () => {
-	it("+ Add Breakfast opens an empty Breakfast sheet", async () => {
+	it("Add Breakfast opens an empty Breakfast sheet", async () => {
 		setup(null);
-		await userEvent.click(button("+ Add Breakfast"));
+		await userEvent.click(button("Add Breakfast"));
 		expect(
 			screen.getByRole("dialog", { name: "Breakfast" }),
 		).toBeInTheDocument();
@@ -137,7 +137,7 @@ describe("MealCards — adding and editing in the sheet", () => {
 
 	it("creates the day log, then POSTs the meal on Save and closes", async () => {
 		setup(null);
-		await userEvent.click(button("+ Add Breakfast"));
+		await userEvent.click(button("Add Breakfast"));
 		await fillSheet({ "What you ate": "Bagel", Calories: "350" });
 		await save();
 
@@ -190,7 +190,7 @@ describe("MealCards — adding and editing in the sheet", () => {
 
 	it("Save on an empty new meal just closes", async () => {
 		setup(null);
-		await userEvent.click(button("+ Add Dinner"));
+		await userEvent.click(button("Add Dinner"));
 		await save();
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 		expect(api.post).not.toHaveBeenCalled();
@@ -198,7 +198,7 @@ describe("MealCards — adding and editing in the sheet", () => {
 
 	it("Cancel closes without saving", async () => {
 		setup(null);
-		await userEvent.click(button("+ Add Dinner"));
+		await userEvent.click(button("Add Dinner"));
 		await fillSheet({ "What you ate": "Pasta" });
 		await userEvent.click(sheet().getByRole("button", { name: "Cancel" }));
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -208,7 +208,7 @@ describe("MealCards — adding and editing in the sheet", () => {
 	it("keeps the sheet open with a message when saving fails", async () => {
 		api.post.mockRejectedValueOnce(new Error("500"));
 		setup(null);
-		await userEvent.click(button("+ Add Lunch"));
+		await userEvent.click(button("Add Lunch"));
 		await fillSheet({ "What you ate": "Soup" });
 		await save();
 		expect(await sheet().findByText(/couldn't save/i)).toBeInTheDocument();
@@ -223,7 +223,7 @@ describe("MealCards — offline", () => {
 			message: "Network Error",
 		});
 		setup(logWith([]));
-		await userEvent.click(button("+ Add Lunch"));
+		await userEvent.click(button("Add Lunch"));
 		await fillSheet({ "What you ate": "Soup" });
 		await save();
 		expect(
@@ -236,7 +236,7 @@ describe("MealCards — offline", () => {
 		getOrCreateNutritionLogId.mockResolvedValue(null);
 		useNetworkStore.setState({ offline: true });
 		setup(null);
-		await userEvent.click(button("+ Add Lunch"));
+		await userEvent.click(button("Add Lunch"));
 		await fillSheet({ "What you ate": "Soup" });
 		await save();
 		expect(
@@ -247,7 +247,7 @@ describe("MealCards — offline", () => {
 	it("shows the server's message when it gives one", async () => {
 		api.post.mockRejectedValue({ response: { data: { message: "Too long" } } });
 		setup(logWith([]));
-		await userEvent.click(button("+ Add Lunch"));
+		await userEvent.click(button("Add Lunch"));
 		await fillSheet({ "What you ate": "Soup" });
 		await save();
 		expect(await sheet().findByText("Too long")).toBeInTheDocument();
@@ -259,7 +259,7 @@ describe("MealCards — skipping a meal", () => {
 
 	it('ticking Skipped lunch and pressing Save saves "Skipped Lunch" with 0 kcal and 0 g', async () => {
 		setup(logWith([]));
-		await userEvent.click(button("+ Add Lunch"));
+		await userEvent.click(button("Add Lunch"));
 		await userEvent.click(skipBox());
 		expect(skipBox()).toBeChecked();
 		expect(field("What you ate")).toBeDisabled();
@@ -364,7 +364,7 @@ describe("MealCards — extra meals", () => {
 	it("saves only once if Save is pressed twice quickly", async () => {
 		api.post.mockReturnValue(new Promise(() => {}));
 		setup(logWith([]));
-		await userEvent.click(button("+ Add Lunch"));
+		await userEvent.click(button("Add Lunch"));
 		await fillSheet({ "What you ate": "Soup" });
 		await save();
 		await userEvent.click(sheet().getByRole("button", { name: "Saving…" }));
@@ -437,7 +437,7 @@ describe("MealCards — restaurant", () => {
 
 	it("saves a new meal with its restaurant, trimmed", async () => {
 		setup(null);
-		await userEvent.click(button("+ Add Breakfast"));
+		await userEvent.click(button("Add Breakfast"));
 		await fillSheet({
 			Restaurant: "  Starbucks ",
 			"What you ate": "Egg bites",
@@ -471,7 +471,7 @@ describe("MealCards — restaurant", () => {
 
 	it("a restaurant alone on an empty new meal does not save", async () => {
 		setup(null);
-		await userEvent.click(button("+ Add Breakfast"));
+		await userEvent.click(button("Add Breakfast"));
 		await fillSheet({ Restaurant: "Starbucks" });
 		await save();
 		expect(api.post).not.toHaveBeenCalled();
@@ -489,7 +489,7 @@ describe("MealCards — restaurant", () => {
 			},
 			{ ...logWith([{ ...lunch(null), id: 13 }]), id: 44 },
 		]);
-		await userEvent.click(button("+ Add Breakfast"));
+		await userEvent.click(button("Add Breakfast"));
 		const list = document.getElementById(
 			restaurantField().getAttribute("list"),
 		);

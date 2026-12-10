@@ -6,6 +6,7 @@ import api from "../api";
 import { refreshEndpoint } from "../hooks/useFetch";
 import useAuthStore from "../store/authStore";
 import { planHealthWrites } from "../utils/health";
+import { readString, remove, writeString } from "../utils/storage";
 
 const HealthImport = registerPlugin("HealthImport");
 
@@ -14,35 +15,16 @@ const SYNCED_KEY = "progresslog-health-synced";
 const AUTO_STEPS_KEY = "progresslog-health-auto-steps";
 const FIRST_IMPORT_DAYS = 30;
 
-function read(key) {
-	try {
-		return localStorage.getItem(key);
-	} catch {
-		return null;
-	}
-}
-
-function write(key, value) {
-	try {
-		localStorage.setItem(key, value);
-	} catch {
-		// Storage unavailable (private mode); the import still works, it
-		// just won't be remembered.
-	}
-}
+// Storage that's unavailable (private mode) just means nothing is remembered.
+const read = readString;
+const write = writeString;
 
 // The connection belongs to whoever connected it: forget it on logout or a
 // change of account, so the next person's auto-sync can't import this
 // phone owner's Health data into their account.
 useAuthStore.subscribe((state, prev) => {
 	if (!state.authenticated || state.username !== prev.username) {
-		try {
-			localStorage.removeItem(CONNECTED_KEY);
-			localStorage.removeItem(SYNCED_KEY);
-			localStorage.removeItem(AUTO_STEPS_KEY);
-		} catch {
-			// Nothing stored to clear.
-		}
+		[CONNECTED_KEY, SYNCED_KEY, AUTO_STEPS_KEY].forEach(remove);
 	}
 });
 

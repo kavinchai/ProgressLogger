@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import api from "../api";
+import { errorMessage, OFFLINE_LOAD } from "../utils/errors";
 import Avatar from "../components/Avatar";
 import FriendsPrompt from "../components/friends/FriendsPrompt";
 import { PeriodNav } from "../components/ios/Ios";
@@ -215,8 +216,11 @@ function useSharedCalendar(refreshKey) {
 					!cancelled &&
 					setState({
 						data: null,
-						error:
-							err.response?.data?.message ?? "Could not load shared calendar.",
+						error: errorMessage(
+							err,
+							"Could not load shared calendar.",
+							OFFLINE_LOAD,
+						),
 					}),
 			);
 		return () => {

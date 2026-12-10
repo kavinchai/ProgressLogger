@@ -141,7 +141,9 @@ class ProfileFlowIT extends IntegrationTestBase {
                                         """
                             {"password": "wrongpass"}
                         """))
-                .andExpect(status().isUnauthorized());
+                // 400, not 401: the app signs you out on any 401.
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Incorrect password."));
     }
 
     @Test

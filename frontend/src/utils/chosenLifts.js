@@ -1,20 +1,13 @@
 // Saved "Choose Lifts" selections and lift ordering, shared by Strength and Community.
+import { readJSON, writeJSON } from "./storage";
 
 export function loadChosen(storageKey) {
-	try {
-		const saved = JSON.parse(localStorage.getItem(storageKey));
-		return Array.isArray(saved) ? saved : null;
-	} catch {
-		return null;
-	}
+	const saved = readJSON(storageKey, null);
+	return Array.isArray(saved) ? saved : null;
 }
 
 export function saveChosen(storageKey, names) {
-	try {
-		localStorage.setItem(storageKey, JSON.stringify(names));
-	} catch {
-		// Storage unavailable (private mode) — the choice lasts this visit only.
-	}
+	writeJSON(storageKey, names);
 }
 
 export function sortLifts(lifts, sortKey) {

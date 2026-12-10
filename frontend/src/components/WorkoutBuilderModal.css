@@ -14,7 +14,7 @@
 /* Each exercise is an iOS inset card: its name, then its sets as rows. */
 .wbm-exercise-block {
 	--st-inset: 14px;
-	border-radius: 12px;
+	border-radius: var(--radius-group);
 	padding: 4px 14px 0;
 	background: var(--bg-card);
 }
@@ -159,7 +159,7 @@
 	text-transform: uppercase;
 	letter-spacing: 0.04em;
 	color: var(--accent-deep);
-	background: var(--accent-light);
+	background: var(--accent-soft);
 	border: 1px solid var(--accent);
 	border-radius: var(--radius-full);
 	padding: 1px 6px;
@@ -183,7 +183,7 @@
 
 .wbm-did {
 	margin-bottom: 10px;
-	background: var(--accent-light);
+	background: var(--accent-soft);
 	border: 1px solid var(--accent);
 }
 

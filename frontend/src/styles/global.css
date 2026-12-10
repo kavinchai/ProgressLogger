@@ -274,13 +274,13 @@ a:hover {
 
 .section-box > :first-child:not(.section-header),
 .section-box > .section-header + * {
-	border-top-left-radius: 12px;
-	border-top-right-radius: 12px;
+	border-top-left-radius: var(--radius-group);
+	border-top-right-radius: var(--radius-group);
 }
 
 .section-box > :last-child:not(.section-header) {
-	border-bottom-left-radius: 12px;
-	border-bottom-right-radius: 12px;
+	border-bottom-left-radius: var(--radius-group);
+	border-bottom-right-radius: var(--radius-group);
 }
 
 .section-header {
@@ -296,16 +296,22 @@ a:hover {
 	font-weight: var(--fw-normal);
 	letter-spacing: 0.02em;
 	text-transform: uppercase;
-	color: var(--text-muted);
+	color: var(--muted);
 }
 
 .section-header-meta {
 	font-size: 0.8125rem;
-	color: var(--text-muted);
+	color: var(--muted);
 }
 
 .section-body {
 	padding: 16px;
+}
+
+@media (max-width: 640px) {
+	.section-body {
+		padding: 10px 12px;
+	}
 }
 
 /* ── Muted text ── */

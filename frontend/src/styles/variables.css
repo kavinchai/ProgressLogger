@@ -4,8 +4,6 @@
 	--bg-card: #ffffff;
 	--bg-elevated: #ffffff;
 	--fg: #111318;
-	--text: #111318;
-	--text-muted: #5d6270;
 	--text-subtle: #9a9eaa;
 	--muted: #5d6270;
 	--muted-strong: #454a56;
@@ -18,7 +16,6 @@
 	/* ── Accent (indigo) ── */
 	--accent: #4f46e5;
 	--accent-soft: #eef0ff;
-	--accent-light: #eef0ff;
 	--accent-deep: #4338ca;
 	--accent-fg: #ffffff;
 
@@ -26,7 +23,6 @@
 	--success: #2f8f5b;
 	--success-light: #e2f1e7;
 	--warning: #b8721c;
-	--warning-light: #fdf0d6;
 	--danger: #c4361c;
 	--danger-light: #f9e0d8;
 
@@ -35,15 +31,11 @@
 	--page-max-width: 640px;
 	--bottom-tab-height: 60px;
 
-	/* ── Typography — Inter, monospace only for --font-mono ── */
+	/* ── Typography — Inter ── */
 	--font: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-	--font-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-	--font-display: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-	--font-mono: ui-monospace, "SFMono-Regular", "Menlo", "Consolas", monospace;
 	--fs: clamp(0.8125rem, 0.75rem + 0.25vw, 0.875rem);
 	--fs-xs: clamp(0.75rem, 0.7rem + 0.2vw, 0.8125rem);
 	--fs-sm: clamp(0.6875rem, 0.65rem + 0.2vw, 0.75rem);
-	--fs-md: clamp(0.8125rem, 0.75rem + 0.25vw, 0.875rem);
 	--fs-lg: clamp(0.9375rem, 0.875rem + 0.3vw, 1rem);
 	--fs-xl: clamp(1.125rem, 1rem + 0.5vw, 1.25rem);
 	--fs-2xl: clamp(1.375rem, 1.125rem + 1vw, 1.75rem);
@@ -52,10 +44,8 @@
 	--fw-semibold: 600;
 	--fw-bold: 700;
 	--lh: 1.5;
-	--lh-tight: 1.25;
 
 	/* ── Spacing ── */
-	--space-xs: 4px;
 	--space-sm: 8px;
 	--space-md: 16px;
 	--space-lg: 24px;
@@ -64,6 +54,8 @@
 
 	/* ── Radii ── */
 	--radius-sm: 6px;
+	/* Inset grouped lists and cards, like iOS. */
+	--radius-group: 12px;
 	--radius-md: 10px;
 	--radius-lg: 14px;
 	--radius-xl: 20px;
@@ -82,8 +74,6 @@
 
 	/* ── Transitions ── */
 	--transition-fast: 120ms ease;
-	--transition-normal: 200ms ease;
-	--transition-slow: 300ms ease;
 
 	/* ── Springs (utils/spring.js swaps in the exact curves where the browser
 	   has linear(); these are close fallbacks for older iPhones) ── */
@@ -101,8 +91,6 @@
    The class is set in main.jsx; the website keeps Inter. */
 :root.ios-app {
 	--font: -apple-system, system-ui, sans-serif;
-	--font-sans: -apple-system, system-ui, sans-serif;
-	--font-display: -apple-system, system-ui, sans-serif;
 }
 
 /* ── Mobile adjustments ── */
@@ -121,8 +109,6 @@
 	--bg-card: #17181d;
 	--bg-elevated: #1e2026;
 	--fg: #ecedf0;
-	--text: #ecedf0;
-	--text-muted: #9b9fab;
 	--text-subtle: #6b6f7b;
 	--muted: #9b9fab;
 	--muted-strong: #c3c6ce;
@@ -134,14 +120,12 @@
 
 	--accent: #818cf8;
 	--accent-soft: #25244d;
-	--accent-light: #25244d;
 	--accent-deep: #a5b4fc;
 	--accent-fg: #0f1014;
 
 	--success: #5cc28a;
 	--success-light: #133023;
 	--warning: #e0a64a;
-	--warning-light: #36240e;
 	--danger: #e26a4f;
 	--danger-light: #3a1a13;
 

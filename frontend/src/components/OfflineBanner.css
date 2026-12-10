@@ -7,6 +7,6 @@
 	border: 1px solid var(--border);
 	border-radius: var(--radius-md);
 	background: var(--bg-card);
-	color: var(--text-muted);
+	color: var(--muted);
 	font-size: var(--fs-sm);
 }

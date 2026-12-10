@@ -46,8 +46,7 @@ public class LeaderboardPage {
      */
     public void waitForLoaded() {
         page.locator(PAGE).waitFor();
-        Locator tab = page.locator(VIEW_LEADERBOARD);
-        if (tab.count() > 0) tab.click();
+        page.locator(VIEW_LEADERBOARD).click();
         page.locator(LOADED).first().waitFor();
     }
 
@@ -199,11 +198,11 @@ public class LeaderboardPage {
     }
 
     public boolean awaitLiftChip(String name) {
-        long deadline = System.currentTimeMillis() + 5000;
-        while (System.currentTimeMillis() < deadline) {
-            if (hasLiftChip(name)) return true;
-            page.waitForTimeout(250);
+        try {
+            liftChip(name).waitFor(new Locator.WaitForOptions().setTimeout(5000));
+            return true;
+        } catch (com.microsoft.playwright.TimeoutError e) {
+            return false;
         }
-        return false;
     }
 }

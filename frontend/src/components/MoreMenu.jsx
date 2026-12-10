@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import usePopover from "../hooks/usePopover";
 import { createPortal } from "react-dom";
 import { MoreHorizontal } from "lucide-react";
 import "./MoreMenu.css";
@@ -18,10 +19,8 @@ export default function MoreMenu({
 	const [ownOpen, setOwnOpen] = useState(false);
 	const isOpen = open ?? ownOpen;
 	const setOpen = onOpenChange ?? setOwnOpen;
-	const rootRef = useRef(null);
 	const triggerRef = useRef(null);
 	const listRef = useRef(null);
-	const [position, setPosition] = useState(null);
 
 	const shown = items.filter((item) => !item.hidden);
 	const ordered = [
@@ -29,44 +28,16 @@ export default function MoreMenu({
 		...shown.filter((item) => item.destructive),
 	];
 
-	useEffect(() => {
-		if (!isOpen) return;
-		// Cards clip their contents, so the menu is drawn at the top of the page
-		// (a portal), at a fixed spot under the ••• button.
-		const rect = triggerRef.current?.getBoundingClientRect();
-		if (rect) {
-			setPosition({
-				top: rect.bottom + 4,
-				right: Math.max(window.innerWidth - rect.right, 8),
-			});
-		}
-		function onPointerDown(e) {
-			if (
-				!rootRef.current?.contains(e.target) &&
-				!listRef.current?.contains(e.target)
-			) {
-				setOpen(false);
-			}
-		}
-		function onKeyDown(e) {
-			if (e.key === "Escape") setOpen(false);
-		}
-		function onScroll() {
-			setOpen(false);
-		}
-		document.addEventListener("pointerdown", onPointerDown);
-		document.addEventListener("keydown", onKeyDown);
-		window.addEventListener("scroll", onScroll, true);
-		return () => {
-			document.removeEventListener("pointerdown", onPointerDown);
-			document.removeEventListener("keydown", onKeyDown);
-			window.removeEventListener("scroll", onScroll, true);
-		};
-	}, [isOpen, setOpen]);
+	const style = usePopover({
+		open: isOpen,
+		setOpen,
+		triggerRef,
+		listRef,
+		gap: 4,
+	});
 
 	return (
 		<div
-			ref={rootRef}
 			className={"more-menu " + className}
 			// Taps inside the menu never count as taps on the row or card.
 			onClick={(e) => e.stopPropagation()}
@@ -90,7 +61,7 @@ export default function MoreMenu({
 						className="more-menu-list"
 						role="menu"
 						aria-label={label}
-						style={position ?? undefined}
+						style={style}
 					>
 						{ordered.map((item) => (
 							<button

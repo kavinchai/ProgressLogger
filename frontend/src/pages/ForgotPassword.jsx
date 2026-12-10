@@ -140,7 +140,7 @@ export default function ForgotPassword() {
 									</div>
 								</div>
 								<button className="login-btn" type="submit" disabled={loading}>
-									{loading ? "Sending..." : "Send Code"}
+									{loading ? "Sending…" : "Send Code"}
 								</button>
 							</form>
 						</>
@@ -204,7 +204,7 @@ export default function ForgotPassword() {
 									</div>
 								</div>
 								<button className="login-btn" type="submit" disabled={loading}>
-									{loading ? "Resetting..." : "Reset Password"}
+									{loading ? "Resetting…" : "Reset Password"}
 								</button>
 							</form>
 							<button

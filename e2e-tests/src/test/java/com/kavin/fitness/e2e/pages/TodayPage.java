@@ -77,7 +77,7 @@ public class TodayPage {
     // ── Weight ───────────────────────────────────────────────────────────────
 
     public void clickAddWeight() {
-        button("+ Add weight").click();
+        button("Add weight").click();
     }
 
     /** Taps the weight row, which opens it for editing. */
@@ -96,7 +96,7 @@ public class TodayPage {
     }
 
     public void waitForNoWeight() {
-        button("+ Add weight").waitFor();
+        button("Add weight").waitFor();
     }
 
     /** Presses Undo on the Undo bar and waits for the server to restore the entry. */
@@ -110,9 +110,9 @@ public class TodayPage {
 
     public void clickAddSteps() {
         page.waitForCondition(
-                () -> button("+ Add steps").count() > 0 || button("Edit steps").count() > 0);
-        if (button("+ Add steps").count() > 0) {
-            button("+ Add steps").click();
+                () -> button("Add steps").count() > 0 || button("Edit steps").count() > 0);
+        if (button("Add steps").count() > 0) {
+            button("Add steps").click();
         } else {
             button("Edit steps").click();
         }
@@ -155,7 +155,7 @@ public class TodayPage {
     }
 
     public void waitForNoSteps() {
-        button("+ Add steps").waitFor();
+        button("Add steps").waitFor();
     }
 
     // ── Nutrition / Meals ────────────────────────────────────────────────────
@@ -184,7 +184,7 @@ public class TodayPage {
         return button("More actions for workout");
     }
 
-    /** The "No workout yet · + Start" row shown when today has no workout. */
+    /** The "No workout yet · Start" row shown when today has no workout. */
     private Locator workoutStartBtn() {
         return button("Start workout");
     }
@@ -250,7 +250,7 @@ public class TodayPage {
         assertThat(button("Edit " + name).first().locator(".set-pill")).hasText(reps);
     }
 
-    /** Waits for the "No workout yet · + Start" row. */
+    /** Waits for the "No workout yet · Start" row. */
     public void waitForNoWorkout() {
         workoutStartBtn().waitFor();
     }

@@ -1,6 +1,5 @@
 package com.kavin.fitness.controller;
 
-import com.kavin.fitness.dto.MilestoneDTO;
 import com.kavin.fitness.dto.PREntryDTO;
 import com.kavin.fitness.dto.StrengthProgressDTO;
 import com.kavin.fitness.service.ProgressService;
@@ -31,12 +30,5 @@ public class ProgressController {
     @GetMapping("/prs")
     public ResponseEntity<List<PREntryDTO>> getPRs(@AuthenticationPrincipal UserDetails principal) {
         return ResponseEntity.ok(progressService.getPRs(userResolver.resolve(principal).getId()));
-    }
-
-    @GetMapping("/milestones")
-    public ResponseEntity<List<MilestoneDTO>> getMilestones(
-            @AuthenticationPrincipal UserDetails principal) {
-        return ResponseEntity.ok(
-                progressService.getMilestones(userResolver.resolve(principal).getId()));
     }
 }

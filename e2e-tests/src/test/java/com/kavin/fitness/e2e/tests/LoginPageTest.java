@@ -1,5 +1,7 @@
 package com.kavin.fitness.e2e.tests;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
 import com.kavin.fitness.e2e.support.Browsers;
 import com.microsoft.playwright.Browser;
 import com.microsoft.playwright.BrowserContext;
@@ -83,8 +85,10 @@ public class LoginPageTest {
     }
 
     private void assertElementExists(String cssSelector, String description) {
-        if (page.locator(cssSelector).count() == 0) {
-            throw new AssertionError("Expected " + description + " (" + cssSelector + ") to exist");
+        try {
+            assertThat(page.locator(cssSelector).first()).isAttached();
+        } catch (AssertionError e) {
+            throw new AssertionError("Expected " + description + " (" + cssSelector + ") to exist", e);
         }
     }
 }

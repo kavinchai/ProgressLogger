@@ -50,7 +50,7 @@
 
 .sidebar-link.active {
 	color: var(--accent);
-	background: var(--accent-light);
+	background: var(--accent-soft);
 	font-weight: var(--fw-semibold);
 }
 

@@ -73,7 +73,7 @@ public class HistoryPageTest extends BaseTest {
     public void cleanup() {
         // Best-effort: clean up everything we seeded so the next test class
         // sees an empty Today page. Leftover weight/steps bleed into the Today
-        // UI (e.g. WeightTest can't find "+ Add weight").
+        // UI (e.g. WeightTest can't find "Add weight").
         try {
             if (api != null) {
                 api.deleteWorkoutsOnDate(todayDate);
@@ -126,7 +126,8 @@ public class HistoryPageTest extends BaseTest {
 
         step("swiping left on the current week stays put");
         history.swipeCalendar("left");
-        page.waitForTimeout(600);
+        // Two frames: long enough for React to show a (wrong) new week.
+        page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))");
         history.waitForTitle(thisWeek);
 
         step("swiping right shows last week");
@@ -150,14 +151,14 @@ public class HistoryPageTest extends BaseTest {
             throw new AssertionError("Expected today's sheet to show the seeded workout");
         }
 
-        step("click the workout '+ Add exercise' button in the sheet");
+        step("click the workout 'Add Exercise' button in the sheet");
         history.clickAddExerciseInDaySheet();
 
         step("verify it adds to the existing session, not a brand-new workout");
         WorkoutBuilderModal modal = new WorkoutBuilderModal(page).waitUntilVisible();
         if (!modal.title().contains("New Exercise")) {
             throw new AssertionError(
-                    "Expected '+ Add exercise' to add to the existing session (New Exercise), "
+                    "Expected 'Add Exercise' to add to the existing session (New Exercise), "
                             + "but the modal title was: " + modal.title());
         }
 

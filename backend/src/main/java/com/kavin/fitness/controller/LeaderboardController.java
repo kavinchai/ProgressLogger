@@ -28,7 +28,7 @@ public class LeaderboardController {
     public ResponseEntity<LeaderboardDTO> getLeaderboard(
             @RequestParam(defaultValue = "month") String period,
             @AuthenticationPrincipal UserDetails principal) {
-        String viewer = principal == null ? null : principal.getUsername();
-        return ResponseEntity.ok(leaderboardService.getLeaderboard(period, viewer));
+        return ResponseEntity.ok(
+                leaderboardService.getLeaderboard(period, principal.getUsername()));
     }
 }

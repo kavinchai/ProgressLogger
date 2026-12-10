@@ -10,11 +10,6 @@ import org.testng.Reporter;
 import org.testng.annotations.AfterClass;
 import org.testng.annotations.BeforeClass;
 
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-
 public abstract class BaseTest {
     protected Playwright playwright;
     protected Browser browser;
@@ -51,20 +46,11 @@ public abstract class BaseTest {
 
     private void ensureTestUserExists(String apiUrl, String username, String password) {
         try {
-            String body = "{\"username\":\"" + username + "\","
-                    + "\"password\":\"" + password + "\","
-                    + "\"email\":\"" + username + "@test.local\"}";
-            HttpClient client = HttpClient.newHttpClient();
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(apiUrl + "/auth/register"))
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build();
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            Reporter.log("Test user setup: HTTP " + response.statusCode()
-                    + (response.statusCode() == 201 ? " (created)" : " (already exists)"), true);
+            new TestApiClient(apiUrl).register(username, password);
+            Reporter.log("Test user setup: created", true);
         } catch (Exception e) {
-            Reporter.log("Could not pre-register test user, will attempt login anyway: " + e.getMessage(), true);
+            // Usually it already exists; if the API is down, the login says so.
+            Reporter.log("Test user not created, logging in anyway: " + e.getMessage(), true);
         }
     }
 

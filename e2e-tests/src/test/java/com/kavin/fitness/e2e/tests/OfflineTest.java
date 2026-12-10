@@ -65,7 +65,7 @@ public class OfflineTest extends BaseTest {
 
     @Test(priority = 2, dependsOnMethods = "opensWithSavedDataWhenTheServerCantBeReached")
     public void savingOfflineSaysSoAndKeepsWhatYouTyped() {
-        step("+ Add steps, enter 8500, Save");
+        step("Add steps, enter 8500, Save");
         today.clickAddSteps();
         today.waitForStepsSheet("Log Steps");
         today.enterSteps("8500");

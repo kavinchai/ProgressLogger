@@ -43,10 +43,9 @@ public class ProgressPage {
     // server's fresh data to arrive.
     private void waitForLoaded() {
         page.waitForLoadState(LoadState.NETWORKIDLE);
-        Locator loading = page.locator(LOADING);
-        if (loading.count() > 0) {
-            loading.first().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
-        }
+        // Passes at once when nothing is loading.
+        page.locator(LOADING).first().waitFor(
+                new Locator.WaitForOptions().setState(WaitForSelectorState.HIDDEN));
     }
 
     public String currentPath() {

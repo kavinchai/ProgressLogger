@@ -7,6 +7,7 @@ import {
 	Tooltip,
 	ResponsiveContainer,
 } from "recharts";
+import "./StrengthLineChart.css";
 
 // Lives in its own file so recharts is only downloaded when a chart is shown.
 export default function StrengthLineChart({

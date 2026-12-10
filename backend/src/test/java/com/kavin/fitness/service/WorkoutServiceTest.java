@@ -384,13 +384,27 @@ class WorkoutServiceTest {
     }
 
     @Test
+    void getWorkoutsByExercise_listsEachSessionOnceWithoutReloadingIt() {
+        WorkoutSession push = sessionWithId(60L, LocalDate.of(2026, 4, 6));
+        ExerciseSet first = set(push, "Bench Press", 8, "135", null, null);
+        ExerciseSet second = set(push, "Bench Press", 6, "155", null, null);
+        push.getExerciseSets().addAll(List.of(first, second));
+        when(exerciseSetRepository.findByUserIdAndExerciseNameOrderByDate(1L, "Bench Press"))
+                .thenReturn(List.of(first, second));
+
+        List<WorkoutSessionDTO> result = workoutService.getWorkoutsByExercise(1L, "Bench Press");
+
+        assertEquals(List.of(60L), result.stream().map(WorkoutSessionDTO::getId).toList());
+        verify(workoutSessionRepository, never()).findById(any());
+    }
+
+    @Test
     void getWorkoutsByExercise_forACardioName_returnsNothing() {
         WorkoutSession run = sessionWithId(50L, LocalDate.of(2026, 4, 6));
         ExerciseSet runSet = set(run, "Run", 0, "0", "3.00", 1500);
         run.getExerciseSets().add(runSet);
         when(exerciseSetRepository.findByUserIdAndExerciseNameOrderByDate(1L, "Run"))
                 .thenReturn(List.of(runSet));
-        when(workoutSessionRepository.findById(50L)).thenReturn(Optional.of(run));
 
         assertTrue(workoutService.getWorkoutsByExercise(1L, "Run").isEmpty());
     }

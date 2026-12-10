@@ -97,13 +97,14 @@ vi.mock("../components/WorkoutBuilderModal", () => ({
 	),
 }));
 vi.mock("../components/EditExerciseModal", () => ({
-	default: ({ exerciseName, sessionId, exerciseSets, onClose }) => (
+	default: ({ exerciseName, sessionId, exerciseSets, onClose, onSaved }) => (
 		<div
 			data-testid="edit-exercise-modal"
 			data-name={exerciseName}
 			data-session={sessionId}
 			data-sets={exerciseSets.map((s) => s.id).join(",")}
 		>
+			<button onClick={onSaved}>modal-save</button>
 			<button onClick={onClose}>modal-close</button>
 		</div>
 	),
@@ -256,15 +257,15 @@ describe("Today — progress bar goals", () => {
 // ── Empty states ──────────────────────────────────────────────────────────────
 
 describe("Today — empty states", () => {
-	it("shows + Add buttons for daily logs and a Start workout row when nothing logged", () => {
+	it("shows Add buttons for daily logs and a Start workout row when nothing logged", () => {
 		setup();
 		render(<Today />);
 		// Weight and steps each show a labelled add button in their section body
 		expect(
-			screen.getByRole("button", { name: /\+ add weight/i }),
+			screen.getByRole("button", { name: /^add weight/i }),
 		).toBeInTheDocument();
 		expect(
-			screen.getByRole("button", { name: /\+ add steps/i }),
+			screen.getByRole("button", { name: /^add steps/i }),
 		).toBeInTheDocument();
 		expect(
 			screen.getByRole("button", { name: "Start workout" }),
@@ -318,15 +319,15 @@ describe("Today — weight display", () => {
 		).toBeInTheDocument();
 	});
 
-	it("does NOT show + Add in weight section when weight already logged today", () => {
+	it("does NOT show Add in weight section when weight already logged today", () => {
 		setup({ weight: [WEIGHT_ENTRY] });
 		render(<Today />);
 		// Weight section's add button is gone; steps section still has one
 		expect(
-			screen.queryByRole("button", { name: /\+ add weight/i }),
+			screen.queryByRole("button", { name: /^add weight/i }),
 		).not.toBeInTheDocument();
 		expect(
-			screen.getByRole("button", { name: /\+ add steps/i }),
+			screen.getByRole("button", { name: /^add steps/i }),
 		).toBeInTheDocument();
 	});
 
@@ -336,7 +337,7 @@ describe("Today — weight display", () => {
 		expect(screen.queryByText("200 lbs")).not.toBeInTheDocument();
 		// The old entry is filtered out, so weight offers to add one
 		expect(
-			screen.getByRole("button", { name: /\+ add weight/i }),
+			screen.getByRole("button", { name: /^add weight/i }),
 		).toBeInTheDocument();
 	});
 });
@@ -668,12 +669,10 @@ describe("Today — nutrition display", () => {
 // ── OPENS: clicking add/edit buttons opens the right modal ────────────────────
 
 describe("Today — opening modals", () => {
-	it("+ Add weight button opens WeightModal", async () => {
+	it("Add weight button opens WeightModal", async () => {
 		setup();
 		render(<Today />);
-		await userEvent.click(
-			screen.getByRole("button", { name: /\+ add weight/i }),
-		);
+		await userEvent.click(screen.getByRole("button", { name: /^add weight/i }));
 		expect(screen.getByTestId("weight-modal")).toBeInTheDocument();
 	});
 
@@ -706,8 +705,10 @@ describe("Today — opening modals", () => {
 		expect(modal.dataset.existingSessionId).toBe("10");
 	});
 
-	it("tapping an exercise opens EditExerciseModal with correct exercise name", async () => {
-		setup({ workouts: [WORKOUT_ENTRY] });
+	it("tapping an exercise opens EditExerciseModal; saving refreshes workouts and PRs", async () => {
+		const { refetchWorkouts, refetchPRs } = setup({
+			workouts: [WORKOUT_ENTRY],
+		});
 		render(<Today />);
 		await userEvent.click(
 			screen.getByRole("button", { name: "Edit Bench Press" }),
@@ -716,6 +717,10 @@ describe("Today — opening modals", () => {
 		expect(modal).toBeInTheDocument();
 		expect(modal.dataset.name).toBe("Bench Press");
 		expect(modal.dataset.session).toBe("10");
+
+		await userEvent.click(within(modal).getByText("modal-save"));
+		expect(refetchWorkouts).toHaveBeenCalled();
+		expect(refetchPRs).toHaveBeenCalled();
 	});
 
 	it("adding a lift already in the workout opens that exercise's sheet instead", async () => {
@@ -794,9 +799,7 @@ describe("Today — opening modals", () => {
 		setup();
 		render(<Today />);
 		// Open the weight modal via its add button
-		await userEvent.click(
-			screen.getByRole("button", { name: /\+ add weight/i }),
-		);
+		await userEvent.click(screen.getByRole("button", { name: /^add weight/i }));
 		expect(screen.getByTestId("weight-modal")).toBeInTheDocument();
 
 		await userEvent.click(screen.getByRole("button", { name: /modal-close/i }));
@@ -875,6 +878,18 @@ describe("Today — delete actions", () => {
 			);
 			expect(refetchNutrition).toHaveBeenCalledTimes(1);
 		});
+	});
+
+	it("day-type toggle that fails to save says so", async () => {
+		api.post.mockRejectedValue({ response: { data: { message: "Nope" } } });
+		setup({ nutrition: [NUTRITION_ENTRY] });
+		render(<Today />);
+
+		await userEvent.click(
+			screen.getByRole("button", { name: "Day type: Training day" }),
+		);
+
+		await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nope"));
 	});
 });
 
@@ -979,7 +994,7 @@ describe("Today — load errors", () => {
 		});
 		render(<Today />);
 		expect(
-			screen.queryByRole("button", { name: /\+ add weight/i }),
+			screen.queryByRole("button", { name: /^add weight/i }),
 		).not.toBeInTheDocument();
 		expect(screen.getAllByText(/not loaded/i).length).toBeGreaterThan(0);
 	});
@@ -993,7 +1008,7 @@ describe("Today — load errors", () => {
 		});
 		render(<Today />);
 		expect(
-			screen.queryByRole("button", { name: /\+ add steps/i }),
+			screen.queryByRole("button", { name: /^add steps/i }),
 		).not.toBeInTheDocument();
 	});
 
@@ -1092,12 +1107,10 @@ describe("Today — swipe, exercise delete and Undo", () => {
 		expect(refetchWeight).toHaveBeenCalledTimes(1);
 	});
 
-	it("+ Add steps opens today's steps sheet, which refreshes steps on save", async () => {
+	it("Add steps opens today's steps sheet, which refreshes steps on save", async () => {
 		const { refetchSteps } = setup();
 		render(<Today />);
-		await userEvent.click(
-			screen.getByRole("button", { name: /\+ add steps/i }),
-		);
+		await userEvent.click(screen.getByRole("button", { name: /^add steps/i }));
 		const sheet = screen.getByTestId("steps-modal");
 		expect(sheet.dataset.existingId).toBe("");
 		expect(sheet.dataset.date).toBe(TODAY);
@@ -1125,7 +1138,7 @@ describe("Today — swipe, exercise delete and Undo", () => {
 	it("shows an empty row with a dashed circle and Add", () => {
 		setup();
 		render(<Today />);
-		const addSteps = screen.getByRole("button", { name: "+ Add steps" });
+		const addSteps = screen.getByRole("button", { name: "Add steps" });
 		expect(addSteps.querySelector(".status-row-icon--empty")).not.toBeNull();
 		expect(addSteps).toHaveTextContent(/^StepsAdd$/);
 	});

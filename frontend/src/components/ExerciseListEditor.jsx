@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import api from "../api";
+import { useState, useEffect, useReducer } from "react";
+import useFetch from "../hooks/useFetch";
 import featuredConfig from "../config/featuredExercises.json";
 import {
 	fetchMatches,
@@ -50,20 +50,15 @@ export default function ExerciseListEditor({
 	date,
 	onWeightLogged,
 }) {
-	const [knownNames, setKnownNames] = useState([]);
+	const { data: knownNames } = useFetch("/workouts/exercise-names");
 	const [suggestionFor, setSuggestionFor] = useState(null);
 	const [highlightedIdx, setHighlightedIdx] = useState(-1);
 	// Exercises whose name field has been left at least once since editing.
 	const [left, setLeft] = useState({});
-	const [, setKeptCount] = useState(0);
+	// keepName saves to storage, which React doesn't see: re-render so the
+	// "Same lift?" suggestion goes away.
+	const [, rerender] = useReducer((n) => n + 1, 0);
 	const matchesFor = useNameMatches(exercises);
-
-	useEffect(() => {
-		api
-			.get("/workouts/exercise-names")
-			.then((res) => setKnownNames(res.data))
-			.catch(() => {});
-	}, []);
 
 	/** "Same lift?" matches first, then your other names containing the text. */
 	function getFilteredSuggestions(value) {
@@ -91,7 +86,7 @@ export default function ExerciseListEditor({
 
 	function keepTyped(exerciseIndex) {
 		keepName(exercises[exerciseIndex].exerciseName);
-		setKeptCount((n) => n + 1);
+		rerender();
 	}
 
 	function selectSuggestion(exerciseIndex, name) {

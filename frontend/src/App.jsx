@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import useAuthStore from "./store/authStore";
 import useTheme from "./hooks/useTheme";
 import useWidgetSync from "./hooks/useWidgetSync";
-import useFriends from "./hooks/useFriends";
+import useFriends, { refreshFriends } from "./hooks/useFriends";
 import { prefetchAll, refreshAll } from "./hooks/useFetch";
 import {
 	isAutoStepsOn,
@@ -67,11 +67,13 @@ function AppLayout({ children }) {
 		);
 	}, [username]);
 
-	// Update steps when the app opens and each time it comes back to the
-	// foreground.
+	// Update steps when the app opens, and steps and the bell count each time
+	// it comes back to the foreground.
 	useEffect(() => {
 		function onVisible() {
-			if (document.visibilityState === "visible") syncSteps();
+			if (document.visibilityState !== "visible") return;
+			syncSteps();
+			refreshFriends();
 		}
 		syncSteps();
 		document.addEventListener("visibilitychange", onVisible);

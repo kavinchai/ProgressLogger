@@ -1,5 +1,7 @@
 package com.kavin.fitness.e2e.tests;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
 import com.kavin.fitness.e2e.pages.NavigationPage;
 import com.kavin.fitness.e2e.support.BaseTest;
 import org.testng.annotations.BeforeClass;
@@ -31,12 +33,7 @@ public class LogoutTest extends BaseTest {
         // After logout the unauthenticated routes take over (Splash, Login,
         // or the signed-out Community page). The sidebar is not rendered for
         // unauthenticated users.
-        page.waitForCondition(() -> page.locator(".sidebar").count() == 0);
-
-        step("verify sidebar is gone");
-        if (page.locator(".sidebar").count() > 0) {
-            throw new AssertionError("Expected sidebar to be removed after logout");
-        }
+        assertThat(page.locator(".sidebar")).hasCount(0);
     }
 
     @Test(priority = 3, dependsOnMethods = "clickingLogoutRedirectsAwayFromTodayPage")
@@ -48,9 +45,6 @@ public class LogoutTest extends BaseTest {
         step("verify the protected Today page UI does not render");
         // Unauthenticated routes don't mount the AppLayout, so .sidebar should
         // remain absent regardless of URL.
-        page.waitForCondition(() -> page.locator(".sidebar").count() == 0);
-        if (page.locator(".sidebar").count() > 0) {
-            throw new AssertionError("Expected sidebar to be absent on /today after logout");
-        }
+        assertThat(page.locator(".sidebar")).hasCount(0);
     }
 }

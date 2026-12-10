@@ -31,7 +31,7 @@ public class LeaderboardService {
      * Strength leaderboards built only from the viewer and their friends who keep sharing on.
      *
      * @param period "all" for all time; anything else means the current calendar month
-     * @param viewer the signed-in viewer's username; null (anonymous) gets an empty board
+     * @param viewer the signed-in viewer's username
      */
     public LeaderboardDTO getLeaderboard(String period, String viewer) {
         return getLeaderboard(period, viewer, LocalDate.now());
@@ -40,20 +40,12 @@ public class LeaderboardService {
     LeaderboardDTO getLeaderboard(String period, String viewer, LocalDate today) {
         LocalDate start = "all".equals(period) ? null : today.withDayOfMonth(1);
 
-        if (viewer == null) {
-            return new LeaderboardDTO(0, 0, 0, 0, List.of(), List.of(), List.of(), null);
-        }
         // Friends only: the viewer and their friends who keep sharing on.
         Set<Long> circle = friendService.circleIds(viewer);
-        List<User> sharers =
-                userRepository.findByShareDataTrue().stream()
-                        .filter(u -> circle.contains(u.getId()))
-                        .toList();
-        boolean viewerShares =
-                viewer != null && sharers.stream().anyMatch(u -> u.getUsername().equals(viewer));
+        List<User> sharers = userRepository.findByIdInAndShareDataTrue(circle);
+        boolean viewerShares = sharers.stream().anyMatch(u -> u.getUsername().equals(viewer));
         if (sharers.isEmpty()) {
-            return new LeaderboardDTO(
-                    0, 0, 0, 0, List.of(), List.of(), List.of(), notSharing(viewer));
+            return new LeaderboardDTO(0, 0, 0, 0, List.of(), List.of(), List.of(), notSharing());
         }
 
         Map<Long, String> userIdToName =
@@ -76,12 +68,7 @@ public class LeaderboardService {
                 exercises,
                 standings);
 
-        LeaderboardDTO.Me me =
-                viewer == null
-                        ? null
-                        : viewerShares
-                                ? new LeaderboardDTO.Me(true, standings)
-                                : notSharing(viewer);
+        LeaderboardDTO.Me me = viewerShares ? new LeaderboardDTO.Me(true, standings) : notSharing();
 
         return new LeaderboardDTO(
                 sharers.size(),
@@ -94,8 +81,8 @@ public class LeaderboardService {
                 me);
     }
 
-    private LeaderboardDTO.Me notSharing(String viewer) {
-        return viewer == null ? null : new LeaderboardDTO.Me(false, List.of());
+    private static LeaderboardDTO.Me notSharing() {
+        return new LeaderboardDTO.Me(false, List.of());
     }
 
     private static LocalDate date(ExerciseSet s) {

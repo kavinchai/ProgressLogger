@@ -3,6 +3,7 @@
 // phone only.
 import { registerPlugin } from "@capacitor/core";
 import { isIOSApp } from "./platform";
+import { readString, remove, writeString } from "../utils/storage";
 
 const BiometricLock = registerPlugin("BiometricLock");
 
@@ -30,20 +31,12 @@ export async function unlockWithBiometrics(reason) {
 
 export function isLockOn() {
 	if (!isIOSApp()) return false;
-	try {
-		return localStorage.getItem(LOCK_KEY) === "true";
-	} catch {
-		return false;
-	}
+	return readString(LOCK_KEY) === "true";
 }
 
 export function setLockOn(on) {
-	try {
-		if (on) localStorage.setItem(LOCK_KEY, "true");
-		else localStorage.removeItem(LOCK_KEY);
-	} catch {
-		// Storage unavailable: the lock just won't be remembered.
-	}
+	if (on) writeString(LOCK_KEY, "true");
+	else remove(LOCK_KEY);
 	syncPrivacyCover();
 }
 

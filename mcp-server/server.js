@@ -10,6 +10,7 @@ import {
 	restaurantOrDefault,
 } from "./mealSlots.js";
 import { planExerciseNames } from "./nameMatches.js";
+import { exerciseLines, describeSet, text, todayIn } from "./format.js";
 
 // ── Config ──────────────────────────────────────────────────────────────────
 
@@ -25,13 +26,6 @@ function resolveApiKey(req) {
 	return (
 		req.query?.apiKey || req.headers["x-api-key"] || DEFAULT_API_KEY || null
 	);
-}
-
-// ── Helpers ──────────────────────────────────────────────────────────────────
-
-// Only lifts are tracked; every set is reps × weight.
-function describeSet(s) {
-	return `${s.reps ?? 0} reps @ ${s.weightLbs ?? 0} lbs`;
 }
 
 // ── API helper ──────────────────────────────────────────────────────────────
@@ -56,11 +50,6 @@ function makeApi(apiKey) {
 		}
 		return text ? JSON.parse(text) : null;
 	};
-}
-
-function todayStr() {
-	const d = new Date();
-	return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
 const DEDUP_TTL_MS = parseInt(process.env.MCP_DEDUP_TTL_MS ?? "30000", 10);
@@ -111,8 +100,10 @@ function withDedup(apiKey, toolName, handler) {
 // Each session needs its own McpServer instance because the SDK only allows
 // one transport per server.
 
-function createMcpServer(apiKey) {
+// `tz` is the user's time zone from the connector URL (?tz=), for "today".
+function createMcpServer(apiKey, tz) {
 	const api = makeApi(apiKey);
+	const todayStr = () => todayIn(tz);
 
 	async function logExercisesToDate(date, sessionName, exercises) {
 		const existing = await api(
@@ -160,14 +151,9 @@ function createMcpServer(apiKey) {
 				logDate: date ?? todayStr(),
 				weightLbs,
 			});
-			return {
-				content: [
-					{
-						type: "text",
-						text: `Logged weight: ${result.weightLbs} lbs on ${result.logDate}`,
-					},
-				],
-			};
+			return text(
+				`Logged weight: ${result.weightLbs} lbs on ${result.logDate}`,
+			);
 		}),
 	);
 
@@ -249,14 +235,9 @@ Examples:
 						(a) =>
 							`• "${a.name}" could be ${a.options.map((o) => `"${o}"`).join(" or ")}`,
 					);
-					return {
-						content: [
-							{
-								type: "text",
-								text: `Nothing logged yet — some names match more than one existing lift:\n${lines.join("\n")}\nAsk the user which they meant (or whether it's a new lift), then call log_workout again with the exact name, or list a new lift in keepNames.`,
-							},
-						],
-					};
+					return text(
+						`Nothing logged yet — some names match more than one existing lift:\n${lines.join("\n")}\nAsk the user which they meant (or whether it's a new lift), then call log_workout again with the exact name, or list a new lift in keepNames.`,
+					);
 				}
 
 				const mappedExercises = exercises.map((e) => ({
@@ -284,14 +265,9 @@ Examples:
 					? `\n(Used existing names: ${plan.renamed.map((r) => `"${r.from}" → ${r.to}`).join(", ")})`
 					: "";
 
-				return {
-					content: [
-						{
-							type: "text",
-							text: `Logged workout${sessionName ? ` "${sessionName}"` : ""} on ${result.sessionDate}:\n${summary}${renamedNote}`,
-						},
-					],
-				};
+				return text(
+					`Logged workout${sessionName ? ` "${sessionName}"` : ""} on ${result.sessionDate}:\n${summary}${renamedNote}`,
+				);
 			},
 		),
 	);
@@ -310,29 +286,12 @@ Examples:
 				`/workouts?date=${encodeURIComponent(date)}`,
 			);
 			if (!sessions.length) {
-				return {
-					content: [{ type: "text", text: `No workout found for ${date}.` }],
-				};
+				return text(`No workout found for ${date}.`);
 			}
 			const session = sessions[0];
-			const grouped = (session.exerciseSets ?? []).reduce((acc, s) => {
-				if (!acc[s.exerciseName]) acc[s.exerciseName] = [];
-				acc[s.exerciseName].push(s);
-				return acc;
-			}, {});
-			const lines = Object.entries(grouped).map(([name, sets]) => {
-				const desc = sets.map((s) => describeSet(s)).join(", ");
-				return `  • ${name}: ${desc}`;
-			});
+			const lines = exerciseLines(session.exerciseSets, "  ");
 			const header = `Workout on ${session.sessionDate}${session.sessionName ? ` — "${session.sessionName}"` : ""} [session ID: ${session.id}]`;
-			return {
-				content: [
-					{
-						type: "text",
-						text: `${header}\n${lines.join("\n") || "  No exercises logged"}`,
-					},
-				],
-			};
+			return text(`${header}\n${lines.join("\n") || "  No exercises logged"}`);
 		},
 	);
 
@@ -381,24 +340,11 @@ Examples:
 				exercises,
 			});
 
-			const grouped = (result.exerciseSets ?? []).reduce((acc, s) => {
-				if (!acc[s.exerciseName]) acc[s.exerciseName] = [];
-				acc[s.exerciseName].push(s);
-				return acc;
-			}, {});
-			const lines = Object.entries(grouped).map(([name, sets]) => {
-				const desc = sets.map((s) => describeSet(s)).join(", ");
-				return `• ${name}: ${desc}`;
-			});
+			const lines = exerciseLines(result.exerciseSets);
 
-			return {
-				content: [
-					{
-						type: "text",
-						text: `Updated workout${result.sessionName ? ` "${result.sessionName}"` : ""} (ID: ${result.id}):\n${lines.join("\n")}`,
-					},
-				],
-			};
+			return text(
+				`Updated workout${result.sessionName ? ` "${result.sessionName}"` : ""} (ID: ${result.id}):\n${lines.join("\n")}`,
+			);
 		},
 	);
 
@@ -416,11 +362,7 @@ Examples:
 		},
 		async ({ sessionId }) => {
 			await api("DELETE", `/workouts/${sessionId}`);
-			return {
-				content: [
-					{ type: "text", text: `Deleted workout session ${sessionId}.` },
-				],
-			};
+			return text(`Deleted workout session ${sessionId}.`);
 		},
 	);
 
@@ -438,14 +380,7 @@ Examples:
 				"DELETE",
 				`/workouts/${sessionId}/exercises?name=${encodeURIComponent(exerciseName)}`,
 			);
-			return {
-				content: [
-					{
-						type: "text",
-						text: `Removed "${exerciseName}" from session ${sessionId}.`,
-					},
-				],
-			};
+			return text(`Removed "${exerciseName}" from session ${sessionId}.`);
 		},
 	);
 
@@ -542,14 +477,9 @@ Examples:
 					? ` (replaced ${plan.replaced.mealName ? `"${plan.replaced.mealName}"` : "the previous entry"}, ${plan.replaced.calories} kcal)`
 					: "";
 
-				return {
-					content: [
-						{
-							type: "text",
-							text: `${plan.replaced ? "Updated" : "Logged"} meal${what ? ` ${what}` : ""}: ${calories} kcal, ${proteinGrams}g protein on ${logDate}${replaced}\nDay totals: ${totalCal} kcal, ${totalProt}g protein`,
-						},
-					],
-				};
+				return text(
+					`${plan.replaced ? "Updated" : "Logged"} meal${what ? ` ${what}` : ""}: ${calories} kcal, ${proteinGrams}g protein on ${logDate}${replaced}\nDay totals: ${totalCal} kcal, ${totalProt}g protein`,
+				);
 			},
 		),
 	);
@@ -577,14 +507,7 @@ Examples:
 		},
 		async ({ logId, mealId }) => {
 			await api("DELETE", `/nutrition/${logId}/meals/${mealId}`);
-			return {
-				content: [
-					{
-						type: "text",
-						text: `Deleted meal ${mealId} from nutrition log ${logId}.`,
-					},
-				],
-			};
+			return text(`Deleted meal ${mealId} from nutrition log ${logId}.`);
 		},
 	);
 
@@ -658,14 +581,9 @@ Examples:
 					calories === undefined &&
 					proteinGrams === undefined
 				) {
-					return {
-						content: [
-							{
-								type: "text",
-								text: "Nothing to edit — provide at least one of mealLabel, mealName, restaurant, calories, or proteinGrams.",
-							},
-						],
-					};
+					return text(
+						"Nothing to edit — provide at least one of mealLabel, mealName, restaurant, calories, or proteinGrams.",
+					);
 				}
 
 				// The backend PUT replaces all fields, so fetch the current meal
@@ -674,14 +592,9 @@ Examples:
 				const dayLog = logs.find((l) => l.id === logId);
 				const current = dayLog?.meals?.find((m) => m.id === mealId);
 				if (!current) {
-					return {
-						content: [
-							{
-								type: "text",
-								text: `No meal ${mealId} found in nutrition log ${logId}. Call get_today_summary to find the right IDs.`,
-							},
-						],
-					};
+					return text(
+						`No meal ${mealId} found in nutrition log ${logId}. Call get_today_summary to find the right IDs.`,
+					);
 				}
 
 				const payload = {
@@ -705,14 +618,9 @@ Examples:
 				const totalCal = result.totalCalories ?? payload.calories;
 				const totalProt = result.totalProtein ?? payload.proteinGrams;
 
-				return {
-					content: [
-						{
-							type: "text",
-							text: `Updated meal ${mealId}${payload.mealName ? ` "${payload.mealName}"` : ""}${payload.restaurant ? ` from ${payload.restaurant}` : ""}: ${payload.calories} kcal, ${payload.proteinGrams}g protein\nDay totals: ${totalCal} kcal, ${totalProt}g protein`,
-						},
-					],
-				};
+				return text(
+					`Updated meal ${mealId}${payload.mealName ? ` "${payload.mealName}"` : ""}${payload.restaurant ? ` from ${payload.restaurant}` : ""}: ${payload.calories} kcal, ${payload.proteinGrams}g protein\nDay totals: ${totalCal} kcal, ${totalProt}g protein`,
+				);
 			},
 		),
 	);
@@ -732,14 +640,9 @@ Examples:
 		withDedup(apiKey, "log_steps", async ({ steps, date }) => {
 			const logDate = date ?? todayStr();
 			const result = await api("POST", "/steps", { logDate, steps });
-			return {
-				content: [
-					{
-						type: "text",
-						text: `Logged ${steps.toLocaleString()} steps on ${result.logDate}`,
-					},
-				],
-			};
+			return text(
+				`Logged ${steps.toLocaleString()} steps on ${result.logDate}`,
+			);
 		}),
 	);
 
@@ -758,14 +661,7 @@ Examples:
 		withDedup(apiKey, "edit_steps", async ({ steps, date }) => {
 			const logDate = date ?? todayStr();
 			await api("POST", "/steps", { logDate, steps });
-			return {
-				content: [
-					{
-						type: "text",
-						text: `Updated steps to ${steps.toLocaleString()} on ${logDate}`,
-					},
-				],
-			};
+			return text(`Updated steps to ${steps.toLocaleString()} on ${logDate}`);
 		}),
 	);
 
@@ -785,19 +681,10 @@ Examples:
 			const allLogs = await api("GET", "/steps");
 			const existing = allLogs.find((s) => s.logDate === logDate);
 			if (!existing) {
-				return {
-					content: [
-						{
-							type: "text",
-							text: `No steps logged for ${logDate}. Nothing to delete.`,
-						},
-					],
-				};
+				return text(`No steps logged for ${logDate}. Nothing to delete.`);
 			}
 			await api("DELETE", `/steps/${existing.id}`);
-			return {
-				content: [{ type: "text", text: `Cleared steps for ${logDate}` }],
-			};
+			return text(`Cleared steps for ${logDate}`);
 		},
 	);
 
@@ -838,15 +725,7 @@ Examples:
 						`\n🏋️ Workout${workout.sessionName ? ` (${workout.sessionName})` : ""} [session ID: ${workout.id}]:`,
 					);
 					if (workout.exerciseSets?.length > 0) {
-						const grouped = {};
-						for (const s of workout.exerciseSets) {
-							if (!grouped[s.exerciseName]) grouped[s.exerciseName] = [];
-							grouped[s.exerciseName].push(s);
-						}
-						for (const [name, sets] of Object.entries(grouped)) {
-							const desc = sets.map((s) => describeSet(s)).join(", ");
-							parts.push(`  • ${name}: ${desc}`);
-						}
+						parts.push(...exerciseLines(workout.exerciseSets, "  "));
 					} else {
 						parts.push("  No exercises logged");
 					}
@@ -879,9 +758,7 @@ Examples:
 				parts.push("\n🍽️ Nutrition: not logged");
 			}
 
-			return {
-				content: [{ type: "text", text: parts.join("\n") }],
-			};
+			return text(parts.join("\n"));
 		},
 	);
 
@@ -894,19 +771,13 @@ Examples:
 		async () => {
 			const prs = await api("GET", "/progress/prs");
 			if (!prs.length) {
-				return {
-					content: [{ type: "text", text: "No personal records yet." }],
-				};
+				return text("No personal records yet.");
 			}
 			const lines = prs.map(
 				(pr) =>
 					`• ${pr.exerciseName}: ${parseFloat(pr.maxWeightLbs)} lbs × ${pr.setCount} set${pr.setCount === 1 ? "" : "s"} (top set ${pr.maxRepsInSet} reps, ${pr.achievedDate})`,
 			);
-			return {
-				content: [
-					{ type: "text", text: `🏆 Personal Records:\n${lines.join("\n")}` },
-				],
-			};
+			return text(`🏆 Personal Records:\n${lines.join("\n")}`);
 		},
 	);
 
@@ -929,45 +800,25 @@ Examples:
 				date ? `/workouts?date=${encodeURIComponent(date)}` : "/workouts",
 			);
 			if (!sessions.length) {
-				return {
-					content: [
-						{
-							type: "text",
-							text: date
-								? `No workout found for ${date}.`
-								: "No workouts logged yet.",
-						},
-					],
-				};
+				return text(
+					date ? `No workout found for ${date}.` : "No workouts logged yet.",
+				);
 			}
 			const lines = [];
 			for (const session of sessions) {
 				lines.push(
 					`\n📅 ${session.sessionDate}${session.sessionName ? ` — "${session.sessionName}"` : ""} [ID: ${session.id}]`,
 				);
-				const grouped = (session.exerciseSets ?? []).reduce((acc, s) => {
-					if (!acc[s.exerciseName]) acc[s.exerciseName] = [];
-					acc[s.exerciseName].push(s);
-					return acc;
-				}, {});
-				if (Object.keys(grouped).length === 0) {
+				const exercises = exerciseLines(session.exerciseSets, "  ");
+				if (exercises.length === 0) {
 					lines.push("  No exercises logged");
 				} else {
-					for (const [name, sets] of Object.entries(grouped)) {
-						lines.push(
-							`  • ${name}: ${sets.map((s) => describeSet(s)).join(", ")}`,
-						);
-					}
+					lines.push(...exercises);
 				}
 			}
-			return {
-				content: [
-					{
-						type: "text",
-						text: `🏋️ Workout History (${sessions.length} session${sessions.length === 1 ? "" : "s"}):${lines.join("\n")}`,
-					},
-				],
-			};
+			return text(
+				`🏋️ Workout History (${sessions.length} session${sessions.length === 1 ? "" : "s"}):${lines.join("\n")}`,
+			);
 		},
 	);
 
@@ -980,9 +831,7 @@ Examples:
 		async () => {
 			const entries = await api("GET", "/weight");
 			if (!entries.length) {
-				return {
-					content: [{ type: "text", text: "No weight entries logged yet." }],
-				};
+				return text("No weight entries logged yet.");
 			}
 			const lines = entries
 				.sort((a, b) => a.logDate.localeCompare(b.logDate))
@@ -993,14 +842,9 @@ Examples:
 			const avg =
 				Math.round((weights.reduce((s, w) => s + w, 0) / weights.length) * 10) /
 				10;
-			return {
-				content: [
-					{
-						type: "text",
-						text: `⚖️ Weight History (${entries.length} entries):\n${lines.join("\n")}\n\nMin: ${min} lbs  |  Max: ${max} lbs  |  Avg: ${avg} lbs`,
-					},
-				],
-			};
+			return text(
+				`⚖️ Weight History (${entries.length} entries):\n${lines.join("\n")}\n\nMin: ${min} lbs  |  Max: ${max} lbs  |  Avg: ${avg} lbs`,
+			);
 		},
 	);
 
@@ -1089,11 +933,7 @@ Examples:
 				parts.push("\n👟 Steps: no entries");
 			}
 
-			return {
-				content: [
-					{ type: "text", text: `📊 All-time Stats:\n\n${parts.join("\n")}` },
-				],
-			};
+			return text(`📊 All-time Stats:\n\n${parts.join("\n")}`);
 		},
 	);
 
@@ -1120,16 +960,11 @@ Examples:
 				: allProgress;
 
 			if (!filtered.length) {
-				return {
-					content: [
-						{
-							type: "text",
-							text: exerciseName
-								? `No progress data found for "${exerciseName}".`
-								: "No strength progress data yet.",
-						},
-					],
-				};
+				return text(
+					exerciseName
+						? `No progress data found for "${exerciseName}".`
+						: "No strength progress data yet.",
+				);
 			}
 
 			const lines = [];
@@ -1166,11 +1001,7 @@ Examples:
 				}
 			}
 
-			return {
-				content: [
-					{ type: "text", text: `💪 Strength Progress:${lines.join("\n")}` },
-				],
-			};
+			return text(`💪 Strength Progress:${lines.join("\n")}`);
 		},
 	);
 
@@ -1183,25 +1014,15 @@ Examples:
 		async () => {
 			try {
 				const result = await api("POST", "/undo");
-				return {
-					content: [
-						{
-							type: "text",
-							text: `↩️ Undid: ${result.summary}\n(Restored a ${result.entityType.replace(/_/g, " ")}.)`,
-						},
-					],
-				};
+				return text(
+					`↩️ Undid: ${result.summary}\n(Restored a ${result.entityType.replace(/_/g, " ")}.)`,
+				);
 			} catch (err) {
 				const msg = String(err.message ?? err);
 				if (msg.includes("404")) {
-					return {
-						content: [
-							{
-								type: "text",
-								text: "Nothing to undo. The deletion journal is empty (or all entries are already restored / older than 30 days).",
-							},
-						],
-					};
+					return text(
+						"Nothing to undo. The deletion journal is empty (or all entries are already restored / older than 30 days).",
+					);
 				}
 				throw err;
 			}
@@ -1217,24 +1038,15 @@ Examples:
 		async () => {
 			const entries = await api("GET", "/undo/recent");
 			if (!entries.length) {
-				return {
-					content: [
-						{ type: "text", text: "No undoable actions in the last 30 days." },
-					],
-				};
+				return text("No undoable actions in the last 30 days.");
 			}
 			const lines = entries.map((entry, index) => {
 				const when = new Date(entry.createdAt).toISOString().replace("T", " ").slice(0, 19);
 				return `  ${index + 1}. [${entry.entityType}] ${entry.summary}  (${when})`;
 			});
-			return {
-				content: [
-					{
-						type: "text",
-						text: `↩️ Undoable actions (most recent first):\n${lines.join("\n")}\n\nCall undo_last_action to reverse #1.`,
-					},
-				],
-			};
+			return text(
+				`↩️ Undoable actions (most recent first):\n${lines.join("\n")}\n\nCall undo_last_action to reverse #1.`,
+			);
 		},
 	);
 
@@ -1257,11 +1069,7 @@ Examples:
 			);
 
 			if (!sessions.length) {
-				return {
-					content: [
-						{ type: "text", text: `No workouts found for "${exerciseName}".` },
-					],
-				};
+				return text(`No workouts found for "${exerciseName}".`);
 			}
 
 			const lines = [];
@@ -1290,14 +1098,9 @@ Examples:
 				}
 			}
 
-			return {
-				content: [
-					{
-						type: "text",
-						text: `🔍 All sessions with "${exerciseName}" (${sessions.length} session${sessions.length === 1 ? "" : "s"}):${lines.join("\n")}`,
-					},
-				],
-			};
+			return text(
+				`🔍 All sessions with "${exerciseName}" (${sessions.length} session${sessions.length === 1 ? "" : "s"}):${lines.join("\n")}`,
+			);
 		},
 	);
 
@@ -1381,7 +1184,7 @@ app.post("/mcp", async (req, res) => {
 
 	// New session (initialize request).
 	try {
-		const mcpServer = createMcpServer(apiKey);
+		const mcpServer = createMcpServer(apiKey, req.query?.tz);
 		const transport = new StreamableHTTPServerTransport({
 			sessionIdGenerator: () => randomUUID(),
 		});

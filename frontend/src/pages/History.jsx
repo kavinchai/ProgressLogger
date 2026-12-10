@@ -21,6 +21,7 @@ import {
 import { buildDayRows } from "../utils/stats";
 import { calendarWeeks, ringProgress } from "../utils/history";
 import "./History.css";
+import { readJSON, readString, writeJSON, writeString } from "../utils/storage";
 
 const MONTHS = [
 	"January",
@@ -52,17 +53,13 @@ const VIEW_KEY = "history-view";
 const SHOW_KEY = "history-show";
 
 function loadShow() {
-	try {
-		return JSON.parse(localStorage.getItem(SHOW_KEY)) ?? DEFAULT_SHOW;
-	} catch {
-		return DEFAULT_SHOW;
-	}
+	return readJSON(SHOW_KEY, null) ?? DEFAULT_SHOW;
 }
 
 function initialView(pathname) {
 	if (pathname.startsWith("/history/weekly")) return "week";
 	if (pathname.startsWith("/history/total")) return "month";
-	return localStorage.getItem(VIEW_KEY) === "week" ? "week" : "month";
+	return readString(VIEW_KEY) === "week" ? "week" : "month";
 }
 
 const fmt = (n) => (n == null ? "—" : Math.round(n).toLocaleString());
@@ -102,10 +99,10 @@ export default function History() {
 	const week = view === "week";
 
 	useEffect(() => {
-		localStorage.setItem(VIEW_KEY, view);
+		writeString(VIEW_KEY, view);
 	}, [view]);
 	useEffect(() => {
-		localStorage.setItem(SHOW_KEY, JSON.stringify(show));
+		writeJSON(SHOW_KEY, show);
 	}, [show]);
 
 	function goToday() {
@@ -508,7 +505,6 @@ export default function History() {
 						onRefetchN={refetchNutrition}
 						onRefetchWo={refetchWorkouts}
 						onRefetchS={refetchSteps}
-						showDelete={true}
 						workouts={workoutData}
 						weights={weightData}
 					/>

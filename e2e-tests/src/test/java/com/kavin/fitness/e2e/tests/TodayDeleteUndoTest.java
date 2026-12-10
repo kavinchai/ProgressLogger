@@ -1,5 +1,7 @@
 package com.kavin.fitness.e2e.tests;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
 import com.kavin.fitness.e2e.pages.TodayPage;
 import com.kavin.fitness.e2e.support.BaseTest;
 import com.kavin.fitness.e2e.support.TestApiClient;
@@ -55,9 +57,7 @@ public class TodayDeleteUndoTest extends BaseTest {
 
         step("it's gone straight away, with no confirmation dialog");
         today.waitForNoWeight();
-        if (page.locator(".modal-box").count() > 0) {
-            throw new AssertionError("Did not expect a confirmation dialog");
-        }
+        assertThat(page.locator(".modal-box")).hasCount(0);
 
         step("Undo brings it back");
         today.undoLastDelete();

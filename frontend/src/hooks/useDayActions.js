@@ -1,6 +1,6 @@
 import { useState } from "react";
 import api from "../api";
-import { isNetworkError } from "../utils/errors";
+import { errorMessage, isNetworkError } from "../utils/errors";
 import { useToast } from "../components/Toast";
 
 export function useDayActions({
@@ -24,8 +24,8 @@ export function useDayActions({
 			});
 			onRefetchWo();
 			setRenamingSession(false);
-		} catch {
-			toast.error("Failed to rename workout");
+		} catch (ex) {
+			toast.error(errorMessage(ex, "Failed to rename workout"));
 		} finally {
 			setRenameSaving(false);
 		}

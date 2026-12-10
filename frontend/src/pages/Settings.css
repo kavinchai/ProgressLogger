@@ -6,147 +6,20 @@
 	width: 100%;
 }
 
-/* ── Groups ── */
-.settings-group {
-	margin-bottom: var(--space-lg);
-}
-
-.settings-group-title {
-	font-size: 0.8125rem;
-	font-weight: var(--fw-normal);
-	text-transform: uppercase;
-	letter-spacing: 0.02em;
-	color: var(--text-muted);
-	margin: 0 16px 6px;
-}
-
-.settings-list {
-	background: var(--bg-card);
-	border-radius: 12px;
-	overflow: hidden;
-}
-
-/* ── Rows ── */
-.settings-row {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	min-height: 48px;
-	padding: 8px 16px;
-	border-bottom: 0.5px solid var(--border);
-	font-family: var(--font);
-	font-size: 1rem;
-	color: var(--fg);
-}
-
-.settings-list > :last-child,
-.settings-list > :last-child > .settings-row {
-	border-bottom: none;
-}
-
-.settings-row-button {
-	width: 100%;
-	background: transparent;
-	border: none;
-	border-bottom: 0.5px solid var(--border);
-	text-align: left;
-	cursor: pointer;
-	transition: background var(--transition-fast);
-}
-
-.settings-row-button:hover:not(:disabled) {
-	background: var(--hover-bg);
-	text-decoration: none;
-}
-
-.settings-row-button:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: -2px;
-}
-
-.settings-row-button:disabled {
-	cursor: default;
-}
-
-.settings-row-text {
-	display: flex;
-	flex-direction: column;
-	gap: 2px;
+/* ── Rows (the shared ListGroup / ListRow) ── */
+.settings-page .ios-row-value {
 	min-width: 0;
-	flex: 1;
-}
-
-.settings-row-label {
-	font-weight: var(--fw-normal);
-}
-
-.settings-icon {
-	width: 29px;
-	height: 29px;
-	border-radius: 7px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	color: #fff;
-	flex: none;
-}
-
-.settings-row-button > .settings-row-label,
-.settings-row-main > .settings-row-label {
-	flex: 1;
-}
-
-/* Label, status and value of an editable row; stacks on phones. */
-.settings-row-main {
-	display: flex;
-	align-items: center;
-	gap: 12px;
-	flex: 1;
-	min-width: 0;
-}
-
-.settings-row-hint {
-	font-size: var(--fs-xs);
-	color: var(--muted);
-}
-
-.settings-row-control {
-	display: flex;
-	align-items: center;
-	gap: 8px;
-	flex: none;
-}
-
-.settings-value {
-	color: var(--muted);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
-	min-width: 0;
 }
 
-.settings-chevron {
-	color: var(--muted);
-	font-size: var(--fs-lg);
-	line-height: 1;
-	width: 12px;
-	text-align: center;
-	flex: none;
+.settings-page .ios-row-chevron {
 	transition: transform var(--spring-snappy-ms) var(--spring-snappy);
 }
 
-/* An open row on a wide screen: the › turns to point up. */
-.settings-chevron.is-open {
-	transform: rotate(-90deg);
-}
-
-.settings-logout {
-	justify-content: center;
-}
-
-.settings-logout .settings-row-label {
+.settings-logout .ios-row-text {
 	flex: none;
-	color: var(--danger);
 }
 
 .settings-row-note {
@@ -156,8 +29,15 @@
 }
 
 /* ── Inline editor (desktop) ── */
-.settings-edit-open > .settings-row-button {
-	background: var(--accent-light);
+.settings-edit-open > .ios-row {
+	background: var(--accent-soft);
+}
+
+/* An open row on a wide screen: the chevron turns to point up. */
+@media (min-width: 641px) {
+	.settings-edit-open .ios-row-chevron {
+		transform: rotate(-90deg);
+	}
 }
 
 .settings-editor {
@@ -250,7 +130,7 @@
 .settings-input:focus {
 	outline: none;
 	border-color: var(--accent);
-	box-shadow: 0 0 0 3px var(--accent-light);
+	box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .settings-suffix {
@@ -309,37 +189,14 @@
 	white-space: nowrap;
 }
 
-/* ── Segmented choice (unit, theme) ── */
-.settings-seg {
+/* ── Segmented choice (unit, theme): the shared iOS control, sized to fit
+   in a row ── */
+.settings-seg.ios-seg {
 	display: inline-flex;
-	gap: 2px;
-	padding: 2px;
-	background: var(--active-bg);
-	border-radius: 9px;
 }
 
-.settings-seg button {
-	font-family: var(--font);
-	font-size: var(--fs-xs);
-	min-height: 30px;
+.settings-seg.ios-seg button {
 	padding: 0 12px;
-	border: none;
-	border-radius: 7px;
-	background: transparent;
-	color: var(--fg);
-	cursor: pointer;
-}
-
-.settings-seg button.on {
-	background: var(--bg-card);
-	color: var(--fg);
-	font-weight: var(--fw-semibold);
-	box-shadow: var(--shadow-xs);
-}
-
-.settings-seg button:focus-visible {
-	outline: 2px solid var(--accent);
-	outline-offset: 1px;
 }
 
 /* ── Import result ── */
@@ -375,35 +232,15 @@
 
 /* ── Phone ── */
 @media (max-width: 640px) {
-	.settings-row {
-		min-height: 52px;
-		padding: 8px 14px;
-	}
-
-	.settings-row-hint {
+	.settings-page .ios-row-detail {
 		display: -webkit-box;
 		-webkit-line-clamp: 2;
 		-webkit-box-orient: vertical;
 		overflow: hidden;
 	}
 
-	.settings-value {
+	.settings-page .ios-row-value {
 		max-width: 45vw;
-	}
-
-	.settings-row-main {
-		flex-direction: column;
-		align-items: flex-start;
-		gap: 2px;
-	}
-
-	.settings-row-main > .settings-row-label {
-		flex: none;
-	}
-
-	.settings-row-main .settings-value {
-		max-width: 100%;
-		font-size: var(--fs-xs);
 	}
 
 	.settings-fields,
@@ -421,14 +258,7 @@
 		justify-content: center;
 	}
 
-	.settings-seg button {
-		min-height: 34px;
+	.settings-seg.ios-seg button {
 		padding: 0 10px;
 	}
-}
-
-.settings-privacy-note {
-	color: var(--muted);
-	font-size: var(--fs-xs);
-	line-height: 1.4;
 }

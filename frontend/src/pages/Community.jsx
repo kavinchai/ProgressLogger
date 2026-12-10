@@ -5,6 +5,7 @@ import useAuthStore from "../store/authStore";
 import useWeightUnit from "../hooks/useWeightUnit";
 import useFriends from "../hooks/useFriends";
 import api from "../api";
+import { errorMessage, OFFLINE_LOAD } from "../utils/errors";
 import featuredConfig from "../config/featuredExercises.json";
 import SharedCalendar from "./SharedCalendar";
 import { PageHeader, SegmentedControl } from "../components/ios/Ios";
@@ -19,6 +20,7 @@ import FriendsPrompt from "../components/friends/FriendsPrompt";
 import { loadChosen, saveChosen } from "../utils/chosenLifts";
 import "./Community.css";
 import "../components/friends/Friends.css";
+import { readString, writeString } from "../utils/storage";
 
 const FEATURED_NAMES = featuredConfig.strength ?? [];
 const FEATURED = FEATURED_NAMES.map((n) => n.toLowerCase());
@@ -387,7 +389,7 @@ function MostActive({ users, activity, me }) {
 			</h2>
 			<div className={"lb-tiles" + (mine ? "" : " lb-tiles--one")}>
 				<div className="lb-tile">
-					<span className="lb-tile-label">Community sessions</span>
+					<span className="lb-tile-label">Community Sessions</span>
 					<span className="lb-tile-value">{total}</span>
 					<span className="lb-spark" aria-hidden="true">
 						{activity.map((p) => (
@@ -489,7 +491,11 @@ function useLeaderboard(period, friendsKey) {
 					!cancelled &&
 					setState({
 						data: null,
-						error: err.response?.data?.message ?? "Could not load leaderboard.",
+						error: errorMessage(
+							err,
+							"Could not load leaderboard.",
+							OFFLINE_LOAD,
+						),
 					}),
 			);
 		return () => {
@@ -574,7 +580,7 @@ function useChosenLifts(boards) {
 
 /** Shown once after Community became friends-only. */
 function FriendsOnlyNotice() {
-	const [shown, setShown] = useState(() => !localStorage.getItem(NOTICE_KEY));
+	const [shown, setShown] = useState(() => !readString(NOTICE_KEY));
 	if (!shown) return null;
 	return (
 		<div className="fr-notice">
@@ -586,7 +592,7 @@ function FriendsOnlyNotice() {
 				type="button"
 				aria-label="Dismiss"
 				onClick={() => {
-					localStorage.setItem(NOTICE_KEY, "dismissed");
+					writeString(NOTICE_KEY, "dismissed");
 					setShown(false);
 				}}
 			>

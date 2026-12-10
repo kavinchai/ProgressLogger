@@ -50,12 +50,13 @@ vi.mock("../components/PullToRefresh", () => ({
 vi.mock("../hooks/useFetch", async (importOriginal) => ({
 	...(await importOriginal()),
 	refreshAll: vi.fn(() => Promise.resolve()),
+	refreshEndpoint: vi.fn(() => Promise.resolve()),
 	prefetchAll: vi.fn(() => Promise.resolve()),
 }));
 
 import * as health from "../native/health";
 import useWidgetSync from "../hooks/useWidgetSync";
-import { prefetchAll, refreshAll } from "../hooks/useFetch";
+import { prefetchAll, refreshAll, refreshEndpoint } from "../hooks/useFetch";
 
 beforeEach(() => {
 	useAuthStore.setState({ authenticated: false, username: null });
@@ -263,6 +264,13 @@ describe("App — Apple Health auto-sync", () => {
 		returnToApp();
 		expect(health.syncHealth).toHaveBeenCalledTimes(3);
 		expect(health.syncHealth).toHaveBeenLastCalledWith(7, { weights: false });
+	});
+
+	it("refreshes the bell count each time the app comes back to the foreground", () => {
+		render(<App />);
+		refreshEndpoint.mockClear();
+		returnToApp();
+		expect(refreshEndpoint).toHaveBeenCalledWith("/friends");
 	});
 
 	it("does not update steps when the app goes to the background", () => {

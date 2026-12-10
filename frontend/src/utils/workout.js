@@ -61,6 +61,54 @@ export function setsForExercise(exerciseSets, name, sessionId) {
 }
 
 /** "185 lbs", or "BW" / "BW + 25 lbs" for a bodyweight group. */
+// PR order, highest first: weight (most reps in a set for a bodyweight lift),
+// then the number of sets, then the most reps in one set.
+function prTuple(group) {
+	const maxRepsInSet = group.sets.reduce((m, s) => Math.max(m, s.reps ?? 0), 0);
+	return {
+		weight: group.bodyweight ? maxRepsInSet : group.weight,
+		setCount: group.sets.length,
+		maxRepsInSet,
+	};
+}
+
+function comparePR(a, b) {
+	if (a.weight !== b.weight) return a.weight - b.weight;
+	if (a.setCount !== b.setCount) return a.setCount - b.setCount;
+	return a.maxRepsInSet - b.maxRepsInSet;
+}
+
+/**
+ * The exercise groups that earn a PR badge: the day's best group for its lift,
+ * when it matches or beats the all-time PR from GET /progress/prs.
+ */
+export function prGroups(groups, prs) {
+	const allTime = Object.fromEntries(
+		(prs ?? []).map((pr) => [
+			pr.exerciseName,
+			{
+				weight: pr.bodyweight
+					? (pr.maxRepsInSet ?? 0)
+					: parseFloat(pr.maxWeightLbs),
+				setCount: pr.setCount ?? 0,
+				maxRepsInSet: pr.maxRepsInSet ?? 0,
+			},
+		]),
+	);
+	const best = {};
+	for (const g of groups) {
+		const t = prTuple(g);
+		if (!best[g.name] || comparePR(t, best[g.name]) > 0) best[g.name] = t;
+	}
+	return new Set(
+		groups.filter(
+			(g) =>
+				comparePR(prTuple(g), best[g.name]) === 0 &&
+				(!allTime[g.name] || comparePR(best[g.name], allTime[g.name]) >= 0),
+		),
+	);
+}
+
 export function weightLabel(group, unit, toDisplay) {
 	if (!group.bodyweight) return `${toDisplay(group.weight)} ${unit}`;
 	return group.addedWeightLbs > 0

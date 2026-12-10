@@ -1,18 +1,23 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import api from "../api";
+import { errorMessage } from "../utils/errors";
+import { useToast } from "../components/Toast";
 import "./ClaudeSetup.css";
 
 const MCP_URL = "https://gallant-forgiveness-production.up.railway.app/mcp";
 
 export default function ClaudeSetup() {
 	const navigate = useNavigate();
+	const toast = useToast();
 
 	const [apiKey, setApiKey] = useState(null);
 	const [apiKeyLoading, setApiKeyLoading] = useState(true);
 	const [apiKeyGenerating, setApiKeyGenerating] = useState(false);
 	const [copied, setCopied] = useState(null); // 'key' | 'url' | null
 
+	// Not through useFetch on purpose: that would keep the key in the
+	// phone's offline cache.
 	useEffect(() => {
 		api
 			.get("/auth/api-key")
@@ -27,7 +32,7 @@ export default function ClaudeSetup() {
 			const res = await api.post("/auth/api-key");
 			setApiKey(res.data.apiKey);
 		} catch (err) {
-			console.warn("handleGenerate failed:", err);
+			toast.error(errorMessage(err, "Couldn't create an API key. Try again."));
 		} finally {
 			setApiKeyGenerating(false);
 		}
@@ -57,14 +62,18 @@ export default function ClaudeSetup() {
 				document.execCommand("copy");
 				setCopied(which);
 				setTimeout(() => setCopied(null), 2000);
-			} catch (err) {
-				console.warn("clipboard fallback failed:", err);
+			} catch {
+				// Copy blocked — the text stays selectable in the field.
 			}
 			document.body.removeChild(el);
 		}
 	}
 
-	const mcpUrl = apiKey ? `${MCP_URL}?apiKey=${apiKey}` : null;
+	// Your time zone, so "today" for Claude matches your phone's today.
+	const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+	const mcpUrl = apiKey
+		? `${MCP_URL}?apiKey=${apiKey}${tz ? `&tz=${encodeURIComponent(tz)}` : ""}`
+		: null;
 
 	return (
 		<div className="page claude-setup-page">
@@ -84,7 +93,7 @@ export default function ClaudeSetup() {
 
 			{/* What you can do */}
 			<div className="claude-setup-card">
-				<h2 className="claude-setup-section-title">What you can do</h2>
+				<h2 className="claude-setup-section-title">What You Can Do</h2>
 				<p className="claude-setup-p">
 					Once connected, just talk to Claude naturally:
 				</p>
@@ -102,7 +111,7 @@ export default function ClaudeSetup() {
 			{/* Step 1: API Key */}
 			<div className="claude-setup-card">
 				<div className="claude-setup-step-num">Step 1</div>
-				<h2 className="claude-setup-section-title">Get your MCP URL</h2>
+				<h2 className="claude-setup-section-title">Get Your MCP URL</h2>
 				<p className="claude-setup-p">
 					Generate an API key to create your personal MCP URL. Keep it secret —
 					it gives full access to your account data.

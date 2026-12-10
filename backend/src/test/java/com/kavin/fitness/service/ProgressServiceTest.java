@@ -402,8 +402,6 @@ class ProgressServiceTest {
                 .findByUserIdAndExerciseNameOrderByDate(anyLong(), anyString());
     }
 
-    // ── getMilestones ────────────────────────────────────────────────────────
-
     // ── helpers ───────────────────────────────────────────────────────────────
 
     private ExerciseSet cardioSet(

@@ -103,7 +103,7 @@
 	gap: 4px;
 	margin-top: 12px;
 	padding: 18px 14px;
-	border-radius: 12px;
+	border-radius: var(--radius-group);
 	background: var(--bg-card);
 	text-align: center;
 }

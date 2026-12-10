@@ -5,7 +5,7 @@ import "./StatusRow.css";
 const ICONS = { done: CircleCheck, skipped: CircleMinus, empty: CircleDashed };
 
 // Titles shown as not logged yet this session. When one turns up as done
-// (logging swaps the "+ Add" row for the logged row), its check pops.
+// (logging swaps the "Add" row for the logged row), its check pops.
 const notDoneYet = new Set();
 
 /** A log row's look: a status circle, the title, and a one-line detail. */

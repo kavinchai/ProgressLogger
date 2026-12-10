@@ -204,7 +204,7 @@ describe("DayDetail — meals", () => {
 		);
 		expect(screen.getByTestId("meal-cards").dataset.logId).toBe("5");
 		expect(
-			screen.getByText("Nutrition").closest(".day-detail-section-head"),
+			screen.getByText("Nutrition").closest(".section-header"),
 		).toHaveTextContent("1,390 kcal · 101 g");
 	});
 });
@@ -213,7 +213,7 @@ describe("DayDetail — nutrition header", () => {
 	it("leaves the totals off when the day has no meals", () => {
 		renderDetail(null);
 		expect(
-			screen.getByText("Nutrition").closest(".day-detail-section-head"),
+			screen.getByText("Nutrition").closest(".section-header"),
 		).not.toHaveTextContent("kcal");
 	});
 });
@@ -221,8 +221,8 @@ describe("DayDetail — nutrition header", () => {
 describe("DayDetail — workout add", () => {
 	it("creates a new workout when no session exists for the day", async () => {
 		renderDetail(null);
-		const add = screen.getByRole("button", { name: "+ Add workout" });
-		expect(add).toHaveTextContent("No workout");
+		const add = screen.getByRole("button", { name: "Start workout" });
+		expect(add).toHaveTextContent("No workout yet");
 		await userEvent.click(add);
 		const modal = screen.getByTestId("workout-modal");
 		expect(modal.dataset.existingSessionId).toBe("");
@@ -244,13 +244,11 @@ describe("DayDetail — workout add", () => {
 		expect(sheet.dataset.session).toBe("10");
 	});
 
-	it("falls back to creating a new workout when the day has multiple sessions", async () => {
+	it("adds to the first session when the day has more than one", async () => {
 		renderDetail(MULTI_SESSION);
-		const add = screen.getByRole("button", { name: "Add Workout" });
-		expect(add).toHaveClass("status-add-chip");
-		await userEvent.click(add);
+		await userEvent.click(screen.getByRole("button", { name: "Add Exercise" }));
 		const modal = screen.getByTestId("workout-modal");
-		expect(modal.dataset.existingSessionId).toBe("");
+		expect(modal.dataset.existingSessionId).toBe("10");
 	});
 });
 
@@ -267,7 +265,7 @@ describe("DayDetail — exercise rows", () => {
 		).toEqual(["5"]);
 	});
 
-	it("shows No exercises yet for a session with no sets, with + Add exercise", () => {
+	it("shows No exercises yet for a session with no sets, with Add Exercise", () => {
 		renderDetail({ ...SINGLE_SESSION, exerciseSets: [] });
 		expect(screen.getByText("No exercises yet")).toBeInTheDocument();
 		expect(
@@ -278,7 +276,7 @@ describe("DayDetail — exercise rows", () => {
 	it("sums up the workout in the header", () => {
 		renderDetail(MULTI_SESSION);
 		expect(
-			screen.getByText("Workout").closest(".day-detail-section-head"),
+			screen.getByText("Workout").closest(".section-header"),
 		).toHaveTextContent("2 exercises · 2 sets");
 	});
 });
@@ -290,7 +288,7 @@ describe("DayDetail — steps sheet", () => {
 		expect(screen.getByTestId("steps-modal").dataset.existingId).toBe("98");
 	});
 
-	it("+ Add steps opens an empty sheet for the day, which refreshes steps on save", async () => {
+	it("Add steps opens an empty sheet for the day, which refreshes steps on save", async () => {
 		const onRefetchS = vi.fn();
 		render(
 			<DayDetail
@@ -305,7 +303,7 @@ describe("DayDetail — steps sheet", () => {
 				onRefetchS={onRefetchS}
 			/>,
 		);
-		await userEvent.click(screen.getByRole("button", { name: "+ Add steps" }));
+		await userEvent.click(screen.getByRole("button", { name: "Add steps" }));
 		const sheet = screen.getByTestId("steps-modal");
 		expect(sheet.dataset.existingId).toBe("");
 		expect(sheet.dataset.date).toBe(DATE);
@@ -350,7 +348,7 @@ describe("DayDetail — tap, swipe and ••• menus", () => {
 	it("offers to add weight when the day has none", () => {
 		renderWith({ weightEntry: null });
 		expect(
-			screen.getByRole("button", { name: /\+ add weight/i }),
+			screen.getByRole("button", { name: /^add weight/i }),
 		).toBeInTheDocument();
 	});
 
@@ -406,36 +404,11 @@ describe("DayDetail — tap, swipe and ••• menus", () => {
 		expect(setRenameValue).toHaveBeenCalledWith("Push");
 	});
 
-	it("swaps the No workout row for + Add exercise once the day has a workout", () => {
+	it("swaps the No workout row for Add Exercise once the day has a workout", () => {
 		renderWith();
-		expect(screen.queryByText("No workout")).not.toBeInTheDocument();
+		expect(screen.queryByText("No workout yet")).not.toBeInTheDocument();
 		expect(
 			screen.getByRole("button", { name: /^Add exercise/i }),
-		).toBeInTheDocument();
-	});
-
-	it("offers no deleting when showDelete is off", async () => {
-		renderWith({ showDelete: false });
-		await userEvent.click(
-			screen.getByRole("button", { name: "More actions for workout" }),
-		);
-		expect(
-			screen.queryByRole("menuitem", { name: "Delete Workout" }),
-		).not.toBeInTheDocument();
-		for (const row of ["Weight", "Steps", "Bench Press"]) {
-			expect(
-				screen.queryByRole("button", { name: `More actions for ${row}` }),
-			).not.toBeInTheDocument();
-		}
-		await userEvent.keyboard("{Escape}");
-		await userEvent.click(
-			screen.getByRole("button", { name: "More actions for nutrition" }),
-		);
-		expect(
-			screen.queryByRole("menuitem", { name: "Delete Nutrition Log" }),
-		).not.toBeInTheDocument();
-		expect(
-			screen.getByRole("button", { name: "Edit weight" }),
 		).toBeInTheDocument();
 	});
 });

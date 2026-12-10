@@ -25,7 +25,7 @@ const TAP_SHOW = 90;
 // List rows go grey instead of shrinking; tab bar links dip their icon and
 // switches stretch their knob instead (CSS).
 const ROWS =
-	".ios-row--button, .lift-row, .ios-menu-item, .status-add-row, .status-add-chip, .swipe-row-main, .sc-row-button, .sc-cell, .settings-row-button, .sidebar a, .wbm-add-set, .bottom-tab-link";
+	".ios-row--button, .lift-row, .ios-menu-item, .status-add-row, .status-add-chip, .swipe-row-main, .sc-row-button, .sc-cell, .sidebar a, .wbm-add-set, .bottom-tab-link";
 // Tappable cards shrink a little less than buttons.
 const CARDS =
 	".achievements-entry, .volume-card, .lb-stand, .hcal-card, .badge-cell";

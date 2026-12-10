@@ -50,16 +50,12 @@ public class WorkoutService {
 
     @Transactional(readOnly = true)
     public List<WorkoutSessionDTO> getWorkoutsByExercise(Long userId, String exerciseName) {
-        List<ExerciseSet> sets =
-                exerciseSetRepository.findByUserIdAndExerciseNameOrderByDate(userId, exerciseName);
-        List<Long> sessionIds =
-                sets.stream()
-                        .map(set -> set.getSession().getId())
-                        .distinct()
-                        .collect(Collectors.toList());
-        return sessionIds.stream()
-                .map(id -> workoutSessionRepository.findById(id).orElse(null))
-                .filter(session -> session != null && session.getUser().getId().equals(userId))
+        // The query is already limited to this user's sets.
+        return exerciseSetRepository
+                .findByUserIdAndExerciseNameOrderByDate(userId, exerciseName)
+                .stream()
+                .map(ExerciseSet::getSession)
+                .distinct()
                 .filter(WorkoutService::hasLiftsOrIsEmpty)
                 .map(this::toDTO)
                 .collect(Collectors.toList());

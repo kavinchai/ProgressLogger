@@ -1,6 +1,7 @@
 package com.kavin.fitness.repository;
 
 import com.kavin.fitness.model.User;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -23,7 +24,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
 
     Optional<User> findByAppleSub(String appleSub);
 
-    List<User> findByShareDataTrue();
+    List<User> findByIdInAndShareDataTrue(Collection<Long> ids);
 
     List<User> findByShareCalendarTrue();
 }

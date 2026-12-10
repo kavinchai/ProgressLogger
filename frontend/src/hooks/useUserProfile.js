@@ -1,7 +1,9 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useCallback } from "react";
 import api from "../api";
-import useAuthStore from "../store/authStore";
-import { loadSaved, save } from "../utils/offlineCache";
+import { errorMessage } from "../utils/errors";
+import useFetch, { setCached } from "./useFetch";
+
+const GOALS = "/profile/goals";
 
 const DEFAULT_GOALS = {
 	calorieTargetTraining: 2600,
@@ -9,59 +11,22 @@ const DEFAULT_GOALS = {
 	proteinTarget: 180,
 };
 
-// Every screen using goals, so a save on one (Settings) updates the others
-// (the widget sync in the app layout) without a reload.
-const goalListeners = new Set();
-
-/** Loads the goals, saves them for offline and updates every screen showing them. */
-export function fetchGoals() {
-	return api.get("/profile/goals").then((res) => {
-		save(useAuthStore.getState().username, "goals", res.data);
-		goalListeners.forEach((set) => set(res.data));
-		return res.data;
-	});
-}
-
+/** The user's goals (shared cache, saved for offline) and a way to save them. */
 export default function useUserProfile() {
-	// The last goals loaded are kept on the phone for when it's offline.
-	const [goals, setGoals] = useState(
-		() => loadSaved(useAuthStore.getState().username, "goals") ?? DEFAULT_GOALS,
-	);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState(null);
+	const { data, loading } = useFetch(GOALS);
 	const [saving, setSaving] = useState(false);
-
-	useEffect(() => {
-		goalListeners.add(setGoals);
-		return () => goalListeners.delete(setGoals);
-	}, []);
-
-	useEffect(() => {
-		let cancelled = false;
-		setLoading(true);
-
-		fetchGoals()
-			.catch(() => {
-				/* keep defaults silently */
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false);
-			});
-
-		return () => {
-			cancelled = true;
-		};
-	}, []);
+	const [error, setError] = useState(null);
+	// Until goals load (or if they can't), the defaults show.
+	const goals = Array.isArray(data) ? DEFAULT_GOALS : data;
 
 	const saveGoals = useCallback(async (updated) => {
 		setSaving(true);
 		setError(null);
 		try {
-			const res = await api.put("/profile/goals", updated);
-			save(useAuthStore.getState().username, "goals", res.data);
-			goalListeners.forEach((set) => set(res.data));
+			const res = await api.put(GOALS, updated);
+			setCached(GOALS, res.data);
 		} catch (err) {
-			setError(err.response?.data?.message ?? "Failed to save goals");
+			setError(errorMessage(err, "Failed to save goals"));
 			throw err;
 		} finally {
 			setSaving(false);

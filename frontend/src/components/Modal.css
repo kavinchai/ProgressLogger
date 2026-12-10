@@ -135,7 +135,7 @@
 
 .modal-input:focus {
 	border-color: var(--accent);
-	box-shadow: 0 0 0 3px var(--accent-light);
+	box-shadow: 0 0 0 3px var(--accent-soft);
 }
 
 .modal-error {
@@ -179,7 +179,7 @@
 /* Grouped fields, like iOS Settings: label left, value right */
 .sheet-group {
 	border: 0;
-	border-radius: 12px;
+	border-radius: var(--radius-group);
 	background: var(--bg-card);
 	overflow: hidden;
 }
@@ -257,7 +257,7 @@ fieldset.sheet-group:disabled {
 
 .sheet-footnote {
 	font-size: 0.8125rem;
-	color: var(--text-muted);
+	color: var(--muted);
 	padding: 6px 16px 0;
 	margin: 0;
 }
@@ -288,7 +288,7 @@ fieldset.sheet-group:disabled {
 		border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 		border-bottom: none;
 		padding-bottom: env(safe-area-inset-bottom, 0px);
-		animation: modalSheetUp 280ms cubic-bezier(0.32, 0.72, 0, 1);
+		animation: modalSheetUp 280ms var(--spring-sheet);
 		/* Springs back after a short drag (see Modal.jsx). */
 		transition: transform 200ms ease;
 	}
@@ -322,7 +322,7 @@ fieldset.sheet-group:disabled {
 	font-size: 0.8125rem;
 	text-transform: uppercase;
 	letter-spacing: 0.02em;
-	color: var(--text-muted);
+	color: var(--muted);
 	padding: 0 16px 6px;
 }
 .sheet-group--spaced {
@@ -396,7 +396,7 @@ fieldset.sheet-group:disabled {
 .sheet-row-note {
 	padding: 12px 16px;
 	text-align: center;
-	color: var(--text-muted);
+	color: var(--muted);
 }
 
 /* Form sheets sit on the grouped gray, so their white rows stand out. */

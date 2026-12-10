@@ -1,5 +1,7 @@
 package com.kavin.fitness.e2e.tests;
 
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
 import com.kavin.fitness.e2e.pages.LoginPage;
 import com.kavin.fitness.e2e.pages.SettingsPage;
 import com.kavin.fitness.e2e.support.BaseTest;
@@ -45,7 +47,7 @@ public class DeleteAccountTest extends BaseTest {
         settings.deleteAccount(PASSWORD);
 
         step("wait until the signed-in layout is gone");
-        page.waitForCondition(() -> page.locator(".sidebar").count() == 0);
+        assertThat(page.locator(".sidebar")).hasCount(0);
     }
 
 }
