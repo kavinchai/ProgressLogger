@@ -1,4 +1,7 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import MILESTONES from "../config/volumeMilestones.json";
 import {
 	computeAchievements,
 	equivalentFor,
@@ -62,6 +65,15 @@ describe("equivalentFor", () => {
 	it("has nothing under the lightest milestone", () => {
 		expect(equivalentFor(500)).toBeNull();
 	});
+
+	it("has a drawing for every milestone, lightest first", () => {
+		const lbs = MILESTONES.map((m) => m.lbs);
+		expect(lbs).toEqual([...lbs].sort((a, b) => a - b));
+		for (const m of MILESTONES) {
+			const file = join(import.meta.dirname, "../../public/achievements", m.art);
+			expect(existsSync(file), m.art).toBe(true);
+		}
+	});
 });
 
 describe("liftFor", () => {
@@ -90,12 +102,13 @@ describe("computeAchievements — lifetime volume", () => {
 			],
 		});
 		expect(result.volume.total).toBe(4000);
-		const [piano, car, elephant] = result.volume.milestones;
-		expect(piano).toMatchObject({ id: "piano", earnedOn: "2026-11-01" });
-		expect(car).toMatchObject({ id: "car", earnedOn: "2026-11-10" });
-		expect(elephant.earnedOn).toBeNull();
-		expect(elephant.progress).toBeCloseTo(4000 / 13000);
-		expect(result.volume.next.id).toBe("elephant");
+		const byId = (id) => result.volume.milestones.find((m) => m.id === id);
+		expect(byId("piano")).toMatchObject({ earnedOn: "2026-11-01" });
+		expect(byId("car")).toMatchObject({ earnedOn: "2026-11-10" });
+		const rhino = byId("rhino");
+		expect(rhino.earnedOn).toBeNull();
+		expect(rhino.progress).toBeCloseTo(4000 / 5000);
+		expect(result.volume.next.id).toBe("rhino");
 	});
 
 	it("names the biggest workout and this month's total", () => {

@@ -77,22 +77,15 @@ public class AchievementsTest extends BaseTest {
         achievements.openWeightLifted();
 
         step("each milestone shows its drawing from /achievements/");
+        // Which milestones and in what order is checked in Achievements.test.jsx;
+        // here, that every drawing the page shows really loads.
         List<String> drawings = achievements.milestoneDrawings();
-        List<String> expected = List.of(
-                "/achievements/piano.svg",
-                "/achievements/car.svg",
-                "/achievements/elephant.svg",
-                "/achievements/t-rex.svg",
-                "/achievements/school-bus.svg",
-                "/achievements/boeing-737.svg",
-                "/achievements/space-shuttle.svg",
-                "/achievements/blue-whale.svg");
-        if (!drawings.equals(expected)) {
-            throw new AssertionError("Expected milestone drawings " + expected + ", got: " + drawings);
+        if (drawings.isEmpty() || !drawings.stream().allMatch(src -> src.startsWith("/achievements/"))) {
+            throw new AssertionError("Expected milestone drawings from /achievements/, got: " + drawings);
         }
 
         step("the drawing files load");
-        for (String src : expected) {
+        for (String src : drawings) {
             int status = page.request().get(baseUrl + src).status();
             if (status != 200) {
                 throw new AssertionError("Expected " + src + " to load, got HTTP " + status);

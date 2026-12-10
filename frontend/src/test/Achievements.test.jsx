@@ -13,6 +13,7 @@ import useWorkouts from "../hooks/useWorkouts";
 import useNutrition from "../hooks/useNutrition";
 import useSteps from "../hooks/useSteps";
 import useAuthStore from "../store/authStore";
+import MILESTONES from "../config/volumeMilestones.json";
 
 vi.mock("../hooks/useWorkouts", () => ({ default: vi.fn() }));
 vi.mock("../hooks/useNutrition", () => ({ default: vi.fn() }));
@@ -30,7 +31,7 @@ const set = (exerciseName, weightLbs, reps) => ({
 	reps,
 });
 const TODAY = "2026-11-18";
-// 315 × 5 × 3 = 4,725 lbs: grand piano and car, first workout, 1–3 plate deadlift.
+// 315 × 5 × 3 = 4,725 lbs: grand piano to car, first workout, 1–3 plate deadlift.
 const DEADLIFT_DAY = {
 	id: 1,
 	sessionDate: TODAY,
@@ -80,8 +81,8 @@ describe("Achievements screen", () => {
 			name: "Lifetime weight lifted: 4,725 lbs",
 		});
 		expect(card).toHaveTextContent("More than a car");
-		expect(card).toHaveTextContent("2 of 8 milestones");
-		expect(card).toHaveTextContent("Next: elephant · 8,275 lbs to go");
+		expect(card).toHaveTextContent(`4 of ${MILESTONES.length} milestones`);
+		expect(card).toHaveTextContent("Next: rhino · 275 lbs to go");
 		expect(card.querySelector("img")).toHaveAttribute(
 			"src",
 			"/achievements/car.svg",
@@ -125,16 +126,7 @@ describe("Achievements screen", () => {
 		const drawings = [...list.querySelectorAll("img")].map((img) =>
 			img.getAttribute("src"),
 		);
-		expect(drawings).toEqual([
-			"/achievements/piano.svg",
-			"/achievements/car.svg",
-			"/achievements/elephant.svg",
-			"/achievements/t-rex.svg",
-			"/achievements/school-bus.svg",
-			"/achievements/boeing-737.svg",
-			"/achievements/space-shuttle.svg",
-			"/achievements/blue-whale.svg",
-		]);
+		expect(drawings).toEqual(MILESTONES.map((m) => `/achievements/${m.art}`));
 		expect(screen.getByText("Biggest Workout").parentElement).toHaveTextContent(
 			"4,725 lbs",
 		);

@@ -7,6 +7,20 @@
 		"art": "piano.svg"
 	},
 	{
+		"id": "bison",
+		"name": "Bison",
+		"article": "a bison",
+		"lbs": 2000,
+		"art": "bison.svg"
+	},
+	{
+		"id": "giraffe",
+		"name": "Giraffe",
+		"article": "a giraffe",
+		"lbs": 3000,
+		"art": "giraffe.svg"
+	},
+	{
 		"id": "car",
 		"name": "Car",
 		"article": "a car",
@@ -14,18 +28,46 @@
 		"art": "car.svg"
 	},
 	{
+		"id": "rhino",
+		"name": "Rhino",
+		"article": "a rhino",
+		"lbs": 5000,
+		"art": "rhino.svg"
+	},
+	{
+		"id": "hippo",
+		"name": "Hippo",
+		"article": "a hippo",
+		"lbs": 7500,
+		"art": "hippo.svg"
+	},
+	{
+		"id": "orca",
+		"name": "Orca",
+		"article": "an orca",
+		"lbs": 10000,
+		"art": "orca.svg"
+	},
+	{
 		"id": "elephant",
 		"name": "Elephant",
 		"article": "an elephant",
-		"lbs": 13000,
+		"lbs": 12500,
 		"art": "elephant.svg"
 	},
 	{
 		"id": "t-rex",
 		"name": "T. rex",
 		"article": "a T. rex",
-		"lbs": 18000,
+		"lbs": 15000,
 		"art": "t-rex.svg"
+	},
+	{
+		"id": "fire-truck",
+		"name": "Fire truck",
+		"article": "a fire truck",
+		"lbs": 20000,
+		"art": "fire-truck.svg"
 	},
 	{
 		"id": "school-bus",
@@ -35,18 +77,67 @@
 		"art": "school-bus.svg"
 	},
 	{
+		"id": "motorhome",
+		"name": "Motorhome",
+		"article": "a motorhome",
+		"lbs": 30000,
+		"art": "motorhome.svg"
+	},
+	{
+		"id": "semi-truck",
+		"name": "Semi-truck",
+		"article": "a semi-truck",
+		"lbs": 40000,
+		"art": "semi-truck.svg"
+	},
+	{
+		"id": "humpback-whale",
+		"name": "Humpback whale",
+		"article": "a humpback whale",
+		"lbs": 50000,
+		"art": "humpback-whale.svg"
+	},
+	{
+		"id": "subway-car",
+		"name": "Subway car",
+		"article": "a subway car",
+		"lbs": 75000,
+		"art": "subway-car.svg"
+	},
+	{
 		"id": "boeing-737",
 		"name": "Boeing 737",
 		"article": "a Boeing 737",
-		"lbs": 90000,
+		"lbs": 100000,
 		"art": "boeing-737.svg"
+	},
+	{
+		"id": "battle-tank",
+		"name": "Battle tank",
+		"article": "a battle tank",
+		"lbs": 125000,
+		"art": "battle-tank.svg"
 	},
 	{
 		"id": "space-shuttle",
 		"name": "Space shuttle",
 		"article": "a space shuttle",
-		"lbs": 165000,
+		"lbs": 150000,
 		"art": "space-shuttle.svg"
+	},
+	{
+		"id": "argentinosaurus",
+		"name": "Argentinosaurus",
+		"article": "an Argentinosaurus",
+		"lbs": 200000,
+		"art": "argentinosaurus.svg"
+	},
+	{
+		"id": "house",
+		"name": "House",
+		"article": "a house",
+		"lbs": 250000,
+		"art": "house.svg"
 	},
 	{
 		"id": "blue-whale",
@@ -54,5 +145,96 @@
 		"article": "a blue whale",
 		"lbs": 300000,
 		"art": "blue-whale.svg"
+	},
+	{
+		"id": "locomotive",
+		"name": "Freight locomotive",
+		"article": "a freight locomotive",
+		"lbs": 400000,
+		"art": "locomotive.svg"
+	},
+	{
+		"id": "statue-of-liberty",
+		"name": "Statue of Liberty",
+		"article": "the Statue of Liberty",
+		"lbs": 500000,
+		"art": "statue-of-liberty.svg"
+	},
+	{
+		"id": "boeing-747",
+		"name": "Boeing 747",
+		"article": "a Boeing 747",
+		"lbs": 750000,
+		"art": "boeing-747.svg"
+	},
+	{
+		"id": "space-station",
+		"name": "International Space Station",
+		"article": "the International Space Station",
+		"lbs": 1000000,
+		"art": "space-station.svg"
+	},
+	{
+		"id": "falcon-9",
+		"name": "Falcon 9 rocket",
+		"article": "a Falcon 9 rocket",
+		"lbs": 1250000,
+		"art": "falcon-9.svg"
+	},
+	{
+		"id": "passenger-train",
+		"name": "Passenger train",
+		"article": "a passenger train",
+		"lbs": 1500000,
+		"art": "passenger-train.svg"
+	},
+	{
+		"id": "shuttle-fuel-tank",
+		"name": "Space shuttle fuel tank",
+		"article": "a space shuttle fuel tank",
+		"lbs": 2000000,
+		"art": "shuttle-fuel-tank.svg"
+	},
+	{
+		"id": "lighthouse",
+		"name": "Lighthouse",
+		"article": "a lighthouse",
+		"lbs": 2500000,
+		"art": "lighthouse.svg"
+	},
+	{
+		"id": "superyacht",
+		"name": "Superyacht",
+		"article": "a superyacht",
+		"lbs": 3000000,
+		"art": "superyacht.svg"
+	},
+	{
+		"id": "destroyer",
+		"name": "WWII destroyer",
+		"article": "a WWII destroyer",
+		"lbs": 4000000,
+		"art": "destroyer.svg"
+	},
+	{
+		"id": "shuttle-launch",
+		"name": "Space shuttle at launch",
+		"article": "a space shuttle at launch",
+		"lbs": 5000000,
+		"art": "shuttle-launch.svg"
+	},
+	{
+		"id": "saturn-v",
+		"name": "Saturn V rocket",
+		"article": "a Saturn V rocket",
+		"lbs": 7500000,
+		"art": "saturn-v.svg"
+	},
+	{
+		"id": "eiffel-tower",
+		"name": "Eiffel Tower",
+		"article": "the Eiffel Tower",
+		"lbs": 10000000,
+		"art": "eiffel-tower.svg"
 	}
 ]
