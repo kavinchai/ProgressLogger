@@ -61,4 +61,8 @@ public class User {
     /** False for accounts created with Apple until the user sets a password. */
     @Column(name = "password_set", nullable = false)
     private boolean passwordSet = true;
+
+    /** Push notifications for friend invites and acceptances (Settings switch). */
+    @Column(name = "notify_friends", nullable = false)
+    private boolean notifyFriends = true;
 }

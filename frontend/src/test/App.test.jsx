@@ -40,6 +40,16 @@ vi.mock("../native/health", () => ({
 
 vi.mock("../hooks/useWidgetSync", () => ({ default: vi.fn() }));
 
+const push = vi.hoisted(() => ({
+	opened: null,
+	refreshPush: vi.fn(() => Promise.resolve()),
+	onPushOpened: vi.fn((handler) => {
+		push.opened = handler;
+		return () => {};
+	}),
+}));
+vi.mock("../native/push", () => push);
+
 const pullToRefresh = vi.hoisted(() => ({ onRefresh: null }));
 vi.mock("../components/PullToRefresh", () => ({
 	default: ({ onRefresh, children }) => {
@@ -444,5 +454,23 @@ describe("App — loading screen right after signing in", () => {
 		expect(
 			screen.queryByRole("dialog", { name: "Getting your data ready" }),
 		).not.toBeInTheDocument();
+	});
+});
+
+describe("App — notifications", () => {
+	beforeEach(() => {
+		vi.clearAllMocks();
+		useAuthStore.setState({ authenticated: true, username: "alice" });
+		window.history.pushState({}, "", "/today");
+	});
+
+	it("registers the phone for notifications when signed in, and a tapped one opens Community", () => {
+		render(<App />);
+		expect(push.refreshPush).toHaveBeenCalled();
+		expect(screen.getByText("Today Page")).toBeInTheDocument();
+
+		act(() => push.opened("notifications"));
+
+		expect(screen.getByText("Community Page")).toBeInTheDocument();
 	});
 });

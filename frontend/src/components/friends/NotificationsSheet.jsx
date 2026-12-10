@@ -8,6 +8,7 @@ import { useToast } from "../Toast";
 import { refreshFriends } from "../../hooks/useFriends";
 import { errorMessage } from "../../utils/errors";
 import { shortAgo } from "../../utils/friends";
+import { enablePush } from "../../native/push";
 
 /**
  * Opened from the bell: Add friend, invitations to answer, and who accepted
@@ -23,6 +24,8 @@ export default function NotificationsSheet({
 	const unseen = activity.some((a) => !a.seen);
 
 	useEffect(() => {
+		// The place to ask for notifications: iOS only shows its prompt once.
+		enablePush();
 		if (unseen)
 			api
 				.post("/friends/seen")

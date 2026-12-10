@@ -1,6 +1,7 @@
 import { NavLink } from "react-router-dom";
 import useAuthStore from "../../store/authStore";
 import api from "../../api";
+import { forgetPush } from "../../native/push";
 import "./Sidebar.css";
 import "../friends/Friends.css";
 
@@ -18,6 +19,8 @@ export default function Sidebar({ communityBadge: badge = 0 }) {
 	const clearAuth = useAuthStore((state) => state.logout);
 
 	function logout() {
+		// Removing this phone first, while still signed in.
+		forgetPush();
 		api.post("/auth/logout").catch(() => {});
 		clearAuth();
 	}

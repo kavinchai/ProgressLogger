@@ -43,6 +43,10 @@ export default function PrivacyPolicy() {
 					<strong>Apple Health:</strong> daily steps and body weight, only if
 					you connect it in the iOS app.
 				</li>
+				<li>
+					<strong>Notifications:</strong> a device token from Apple, only if you
+					allow notifications in the iOS app.
+				</li>
 			</ul>
 			<p>
 				We don&apos;t collect your location, contacts or advertising
@@ -119,6 +123,16 @@ export default function PrivacyPolicy() {
 				asks for Face ID (or Touch ID, or your passcode) when you open it. Face
 				ID is handled entirely by your iPhone: Progress Logger only learns
 				whether it succeeded, and never sees or stores your face data.
+			</p>
+
+			<h2>Notifications</h2>
+			<p>
+				If you allow notifications in the iOS app, we store a device token from
+				Apple so we can tell you when someone invites you or accepts your
+				invite. The notification goes through Apple's push service and only says
+				who it's from. Turn them off in Settings › Notifications or in the
+				iPhone Settings app; signing out or deleting your account removes the
+				token.
 			</p>
 
 			<h2>Where your data is stored</h2>

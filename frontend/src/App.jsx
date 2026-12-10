@@ -1,4 +1,10 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
+import {
+	BrowserRouter,
+	Routes,
+	Route,
+	Navigate,
+	useNavigate,
+} from "react-router-dom";
 import { useEffect, useState } from "react";
 import useAuthStore from "./store/authStore";
 import useTheme from "./hooks/useTheme";
@@ -11,6 +17,7 @@ import {
 	isHealthSupported,
 	syncHealth,
 } from "./native/health";
+import { onPushOpened, refreshPush } from "./native/push";
 import Sidebar from "./components/layout/Sidebar";
 import BottomTabBar from "./components/layout/BottomTabBar";
 import PullToRefresh from "./components/PullToRefresh";
@@ -66,6 +73,21 @@ function AppLayout({ children }) {
 			useAuthStore.getState().finishSignIn(),
 		);
 	}, [username]);
+
+	// Notifications: register this phone once signed in (it only asks in the
+	// bell's sheet), and a tapped notification opens that sheet.
+	const navigate = useNavigate();
+	useEffect(() => {
+		refreshPush();
+	}, [username]);
+	useEffect(
+		() =>
+			onPushOpened((open) => {
+				if (open === "notifications")
+					navigate("/community", { state: { sheet: "notifications" } });
+			}),
+		[navigate],
+	);
 
 	// Update steps when the app opens, and steps and the bell count each time
 	// it comes back to the foreground.

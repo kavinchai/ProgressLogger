@@ -37,6 +37,13 @@ vi.mock("../api", () => ({
 	default: { get: vi.fn(), post: vi.fn(), put: vi.fn() },
 }));
 
+// Push notifications (iPhone app only) — off unless a test turns them on.
+const push = vi.hoisted(() => ({ supported: false }));
+vi.mock("../native/push", () => ({
+	isPushSupported: () => push.supported,
+	forgetPush: vi.fn(() => Promise.resolve()),
+}));
+
 // Mock useUserProfile to control goals state
 vi.mock("../hooks/useUserProfile", () => ({
 	default: vi.fn(),
@@ -87,6 +94,7 @@ import api from "../api";
 import * as health from "../native/health";
 import { signInWithApple } from "../native/appleSignIn";
 import { setLockOn, unlockWithBiometrics } from "../native/biometricLock";
+import { forgetPush } from "../native/push";
 import useUserProfile from "../hooks/useUserProfile";
 import useWeightLog from "../hooks/useWeightLog";
 import useNutrition from "../hooks/useNutrition";
@@ -677,6 +685,7 @@ describe("Settings — account rows", () => {
 		setupProfile();
 		renderSettings();
 		await userEvent.click(screen.getByRole("button", { name: /^log out$/i }));
+		expect(forgetPush).toHaveBeenCalled();
 		expect(api.post).toHaveBeenCalledWith("/auth/logout");
 		expect(useAuthStore.getState().authenticated).toBe(false);
 	});
@@ -1777,5 +1786,67 @@ describe("Settings — deleting an Apple account fails", () => {
 		expect(
 			screen.getByRole("button", { name: /permanently delete/i }),
 		).toBeEnabled();
+	});
+});
+
+describe("Settings — notifications", () => {
+	afterEach(() => {
+		push.supported = false;
+	});
+
+	function withNotificationSettings(friends) {
+		const base = api.get.getMockImplementation();
+		api.get.mockImplementation((url) =>
+			url === "/notifications/settings"
+				? Promise.resolve({ data: { friends } })
+				: base(url),
+		);
+	}
+
+	it("isn't shown on the website", async () => {
+		setupProfile();
+		renderSettings();
+		await screen.findByText("alice@example.com");
+		expect(
+			screen.queryByRole("switch", { name: /friend notifications/i }),
+		).not.toBeInTheDocument();
+	});
+
+	it("turns friend notifications off and saves it", async () => {
+		push.supported = true;
+		withNotificationSettings(true);
+		api.put.mockResolvedValue({ data: { friends: false } });
+		setupProfile();
+		renderSettings();
+
+		const toggle = await screen.findByRole("switch", {
+			name: /friend notifications/i,
+		});
+		await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
+		await userEvent.click(toggle);
+
+		expect(api.put).toHaveBeenCalledWith("/notifications/settings", {
+			friends: false,
+		});
+		expect(toggle).toHaveAttribute("aria-checked", "false");
+	});
+
+	it("flips back and says so when saving fails", async () => {
+		push.supported = true;
+		withNotificationSettings(true);
+		api.put.mockRejectedValue({ response: { status: 500 } });
+		setupProfile();
+		renderSettings();
+
+		const toggle = await screen.findByRole("switch", {
+			name: /friend notifications/i,
+		});
+		await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
+		await userEvent.click(toggle);
+
+		expect(
+			await screen.findByText("Couldn't save the notification setting."),
+		).toBeInTheDocument();
+		expect(toggle).toHaveAttribute("aria-checked", "true");
 	});
 });

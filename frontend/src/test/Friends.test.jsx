@@ -19,6 +19,11 @@ vi.mock("../native/haptics", () => ({
 	tapLight: vi.fn(),
 }));
 
+const push = vi.hoisted(() => ({
+	enablePush: vi.fn(() => Promise.resolve(true)),
+}));
+vi.mock("../native/push", () => push);
+
 const mockGet = vi.fn();
 const mockPost = vi.fn();
 const mockDelete = vi.fn();
@@ -119,9 +124,9 @@ function server({ friends = NONE, lookup = {} } = {}) {
 	mockDelete.mockResolvedValue({ status: 204, data: {} });
 }
 
-function renderCommunity() {
+function renderCommunity(entry = "/community") {
 	return render(
-		<MemoryRouter>
+		<MemoryRouter initialEntries={[entry]}>
 			<ToastProvider>
 				<Community />
 			</ToastProvider>
@@ -196,6 +201,27 @@ describe("Friends — the bell", () => {
 			within(sheet).getByText("jordan.pr accepted your invite"),
 		).toBeInTheDocument();
 		expect(mockPost).toHaveBeenCalledWith("/friends/seen");
+	});
+
+	it("opening it asks to turn on notifications", async () => {
+		const user = userEvent.setup();
+		server();
+		renderCommunity();
+		await screen.findByRole("button", { name: "Notifications" });
+		expect(push.enablePush).not.toHaveBeenCalled();
+		await openBell(user);
+		expect(push.enablePush).toHaveBeenCalled();
+	});
+
+	it("opens by itself when a notification was tapped", async () => {
+		server({ friends: WITH_INVITES });
+		renderCommunity({
+			pathname: "/community",
+			state: { sheet: "notifications" },
+		});
+		expect(
+			await screen.findByRole("dialog", { name: "Notifications" }),
+		).toBeInTheDocument();
 	});
 
 	it("Accept makes you friends", async () => {

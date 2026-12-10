@@ -12,6 +12,7 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(WidgetBridgePlugin())
         bridge?.registerPluginInstance(AppleSignInPlugin())
         bridge?.registerPluginInstance(BiometricLockPlugin())
+        bridge?.registerPluginInstance(PushPlugin())
         guard let webView = webView else { return }
         // Overscrolling shows the page's own background colour, never white:
         // the page puts its colour in <meta name="theme-color"> (useTheme.js)

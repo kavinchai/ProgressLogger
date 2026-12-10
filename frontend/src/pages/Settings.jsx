@@ -35,6 +35,7 @@ import DataGroup from "../components/settings/DataGroup";
 import {
 	AppleHealthRow,
 	AppleIdRow,
+	NotificationsGroup,
 	SecurityGroup,
 } from "../components/settings/NativeRows";
 import useUserProfile from "../hooks/useUserProfile";
@@ -42,6 +43,7 @@ import useAuthStore from "../store/authStore";
 import useWeightUnit from "../hooks/useWeightUnit";
 import useTheme from "../hooks/useTheme";
 import api from "../api";
+import { forgetPush } from "../native/push";
 import "./Settings.css";
 
 // Assume a password unless the server says otherwise, so the forms never
@@ -98,6 +100,8 @@ export default function Settings() {
 	}
 
 	function logout() {
+		// Removing this phone first, while still signed in.
+		forgetPush();
 		api.post("/auth/logout").catch(() => {});
 		clearAuth();
 	}
@@ -188,6 +192,8 @@ export default function Settings() {
 			</ListGroup>
 
 			<PrivacyGroup />
+
+			<NotificationsGroup />
 
 			<ListGroup header="Integrations" label="Integrations">
 				<ListRow

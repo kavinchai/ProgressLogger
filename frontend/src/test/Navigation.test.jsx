@@ -1,12 +1,18 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { BrowserRouter } from "react-router-dom";
 import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import Sidebar from "../components/layout/Sidebar";
 import BottomTabBar from "../components/layout/BottomTabBar";
 import useAuthStore from "../store/authStore";
+import api from "../api";
+import { forgetPush } from "../native/push";
 
 vi.mock("../api", () => ({
-	default: { post: vi.fn() },
+	default: { post: vi.fn(() => Promise.resolve({})) },
+}));
+vi.mock("../native/push", () => ({
+	forgetPush: vi.fn(() => Promise.resolve()),
 }));
 
 const setDark = vi.fn();
@@ -113,5 +119,21 @@ describe("main navigation", () => {
 			// Decorative: the brand name next to it is the accessible label.
 			expect(mark).toHaveAttribute("alt", "");
 		}
+	});
+});
+
+describe("sidebar Log Out", () => {
+	it("stops this phone's notifications and ends the session", async () => {
+		render(
+			<BrowserRouter>
+				<Sidebar />
+			</BrowserRouter>,
+		);
+
+		await userEvent.click(screen.getByRole("button", { name: "Log Out" }));
+
+		expect(forgetPush).toHaveBeenCalled();
+		expect(api.post).toHaveBeenCalledWith("/auth/logout");
+		expect(useAuthStore.getState().authenticated).toBe(false);
 	});
 });

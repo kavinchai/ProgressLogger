@@ -1,6 +1,7 @@
-// Rows that only show in the iOS app: Apple ID, Apple Health and Face ID.
+// Rows that only show in the iOS app: Apple ID, Apple Health, Face ID and
+// notifications.
 import { useEffect, useState } from "react";
-import { Apple, Heart, ScanFace } from "lucide-react";
+import { Apple, Bell, Heart, ScanFace } from "lucide-react";
 import { ListGroup, ListRow } from "../ios/Ios";
 import api from "../../api";
 import { errorMessage } from "../../utils/errors";
@@ -24,6 +25,7 @@ import {
 	setLockOn,
 	unlockWithBiometrics,
 } from "../../native/biometricLock";
+import { isPushSupported } from "../../native/push";
 import { SavingSwitch, Tile } from "./SettingsParts";
 
 // ── Sign in with Apple (iOS app only) ───────────────────────────────────────
@@ -219,5 +221,58 @@ export function AppleHealthRow() {
 			{message && <p className="settings-row-note">{message}</p>}
 			{error && <p className="settings-error settings-row-note">{error}</p>}
 		</>
+	);
+}
+
+// ── Notifications (iOS app only) ────────────────────────────────────────────
+
+export function NotificationsGroup() {
+	const [friends, setFriends] = useState(null);
+	const [saving, setSaving] = useState(false);
+	const [error, setError] = useState(null);
+	const supported = isPushSupported();
+
+	useEffect(() => {
+		if (!supported) return;
+		api
+			.get("/notifications/settings")
+			.then((res) => setFriends(Boolean(res.data.friends)))
+			.catch(() => {});
+	}, [supported]);
+
+	if (!supported || friends === null) return null;
+
+	async function toggle() {
+		const next = !friends;
+		setFriends(next);
+		setSaving(true);
+		setError(null);
+		try {
+			await api.put("/notifications/settings", { friends: next });
+		} catch (err) {
+			setFriends(!next);
+			setError(errorMessage(err, "Couldn't save the notification setting."));
+		} finally {
+			setSaving(false);
+		}
+	}
+
+	return (
+		<ListGroup header="Notifications" label="Notifications">
+			<ListRow
+				label="Friend Notifications"
+				detail="Invites, and when someone accepts yours"
+				icon={<Tile icon={Bell} />}
+				iconColor="#e5484d"
+			>
+				<SavingSwitch
+					ariaLabel="Friend Notifications"
+					on={friends}
+					saving={saving}
+					onToggle={toggle}
+				/>
+			</ListRow>
+			{error && <p className="settings-error settings-row-note">{error}</p>}
+		</ListGroup>
 	);
 }

@@ -50,6 +50,7 @@ public class FriendService {
     private final UserReportRepository reportRepository;
     private final DeletionJournalService journalService;
     private final EmailService emailService;
+    private final PushService pushService;
     private final String reportEmail;
 
     public FriendService(
@@ -59,6 +60,7 @@ public class FriendService {
             UserReportRepository reportRepository,
             DeletionJournalService journalService,
             EmailService emailService,
+            PushService pushService,
             @Value("${app.reports.email:}") String reportEmail) {
         this.userRepository = userRepository;
         this.friendshipRepository = friendshipRepository;
@@ -66,6 +68,7 @@ public class FriendService {
         this.reportRepository = reportRepository;
         this.journalService = journalService;
         this.emailService = emailService;
+        this.pushService = pushService;
         this.reportEmail = reportEmail;
     }
 
@@ -207,6 +210,8 @@ public class FriendService {
         f.setRequesterSeen(false);
         friendshipRepository.save(f);
         log.info("Friend invite user={} to={}", me.getUsername(), them.getUsername());
+        pushService.notifyFriendEvent(
+                them, "Friend Invite", me.getUsername() + " wants to be friends.");
         return new InviteResult(InviteOutcome.SENT, invite(f, them));
     }
 
@@ -380,6 +385,10 @@ public class FriendService {
                 "Friend invite accepted user={} from={}",
                 f.getAddressee().getUsername(),
                 f.getRequester().getUsername());
+        pushService.notifyFriendEvent(
+                f.getRequester(),
+                "Invite Accepted",
+                "You and " + f.getAddressee().getUsername() + " are now friends.");
     }
 
     private Friendship incomingInvite(User me, long inviteId) {

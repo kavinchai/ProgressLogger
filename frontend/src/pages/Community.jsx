@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { SlidersHorizontal, X } from "lucide-react";
 import useAuthStore from "../store/authStore";
 import useWeightUnit from "../hooks/useWeightUnit";
@@ -621,6 +621,15 @@ function SignedInCommunity() {
 	// "notifications" | "add" | null, and the friend whose sheet is open.
 	const [sheet, setSheet] = useState(null);
 	const [friend, setFriend] = useState(null);
+	// A tapped notification opens the bell's sheet.
+	// Cleared once read, so going back or reloading doesn't open it again.
+	const location = useLocation();
+	const navigate = useNavigate();
+	useEffect(() => {
+		if (!location.state?.sheet) return;
+		setSheet(location.state.sheet);
+		navigate(location.pathname, { replace: true, state: null });
+	}, [location.key, location.state, location.pathname, navigate]);
 	const { data, error } = useLeaderboard(period, friendsKey);
 
 	// A bodyweight best (pull-ups) is its reps; body weight isn't compared.

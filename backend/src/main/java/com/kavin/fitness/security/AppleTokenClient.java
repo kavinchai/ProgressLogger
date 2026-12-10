@@ -10,6 +10,7 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.security.GeneralSecurityException;
 import java.security.KeyFactory;
 import java.security.PrivateKey;
 import java.security.spec.PKCS8EncodedKeySpec;
@@ -151,15 +152,20 @@ public class AppleTokenClient {
         return URLEncoder.encode(value, StandardCharsets.UTF_8);
     }
 
+    /** A .p8 key from Apple (PEM, with real or escaped newlines). */
+    public static PrivateKey parseP8(String pem) throws GeneralSecurityException {
+        String base64 =
+                pem.replace("\\n", "\n")
+                        .replaceAll("-----(BEGIN|END) PRIVATE KEY-----", "")
+                        .replaceAll("\\s", "");
+        return KeyFactory.getInstance("EC")
+                .generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(base64)));
+    }
+
     private static PrivateKey parsePrivateKey(String pem) {
         if (pem == null || pem.isBlank()) return null;
         try {
-            String base64 =
-                    pem.replace("\\n", "\n")
-                            .replaceAll("-----(BEGIN|END) PRIVATE KEY-----", "")
-                            .replaceAll("\\s", "");
-            return KeyFactory.getInstance("EC")
-                    .generatePrivate(new PKCS8EncodedKeySpec(Base64.getDecoder().decode(base64)));
+            return parseP8(pem);
         } catch (Exception e) {
             log.error("APPLE_PRIVATE_KEY isn't a valid .p8 key; Apple revoke is off");
             return null;
