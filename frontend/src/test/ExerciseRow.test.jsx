@@ -33,6 +33,24 @@ describe("ExerciseRow weight label", () => {
 	});
 });
 
+describe("ExerciseRow layout", () => {
+	it("puts the weight in front of the set pills, so a long name can't split it", () => {
+		const { container } = render(
+			<ExerciseRow
+				name="Cable Overhead Tricep Extension"
+				weight={65}
+				sets={[{ id: 1, reps: 4 }]}
+			/>,
+		);
+		expect(container.querySelector(".status-row-title")).toHaveTextContent(
+			/^Cable Overhead Tricep Extension$/,
+		);
+		expect(container.querySelector(".status-row-detail")).toHaveTextContent(
+			/^65 lbs4$/,
+		);
+	});
+});
+
 describe("ExerciseRow set pills", () => {
 	it("shows a proper dash for a set with no reps", () => {
 		render(

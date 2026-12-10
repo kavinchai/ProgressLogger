@@ -1,5 +1,5 @@
 .exercise-row-weight {
-	margin-left: 8px;
+	margin-right: 4px;
 	color: var(--muted);
 	font-size: var(--fs-sm);
 	font-weight: var(--fw-normal);
@@ -8,6 +8,7 @@
 .set-pills {
 	display: flex;
 	flex-wrap: wrap;
+	align-items: center;
 	gap: 4px;
 	margin-top: 4px;
 }
