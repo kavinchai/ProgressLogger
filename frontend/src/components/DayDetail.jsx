@@ -46,7 +46,6 @@ export default function DayDetail({
 	const deleteWithUndo = useDeleteWithUndo();
 	const workoutLongPress = useLongPress(() => setWorkoutMenuOpen(true));
 	const nutritionLongPress = useLongPress(() => setNutritionMenuOpen(true));
-	const [appendBlank, setAppendBlank] = useState(false);
 
 	const canAppendExercise = workoutEntry?._sessionCount === 1;
 
@@ -84,7 +83,6 @@ export default function DayDetail({
 	}
 
 	function addWorkout() {
-		setAppendBlank(canAppendExercise);
 		setModal("workout-add");
 	}
 
@@ -365,7 +363,10 @@ export default function DayDetail({
 				<WorkoutBuilderModal
 					prefillDate={date}
 					existingSession={canAppendExercise ? workoutEntry : null}
-					appendBlankExercise={appendBlank}
+					onExistingExercise={({ name, sets }) => {
+						close();
+						setEditExercise({ sessionId: workoutEntry.id, name, sets });
+					}}
 					onClose={close}
 					onSaved={onRefetchWo}
 				/>

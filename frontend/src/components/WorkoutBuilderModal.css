@@ -35,23 +35,6 @@
 	font-size: 17px;
 }
 
-/* The × is a small grey circle, like an iOS clear button. */
-.wbm-exercise-header > .wbm-remove,
-.wbm-exercise-header > .wbm-remove:hover:not(:disabled) {
-	display: flex;
-	align-items: center;
-	justify-content: center;
-	width: 26px;
-	height: 26px;
-	min-height: 0;
-	padding: 0;
-	flex-shrink: 0;
-	border: 0;
-	border-radius: 50%;
-	background: var(--hover-bg);
-	color: var(--text-muted);
-}
-
 .wbm-exercise-name {
 	flex: 1;
 	font-weight: var(--fw-semibold);
@@ -95,16 +78,6 @@
 }
 
 .wbm-add-set {
-	align-self: flex-start;
-}
-
-.wbm-add-buttons {
-	display: flex;
-	gap: 8px;
-	margin-top: 4px;
-}
-
-.wbm-add-exercise {
 	align-self: flex-start;
 }
 

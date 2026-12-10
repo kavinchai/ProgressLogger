@@ -60,8 +60,6 @@ public class ExerciseNameMatchTest extends BaseTest {
         step("open the builder and type a spelling variant of an existing lift");
         today.clickAddWorkout();
         workout.waitUntilVisible();
-        workout.clickAddExercise();
-        workout.waitForExerciseCount(1);
         workout.enterExerciseName(0, "zercher squat");
         workout.enterWeight(0, 0, "155");
         workout.enterReps(0, 0, "5");

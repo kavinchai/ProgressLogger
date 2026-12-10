@@ -26,8 +26,6 @@ public class WorkoutSessionRenameTest extends BaseTest {
 
         step("enter session name 'Morning Workout', add exercise, save");
         workout.enterSessionName("Morning Workout");
-        workout.clickAddExercise();
-        workout.waitForExerciseCount(1);
         workout.enterExerciseName(0, "Deadlift");
         workout.enterWeight(0, 0, "315");
         workout.enterReps(0, 0, "5");

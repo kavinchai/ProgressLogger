@@ -112,7 +112,6 @@ export default function Today() {
 	const [modal, setModal] = useState(null);
 	const [editingEntry, setEditingEntry] = useState(null);
 	const [editExercise, setEditExercise] = useState(null);
-	const [appendBlankExercise, setAppendBlankExercise] = useState(false);
 	const [workoutMenuOpen, setWorkoutMenuOpen] = useState(false);
 	const [nutritionMenuOpen, setNutritionMenuOpen] = useState(false);
 	const deleteWithUndo = useDeleteWithUndo();
@@ -125,7 +124,6 @@ export default function Today() {
 	);
 	const todayWorkoutEntry = mergeWorkoutSessions(todayWorkoutSessions);
 	const editableWorkoutSession = todayWorkoutSessions[0] ?? null;
-	const hasSingleWorkoutSession = todayWorkoutSessions.length === 1;
 	const todayNutritionEntry = nutritionData.find((n) => n.logDate === date);
 	const todayStepEntry = stepData.find((s) => s.logDate === date);
 	const totals = todayTotals({
@@ -206,11 +204,9 @@ export default function Today() {
 	function closeModal() {
 		setModal(null);
 		setEditingEntry(null);
-		setAppendBlankExercise(false);
 	}
 
-	function openWorkoutModal({ appendBlank = false } = {}) {
-		setAppendBlankExercise(appendBlank);
+	function openWorkoutModal() {
 		setModal("workout");
 	}
 
@@ -456,11 +452,6 @@ export default function Today() {
 														},
 													},
 													{
-														label: "Edit Workout",
-														onSelect: () => openWorkoutModal(),
-														hidden: !hasSingleWorkoutSession,
-													},
-													{
 														label: "Delete Workout",
 														destructive: true,
 														onSelect: () =>
@@ -555,7 +546,7 @@ export default function Today() {
 											<button
 												type="button"
 												className="status-add-chip"
-												onClick={() => openWorkoutModal({ appendBlank: true })}
+												onClick={openWorkoutModal}
 											>
 												<CirclePlus size={20} aria-hidden="true" />
 												Add Exercise
@@ -660,7 +651,14 @@ export default function Today() {
 				<WorkoutBuilderModal
 					prefillDate={date}
 					existingSession={todayWorkoutEntry ? editableWorkoutSession : null}
-					appendBlankExercise={appendBlankExercise}
+					onExistingExercise={({ name, sets }) => {
+						closeModal();
+						setEditExercise({
+							sessionId: editableWorkoutSession.id,
+							name,
+							sets,
+						});
+					}}
 					onClose={closeModal}
 					onSaved={() => {
 						refetchWorkouts();

@@ -153,19 +153,18 @@ public class HistoryPageTest extends BaseTest {
         step("click the workout '+ Add exercise' button in the sheet");
         history.clickAddExerciseInDaySheet();
 
-        step("verify it opens the existing session for editing, not a brand-new workout");
+        step("verify it adds to the existing session, not a brand-new workout");
         WorkoutBuilderModal modal = new WorkoutBuilderModal(page).waitUntilVisible();
-        if (!modal.title().contains("Edit Workout")) {
+        if (!modal.title().contains("New Exercise")) {
             throw new AssertionError(
-                    "Expected '+ Add exercise' to append to the existing session (Edit Workout), "
+                    "Expected '+ Add exercise' to add to the existing session (New Exercise), "
                             + "but the modal title was: " + modal.title());
         }
 
-        step("verify the existing exercise is pre-filled and a blank row was appended");
-        modal.waitForExerciseCount(2);
-        if (!"History E2E Bench".equals(modal.exerciseNameValue(0))) {
+        step("verify it shows one blank exercise, not the existing ones");
+        if (!"".equals(modal.exerciseNameValue(0))) {
             throw new AssertionError(
-                    "Expected existing exercise to be pre-filled, got: " + modal.exerciseNameValue(0));
+                    "Expected a blank exercise, got: " + modal.exerciseNameValue(0));
         }
     }
 

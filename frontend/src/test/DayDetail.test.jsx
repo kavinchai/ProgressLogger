@@ -3,8 +3,8 @@
  *
  * Mirrors Today: rows tap to edit and swipe (or ••• on the website) to delete,
  * with an Undo bar. When a single workout session already exists for the day,
- * "Add Exercise" appends to that session (existingSession +
- * appendBlankExercise) rather than creating a brand-new workout.
+ * "Add Exercise" adds to that session (existingSession) rather than creating
+ * a brand-new workout.
  */
 import { describe, expect, it, vi, beforeEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
@@ -14,13 +14,19 @@ import api from "../api";
 
 // ── Modal stubs — each records the props it received ──────────────────────────
 vi.mock("../components/WorkoutBuilderModal", () => ({
-	default: ({ existingSession, appendBlankExercise, onClose }) => (
+	default: ({ existingSession, onClose, onExistingExercise }) => (
 		<div
 			data-testid="workout-modal"
 			data-existing-session-id={existingSession?.id ?? ""}
-			data-append-blank={appendBlankExercise ? "true" : "false"}
 		>
 			<button onClick={onClose}>modal-close</button>
+			<button
+				onClick={() =>
+					onExistingExercise({ name: "Bench Press", sets: [{ id: 1 }] })
+				}
+			>
+				stub-existing-lift
+			</button>
 		</div>
 	),
 }));
@@ -51,7 +57,13 @@ vi.mock("../components/MealCards", () => ({
 	),
 }));
 vi.mock("../components/EditExerciseModal", () => ({
-	default: () => <div data-testid="edit-exercise-modal" />,
+	default: ({ exerciseName, sessionId }) => (
+		<div
+			data-testid="edit-exercise-modal"
+			data-name={exerciseName}
+			data-session={sessionId}
+		/>
+	),
 }));
 
 vi.mock("../api", () => ({
@@ -214,7 +226,6 @@ describe("DayDetail — workout add", () => {
 		await userEvent.click(add);
 		const modal = screen.getByTestId("workout-modal");
 		expect(modal.dataset.existingSessionId).toBe("");
-		expect(modal.dataset.appendBlank).toBe("false");
 	});
 
 	it("appends an exercise to the existing single session", async () => {
@@ -224,7 +235,13 @@ describe("DayDetail — workout add", () => {
 		);
 		const modal = screen.getByTestId("workout-modal");
 		expect(modal.dataset.existingSessionId).toBe("10");
-		expect(modal.dataset.appendBlank).toBe("true");
+
+		// A lift the workout already has opens its own sheet instead.
+		await userEvent.click(screen.getByText("stub-existing-lift"));
+		expect(screen.queryByTestId("workout-modal")).toBeNull();
+		const sheet = screen.getByTestId("edit-exercise-modal");
+		expect(sheet.dataset.name).toBe("Bench Press");
+		expect(sheet.dataset.session).toBe("10");
 	});
 
 	it("falls back to creating a new workout when the day has multiple sessions", async () => {
@@ -234,7 +251,6 @@ describe("DayDetail — workout add", () => {
 		await userEvent.click(add);
 		const modal = screen.getByTestId("workout-modal");
 		expect(modal.dataset.existingSessionId).toBe("");
-		expect(modal.dataset.appendBlank).toBe("false");
 	});
 });
 

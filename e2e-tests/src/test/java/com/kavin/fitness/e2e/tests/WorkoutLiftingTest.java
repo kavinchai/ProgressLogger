@@ -29,7 +29,6 @@ public class WorkoutLiftingTest extends BaseTest {
 
         step("session 'Push Day', Bench Press 135x8, save");
         workout.enterSessionName("Push Day");
-        workout.clickAddExercise();
         workout.enterExerciseName(0, "Bench Press");
         workout.enterWeight(0, 0, "135");
         workout.enterReps(0, 0, "8");
@@ -78,7 +77,6 @@ public class WorkoutLiftingTest extends BaseTest {
         step("open workout builder, add Squat with 2 sets");
         today.clickAddWorkout();
         workout.waitUntilVisible();
-        workout.clickAddExercise();
         workout.enterExerciseName(0, "Squat");
         workout.enterWeight(0, 0, "225");
         workout.enterReps(0, 0, "5");

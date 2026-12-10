@@ -59,8 +59,6 @@ public class SetEntryTest extends BaseTest {
         step("open the workout builder and add " + LIFT);
         today.clickAddWorkout();
         workout.waitUntilVisible();
-        workout.clickAddExercise();
-        workout.waitForExerciseCount(1);
         workout.enterExerciseName(0, LIFT);
         workout.leaveExerciseName();
 
@@ -70,20 +68,22 @@ public class SetEntryTest extends BaseTest {
             throw new AssertionError("Expected last time '120 × 10' but got: " + last);
         }
 
-        step("tap ✓ without typing, then add a bodyweight exercise");
+        step("tap ✓ without typing and save: Today shows last time's 120 lbs × 10");
         workout.tickSet(0, 0);
-        workout.clickAddExercise();
-        workout.waitForExerciseCount(2);
-        workout.enterExerciseName(1, BW_LIFT);
-        workout.leaveExerciseName();
-        workout.useBodyWeight(1, 0);
-        workout.enterReps(1, 0, "12");
         workout.save();
-
-        step("Today shows last time's 120 lbs × 10 and the pull-ups as BW × 12");
         waitForModalClosed();
         today.waitForExerciseDetail(LIFT, "120 lbs");
         today.waitForSetReps(LIFT, "10");
+
+        step("Add Exercise: the pull-ups as BW × 12");
+        today.clickAddWorkout();
+        workout.waitUntilVisible();
+        workout.enterExerciseName(0, BW_LIFT);
+        workout.leaveExerciseName();
+        workout.useBodyWeight(0, 0);
+        workout.enterReps(0, 0, "12");
+        workout.save();
+        waitForModalClosed();
         today.waitForExerciseDetail(BW_LIFT, "BW");
         today.waitForSetReps(BW_LIFT, "12");
     }

@@ -32,14 +32,6 @@ beforeEach(() => {
 });
 
 describe("WorkoutBuilderModal — rendering", () => {
-	it("the remove-exercise button is an icon with a name", async () => {
-		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
-		const remove = screen.getByRole("button", { name: "Remove exercise" });
-		expect(remove.querySelector("svg")).not.toBeNull();
-		expect(remove).not.toHaveTextContent("×");
-	});
-
 	it("Cancel button calls onClose", async () => {
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
 		await userEvent.click(screen.getByRole("button", { name: /cancel/i }));
@@ -48,19 +40,8 @@ describe("WorkoutBuilderModal — rendering", () => {
 });
 
 describe("WorkoutBuilderModal — exercise management", () => {
-	it("[+ add exercise] button adds an exercise name input", async () => {
+	it("starts with one blank exercise and one empty set row", async () => {
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-		expect(
-			screen.queryByPlaceholderText(/exercise name/i),
-		).not.toBeInTheDocument();
-
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
-		expect(screen.getByPlaceholderText(/exercise name/i)).toBeInTheDocument();
-	});
-
-	it("each new exercise starts with one empty set row", async () => {
-		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
 
 		// One weight input and one reps input — both empty
 		const placeholders = screen.getAllByPlaceholderText("0");
@@ -69,22 +50,8 @@ describe("WorkoutBuilderModal — exercise management", () => {
 		expect(placeholders[1].value).toBe("");
 	});
 
-	it("[x] next to exercise removes the entire exercise block", async () => {
-		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
-		expect(screen.getByPlaceholderText(/exercise name/i)).toBeInTheDocument();
-
-		// The exercise's [x] is the only one; sets have no remove button
-		const xButtons = screen.getAllByRole("button", { name: "Remove exercise" });
-		await userEvent.click(xButtons[0]); // exercise [x]
-		expect(
-			screen.queryByPlaceholderText(/exercise name/i),
-		).not.toBeInTheDocument();
-	});
-
 	it("[+ set] adds a second set row to an exercise", async () => {
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
 
 		// Each set row has its own ✓ button
 		expect(screen.getAllByRole("button", { name: /^Log set/ })).toHaveLength(1);
@@ -98,7 +65,6 @@ describe("WorkoutBuilderModal — exercise management", () => {
 describe("WorkoutBuilderModal — autocomplete suggestions", () => {
 	it("shows suggestions matching the typed exercise name", async () => {
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
 
 		// Wait for exercise names to load, then type a partial name
 		await waitFor(() =>
@@ -117,7 +83,6 @@ describe("WorkoutBuilderModal — autocomplete suggestions", () => {
 
 	it("clicking a suggestion fills the exercise name field", async () => {
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
 
 		await waitFor(() =>
 			expect(api.get).toHaveBeenCalledWith("/workouts/exercise-names"),
@@ -132,7 +97,6 @@ describe("WorkoutBuilderModal — autocomplete suggestions", () => {
 
 	it("suggestions disappear after selecting one", async () => {
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
 
 		await waitFor(() =>
 			expect(api.get).toHaveBeenCalledWith("/workouts/exercise-names"),
@@ -148,7 +112,6 @@ describe("WorkoutBuilderModal — autocomplete suggestions", () => {
 
 	it("shows no suggestions when input is empty", async () => {
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
 
 		await waitFor(() =>
 			expect(api.get).toHaveBeenCalledWith("/workouts/exercise-names"),
@@ -162,90 +125,86 @@ describe("WorkoutBuilderModal — autocomplete suggestions", () => {
 	});
 });
 
-describe("WorkoutBuilderModal — editing an existing session", () => {
-	const existingSession = {
+describe("WorkoutBuilderModal — adding one exercise to a workout", () => {
+	const bench = (id, setNumber, weightLbs) => ({
+		id,
+		exerciseName: "Bench Press",
+		setNumber,
+		reps: 8,
+		weightLbs,
+	});
+	const session = {
 		id: 10,
 		sessionDate: "2026-01-05",
 		sessionName: "Push",
-		exerciseSets: [
-			{
-				id: 1,
-				exerciseName: "Bench Press",
-				setNumber: 1,
-				reps: 8,
-				weightLbs: 135,
-			},
-			{
-				id: 2,
-				exerciseName: "Bench Press",
-				setNumber: 2,
-				reps: 6,
-				weightLbs: 140,
-			},
-		],
+		exerciseSets: [bench(2, 2, 140), bench(1, 1, 135)],
 	};
+	const onExistingExercise = vi.fn();
 
-	it("renders edit title and pre-fills session fields", () => {
+	async function addLift(name, weight, reps) {
 		render(
 			<WorkoutBuilderModal
-				existingSession={existingSession}
+				existingSession={session}
 				onClose={onClose}
 				onSaved={onSaved}
+				onExistingExercise={onExistingExercise}
 			/>,
 		);
+		await userEvent.type(screen.getByPlaceholderText(/exercise name/i), name);
+		const [w, r] = screen.getAllByPlaceholderText("0");
+		await userEvent.type(w, weight);
+		await userEvent.type(r, reps);
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
+	}
 
-		expect(screen.getByText(/Edit Workout/)).toBeInTheDocument();
-		expect(screen.getByDisplayValue("Push")).toBeInTheDocument();
-		expect(screen.getByDisplayValue("Bench Press")).toBeInTheDocument();
-		expect(screen.getByDisplayValue("135")).toBeInTheDocument();
-		expect(screen.getByDisplayValue("140")).toBeInTheDocument();
+	it("shows one blank exercise and saves just that one to the workout", async () => {
+		api.post.mockResolvedValue({});
+		await addLift("Squat", "225", "5");
+
+		expect(screen.getByText("New Exercise")).toBeInTheDocument();
+		expect(screen.queryByPlaceholderText(/push, pull, legs/i)).toBeNull();
+		expect(screen.queryByDisplayValue("Bench Press")).toBeNull();
+		await waitFor(() =>
+			expect(api.post).toHaveBeenCalledWith("/workouts/10/exercises", {
+				exerciseName: "Squat",
+				sets: [{ setNumber: 1, reps: 5, weightLbs: 225 }],
+			}),
+		);
+		expect(onSaved).toHaveBeenCalled();
+		expect(onClose).toHaveBeenCalled();
 	});
 
-	it("can open with a blank exercise appended for quick add", () => {
+	it("won't add an exercise with no name", async () => {
 		render(
 			<WorkoutBuilderModal
-				existingSession={existingSession}
-				appendBlankExercise
+				existingSession={session}
 				onClose={onClose}
 				onSaved={onSaved}
+				onExistingExercise={onExistingExercise}
 			/>,
 		);
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
 
-		expect(screen.getByDisplayValue("Bench Press")).toBeInTheDocument();
-		const nameInputs = screen.getAllByPlaceholderText(/exercise name/i);
-		expect(nameInputs).toHaveLength(2);
-		expect(nameInputs[1]).toHaveValue("");
+		expect(
+			await screen.findByText("Add a name and tick at least one set."),
+		).toBeInTheDocument();
+		expect(api.post).not.toHaveBeenCalled();
 	});
 
-	it("submits edited sessions with PUT instead of creating another session", async () => {
-		api.put.mockResolvedValue({});
+	it("a lift already in the workout opens its own sheet with the new sets added", async () => {
+		await addLift("bench press", "145", "5");
 
-		render(
-			<WorkoutBuilderModal
-				existingSession={existingSession}
-				onClose={onClose}
-				onSaved={onSaved}
-			/>,
-		);
-
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
-
-		await waitFor(() => {
-			expect(api.put).toHaveBeenCalledWith("/workouts/10", {
-				sessionDate: "2026-01-05",
-				sessionName: "Push",
-				exercises: [
-					{
-						exerciseName: "Bench Press",
-						sets: [
-							{ setNumber: 1, reps: 8, weightLbs: 135 },
-							{ setNumber: 2, reps: 6, weightLbs: 140 },
-						],
-					},
+		await waitFor(() =>
+			expect(onExistingExercise).toHaveBeenCalledWith({
+				name: "Bench Press",
+				sets: [
+					session.exerciseSets[1],
+					session.exerciseSets[0],
+					{ setNumber: 3, reps: 5, weightLbs: 145 },
 				],
-			});
-			expect(api.post).not.toHaveBeenCalledWith("/workouts", expect.anything());
-		});
+			}),
+		);
+		expect(api.post).not.toHaveBeenCalled();
 	});
 });
 
@@ -266,7 +225,6 @@ describe("WorkoutBuilderModal — form submission", () => {
 			"Push",
 		);
 
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
 		await userEvent.type(
 			screen.getByPlaceholderText(/exercise name/i),
 			"Bench Press",
@@ -276,7 +234,7 @@ describe("WorkoutBuilderModal — form submission", () => {
 		await userEvent.type(inputs[0], "135"); // weight
 		await userEvent.type(inputs[1], "8"); // reps
 
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
 
 		await waitFor(() => {
 			expect(api.post).toHaveBeenCalledWith("/workouts", {
@@ -286,53 +244,6 @@ describe("WorkoutBuilderModal — form submission", () => {
 					{
 						exerciseName: "Bench Press",
 						sets: [{ setNumber: 1, reps: 8, weightLbs: 135 }],
-					},
-				],
-			});
-		});
-	});
-
-	it("submits multiple exercises each with their own sets", async () => {
-		api.post.mockResolvedValue({});
-
-		render(
-			<WorkoutBuilderModal
-				prefillDate="2026-01-05"
-				onClose={onClose}
-				onSaved={onSaved}
-			/>,
-		);
-
-		// Add first exercise
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
-		const exerciseInputs = screen.getAllByPlaceholderText(/exercise name/i);
-		await userEvent.type(exerciseInputs[0], "Bench Press");
-		let inputs = screen.getAllByPlaceholderText("0");
-		await userEvent.type(inputs[0], "135");
-		await userEvent.type(inputs[1], "8");
-
-		// Add second exercise
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
-		const exerciseInputs2 = screen.getAllByPlaceholderText(/exercise name/i);
-		await userEvent.type(exerciseInputs2[1], "Squat");
-		inputs = screen.getAllByPlaceholderText("0");
-		await userEvent.type(inputs[2], "225"); // second exercise weight
-		await userEvent.type(inputs[3], "5"); // second exercise reps
-
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
-
-		await waitFor(() => {
-			expect(api.post).toHaveBeenCalledWith("/workouts", {
-				sessionDate: "2026-01-05",
-				sessionName: null, // empty session name is coerced to null by the component
-				exercises: [
-					{
-						exerciseName: "Bench Press",
-						sets: [{ setNumber: 1, reps: 8, weightLbs: 135 }],
-					},
-					{
-						exerciseName: "Squat",
-						sets: [{ setNumber: 1, reps: 5, weightLbs: 225 }],
 					},
 				],
 			});
@@ -350,7 +261,6 @@ describe("WorkoutBuilderModal — form submission", () => {
 			/>,
 		);
 
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
 		await userEvent.type(
 			screen.getByPlaceholderText(/exercise name/i),
 			"Deadlift",
@@ -368,7 +278,7 @@ describe("WorkoutBuilderModal — form submission", () => {
 		await userEvent.clear(screen.getByLabelText("Set 2 reps"));
 		await userEvent.type(screen.getByLabelText("Set 2 reps"), "3");
 
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
 
 		await waitFor(() => {
 			expect(api.post).toHaveBeenCalledWith("/workouts", {
@@ -397,31 +307,7 @@ describe("WorkoutBuilderModal — form submission", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
-
-		await waitFor(() => {
-			expect(api.post).toHaveBeenCalledWith(
-				"/workouts",
-				expect.objectContaining({
-					exercises: [],
-				}),
-			);
-		});
-	});
-
-	it("filters out exercises with empty names from the payload", async () => {
-		api.post.mockResolvedValue({});
-
-		render(
-			<WorkoutBuilderModal
-				prefillDate="2026-01-05"
-				onClose={onClose}
-				onSaved={onSaved}
-			/>,
-		);
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
-		// Leave exercise name empty and submit
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
 
 		await waitFor(() => {
 			expect(api.post).toHaveBeenCalledWith(
@@ -443,7 +329,7 @@ describe("WorkoutBuilderModal — form submission", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
 
 		await waitFor(() => {
 			expect(onSaved).toHaveBeenCalledTimes(1);
@@ -463,7 +349,7 @@ describe("WorkoutBuilderModal — form submission", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
 
 		await waitFor(() =>
 			expect(screen.getByText(/validation error/i)).toBeInTheDocument(),
@@ -499,7 +385,6 @@ function mockMatches() {
 }
 
 async function typeExercise(name, { weight = "100", reps = "10" } = {}) {
-	await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
 	const input = screen.getAllByPlaceholderText(/exercise name/i).at(-1);
 	await userEvent.type(input, name);
 	const zeros = screen.getAllByPlaceholderText("0");
@@ -513,7 +398,6 @@ describe("WorkoutBuilderModal — name matching", () => {
 
 	it("lists the existing lift first under Same lift? while typing", async () => {
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
 		await userEvent.type(
 			screen.getByPlaceholderText(/exercise name/i),
 			"Lat Pull Down",
@@ -560,7 +444,7 @@ describe("WorkoutBuilderModal — name matching", () => {
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
 		await typeExercise("Lat Pull Down");
 		// Save waits for the lookup, so this proves the kept name isn't flagged.
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
 		await waitFor(() => expect(api.post).toHaveBeenCalled());
 		expect(api.post.mock.calls[0][1].exercises[0].exerciseName).toBe(
 			"Lat Pull Down",
@@ -575,7 +459,6 @@ describe("WorkoutBuilderModal — name matching", () => {
 			possible: [{ name: "Incline Bench Press", yourSessions: 0, lifters: 2 }],
 		};
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
 		await userEvent.type(
 			screen.getByPlaceholderText(/exercise name/i),
 			"incline press",
@@ -599,7 +482,7 @@ describe("WorkoutBuilderModal — name matching", () => {
 		api.post.mockResolvedValue({});
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
 		await typeExercise("Lat Pulldown");
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
 		await waitFor(() => expect(api.post).toHaveBeenCalled());
 		expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 	});
@@ -614,7 +497,7 @@ describe("WorkoutBuilderModal — name matching", () => {
 			/>,
 		);
 		await typeExercise("Romanian Deadlift", { weight: "185", reps: "8" });
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
 
 		const check = await screen.findByRole("alertdialog", {
 			name: /similar names/i,
@@ -643,7 +526,7 @@ describe("WorkoutBuilderModal — name matching", () => {
 		api.post.mockResolvedValue({});
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
 		await typeExercise("Romanian Deadlift");
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
 		await userEvent.click(
 			await screen.findByRole("button", { name: /save as typed/i }),
 		);
@@ -658,7 +541,7 @@ describe("WorkoutBuilderModal — name matching", () => {
 		api.post.mockResolvedValue({});
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
 		await typeExercise("Hip Thrust");
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
 
 		await waitFor(() => expect(api.post).toHaveBeenCalled());
 		expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
@@ -674,7 +557,6 @@ describe("WorkoutBuilderModal — labels", () => {
 			"text",
 		);
 
-		await userEvent.click(screen.getByRole("button", { name: /\+ exercise/i }));
 		expect(screen.getByLabelText("Exercise name")).toBeInTheDocument();
 		expect(screen.getByLabelText(/set 1 weight/i)).toBeInTheDocument();
 		expect(screen.getByLabelText(/set 1 reps/i)).toBeInTheDocument();
@@ -693,7 +575,7 @@ describe("WorkoutBuilderModal — similar names prompt", () => {
 			/>,
 		);
 		await typeExercise("Romanian Deadlift", { weight: "185", reps: "8" });
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
 		const check = await screen.findByRole("alertdialog", {
 			name: /similar names/i,
 		});
@@ -711,7 +593,7 @@ describe("WorkoutBuilderModal — haptics", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
 		await waitFor(() => expect(tapSuccess).toHaveBeenCalledTimes(1));
 	});
 
@@ -724,7 +606,7 @@ describe("WorkoutBuilderModal — haptics", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
 		await screen.findByText("Nope");
 		expect(tapSuccess).not.toHaveBeenCalled();
 	});

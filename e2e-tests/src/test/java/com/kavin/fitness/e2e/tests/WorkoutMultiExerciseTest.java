@@ -23,34 +23,14 @@ public class WorkoutMultiExerciseTest extends BaseTest {
 
     @Test(priority = 1)
     public void addMultipleExercisesInOneSession() {
-        step("open workout builder");
-        today.clickAddWorkout();
-        workout.waitUntilVisible();
+        step("start the workout with Overhead Press 95x10");
+        addExercise("Overhead Press", "95", "10");
 
-        step("add lifting exercise: Overhead Press 95x10");
-        workout.clickAddExercise();
-        workout.waitForExerciseCount(1);
-        workout.enterExerciseName(0, "Overhead Press");
-        workout.enterWeight(0, 0, "95");
-        workout.enterReps(0, 0, "10");
+        step("Add Exercise: Bicep Curls 30x12");
+        addExercise("Bicep Curls", "30", "12");
 
-        step("add lifting exercise: Bicep Curls 30x12");
-        workout.clickAddExercise();
-        workout.waitForExerciseCount(2);
-        workout.enterExerciseName(1, "Bicep Curls");
-        workout.enterWeight(1, 0, "30");
-        workout.enterReps(1, 0, "12");
-
-        step("add lifting exercise: Lateral Raises 20x15");
-        workout.clickAddExercise();
-        workout.waitForExerciseCount(3);
-        workout.enterExerciseName(2, "Lateral Raises");
-        workout.enterWeight(2, 0, "20");
-        workout.enterReps(2, 0, "15");
-
-        step("save workout");
-        workout.save();
-        waitForModalClosed();
+        step("Add Exercise: Lateral Raises 20x15");
+        addExercise("Lateral Raises", "20", "15");
 
         step("verify all three exercises displayed");
         today.waitForExercise("Overhead Press");
@@ -77,5 +57,17 @@ public class WorkoutMultiExerciseTest extends BaseTest {
         }
         today.waitForExercise("Overhead Press");
         today.waitForExercise("Lateral Raises");
+    }
+
+    /** One exercise per sheet: Start workout first, then Add Exercise. */
+    private void addExercise(String name, String weight, String reps) {
+        today.clickAddWorkout();
+        workout.waitUntilVisible();
+        workout.enterExerciseName(0, name);
+        workout.enterWeight(0, 0, weight);
+        workout.enterReps(0, 0, reps);
+        workout.save();
+        waitForModalClosed();
+        today.waitForExercise(name);
     }
 }

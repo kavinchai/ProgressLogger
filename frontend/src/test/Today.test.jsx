@@ -74,16 +74,25 @@ vi.mock("../components/WorkoutBuilderModal", () => ({
 	default: ({
 		prefillExercises,
 		existingSession,
-		appendBlankExercise,
 		onClose,
+		onExistingExercise,
 	}) => (
 		<div
 			data-testid="workout-modal"
 			data-prefill={prefillExercises ? JSON.stringify(prefillExercises) : ""}
 			data-existing-session-id={existingSession?.id ?? ""}
-			data-append-blank={appendBlankExercise ? "true" : "false"}
 		>
 			<button onClick={onClose}>modal-close</button>
+			<button
+				onClick={() =>
+					onExistingExercise({
+						name: "Bench Press",
+						sets: [{ id: 1 }, { id: 2 }, { setNumber: 3 }],
+					})
+				}
+			>
+				stub-existing-lift
+			</button>
 		</div>
 	),
 }));
@@ -688,24 +697,13 @@ describe("Today — opening modals", () => {
 		expect(modal.dataset.existingSessionId).toBe("");
 	});
 
-	it("Edit workout (••• menu) opens WorkoutBuilderModal for the existing session", async () => {
-		setup({ workouts: [WORKOUT_ENTRY] });
-		render(<Today />);
-		await chooseFromMenu("More actions for workout", "Edit Workout");
-		const modal = screen.getByTestId("workout-modal");
-		expect(modal).toBeInTheDocument();
-		expect(modal.dataset.existingSessionId).toBe("10");
-		expect(modal.dataset.appendBlank).toBe("false");
-	});
-
-	it("+ Add exercise opens the existing workout with a blank exercise appended", async () => {
+	it("Add Exercise opens the new-exercise sheet for the existing workout", async () => {
 		setup({ workouts: [WORKOUT_ENTRY] });
 		render(<Today />);
 		await userEvent.click(screen.getByRole("button", { name: "Add Exercise" }));
 		const modal = screen.getByTestId("workout-modal");
 		expect(modal).toBeInTheDocument();
 		expect(modal.dataset.existingSessionId).toBe("10");
-		expect(modal.dataset.appendBlank).toBe("true");
 	});
 
 	it("tapping an exercise opens EditExerciseModal with correct exercise name", async () => {
@@ -718,6 +716,19 @@ describe("Today — opening modals", () => {
 		expect(modal).toBeInTheDocument();
 		expect(modal.dataset.name).toBe("Bench Press");
 		expect(modal.dataset.session).toBe("10");
+	});
+
+	it("adding a lift already in the workout opens that exercise's sheet instead", async () => {
+		setup({ workouts: [WORKOUT_ENTRY] });
+		render(<Today />);
+		await userEvent.click(screen.getByRole("button", { name: "Add Exercise" }));
+		await userEvent.click(screen.getByText("stub-existing-lift"));
+
+		expect(screen.queryByTestId("workout-modal")).toBeNull();
+		const sheet = screen.getByTestId("edit-exercise-modal");
+		expect(sheet.dataset.name).toBe("Bench Press");
+		expect(sheet.dataset.session).toBe("10");
+		expect(sheet.dataset.sets).toBe("1,2,");
 	});
 
 	it("keeps a row per weight, but either row opens the whole exercise", async () => {
@@ -1163,25 +1174,6 @@ describe("Today — swipe, exercise delete and Undo", () => {
 
 		expect(api.post).toHaveBeenCalledWith("/undo");
 		expect(refetchWeight).toHaveBeenCalledTimes(2);
-	});
-
-	it("the workout menu has no Edit workout when the day has two sessions", async () => {
-		setup({
-			workouts: [
-				WORKOUT_ENTRY,
-				{ ...WORKOUT_ENTRY, id: 11, sessionName: null },
-			],
-		});
-		render(<Today />);
-		await userEvent.click(
-			screen.getByRole("button", { name: "More actions for workout" }),
-		);
-		expect(
-			screen.queryByRole("menuitem", { name: "Edit Workout" }),
-		).not.toBeInTheDocument();
-		expect(
-			screen.getByRole("menuitem", { name: "Delete Workout" }),
-		).toBeInTheDocument();
 	});
 });
 

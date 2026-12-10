@@ -9,9 +9,8 @@ public class WorkoutBuilderModal {
 
     private static final String TITLE = ".modal-title";
     private static final String SESSION_NAME = "input[placeholder*='push, pull, legs' i]";
-    private static final String ADD_EXERCISE = ".modal-box >> button:has-text(\"+ Exercise\")";
     // Exact match — saves it from also catching a "Saving..." in-progress label.
-    private static final String SAVE = ".modal-box >> button:text-is(\"Save\")";
+    private static final String SAVE = ".modal-box >> button:text-is(\"Add\")";
     private static final String EXERCISE_NAME_INPUTS = "input[placeholder*='exercise name' i]";
     private static final String ADD_SET_BTNS = "button:has-text(\"+ Set\")";
 
@@ -27,8 +26,8 @@ public class WorkoutBuilderModal {
     public WorkoutBuilderModal waitUntilVisible() {
         titleLocator().waitFor();
         String actual = titleLocator().innerText();
-        if (!actual.contains("Log Workout") && !actual.contains("Edit Workout")) {
-            throw new AssertionError("Expected 'Log Workout' or 'Edit Workout' modal but got: " + actual);
+        if (!actual.contains("Log Workout") && !actual.contains("New Exercise")) {
+            throw new AssertionError("Expected 'Log Workout' or 'New Exercise' modal but got: " + actual);
         }
         return this;
     }
@@ -43,14 +42,6 @@ public class WorkoutBuilderModal {
 
     public void enterSessionName(String name) {
         page.locator(SESSION_NAME).fill(name);
-    }
-
-    public void clickAddExercise() {
-        page.locator(ADD_EXERCISE).first().click();
-    }
-
-    public void waitForExerciseCount(int count) {
-        page.locator(EXERCISE_NAME_INPUTS).nth(count - 1).waitFor();
     }
 
     public void enterExerciseName(int idx, String name) {
@@ -98,9 +89,9 @@ public class WorkoutBuilderModal {
 
     // ── Name matching ("Did you mean…?") ─────────────────────────────────────
 
-    /** Moves focus out of the exercise name field (to the session name). */
+    /** Moves focus out of the exercise name field (to the sheet's title). */
     public void leaveExerciseName() {
-        page.locator(SESSION_NAME).click();
+        titleLocator().click();
     }
 
     private Locator didYouMean() {

@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { X } from "lucide-react";
 import api from "../api";
 import featuredConfig from "../config/featuredExercises.json";
 import {
@@ -8,7 +7,6 @@ import {
 	suggestionFor as closeSuggestion,
 	usageLabel,
 } from "../utils/exerciseMatches";
-import { emptyExercise } from "../utils/workout";
 import SetTable from "./SetTable";
 
 const FEATURED = new Set(
@@ -128,16 +126,6 @@ export default function ExerciseListEditor({
 		);
 	}
 
-	function addExercise() {
-		onChange((prev) => [...prev, emptyExercise()]);
-	}
-
-	function removeExercise(exerciseIndex) {
-		onChange((prev) => prev.filter((_, i) => i !== exerciseIndex));
-		// "left the field" is tracked by position, so start fresh after a removal.
-		setLeft({});
-	}
-
 	function updateExercise(exerciseIndex, update) {
 		onChange((prev) =>
 			prev.map((ex, i) => (i === exerciseIndex ? update(ex) : ex)),
@@ -179,14 +167,6 @@ export default function ExerciseListEditor({
 										/>
 									)}
 								</div>
-								<button
-									type="button"
-									className="btn btn-sm wbm-remove"
-									aria-label="Remove exercise"
-									onClick={() => removeExercise(exerciseIndex)}
-								>
-									<X size={15} strokeWidth={2.5} aria-hidden="true" />
-								</button>
 							</div>
 
 							{left[exerciseIndex] && suggestionFor !== exerciseIndex && (
@@ -210,16 +190,6 @@ export default function ExerciseListEditor({
 					))}
 				</div>
 			)}
-
-			<div className="wbm-add-buttons">
-				<button
-					type="button"
-					className="btn btn-sm wbm-add-exercise"
-					onClick={addExercise}
-				>
-					+ Exercise
-				</button>
-			</div>
 		</>
 	);
 }

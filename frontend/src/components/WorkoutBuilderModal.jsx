@@ -9,8 +9,8 @@ import useWorkouts from "../hooks/useWorkouts";
 import useWeightLog from "../hooks/useWeightLog";
 import {
 	bodyWeightOn,
+	canonicalExerciseName,
 	emptyExercise,
-	exercisesToForm,
 	exercisesToPayload,
 	lastTimeSets,
 } from "../utils/workout";
@@ -24,21 +24,6 @@ import "./WorkoutBuilderModal.css";
 
 const now = new Date();
 const TODAY = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
-
-function setsToExercises(exerciseSets) {
-	const byName = new Map();
-	for (const set of exerciseSets ?? []) {
-		const name = set.exerciseName ?? "";
-		if (!byName.has(name)) byName.set(name, { exerciseName: name, sets: [] });
-		byName.get(name).sets.push(set);
-	}
-	return Array.from(byName.values()).map((exercise) => ({
-		...exercise,
-		sets: [...exercise.sets].sort(
-			(a, b) => (a.setNumber ?? 0) - (b.setNumber ?? 0),
-		),
-	}));
-}
 
 /** Typed names that look like an existing lift: [{ from, to }]. */
 async function closeNames(exercises) {
@@ -54,30 +39,29 @@ async function closeNames(exercises) {
 	return found.filter(Boolean);
 }
 
-function buildInitialExercises(existingSession, appendBlankExercise, unit) {
-	const base = existingSession
-		? exercisesToForm(setsToExercises(existingSession.exerciseSets), unit)
-		: [];
-	return appendBlankExercise ? [...base, emptyExercise()] : base;
-}
+const liftKey = (name) => canonicalExerciseName(name).trim().toLowerCase();
 
+/**
+ * One new exercise at a time. With `existingSession` it's added to that
+ * workout; a lift the workout already has goes to `onExistingExercise`
+ * ({ name, sets }: its sets plus the new ones) so its own sheet opens instead.
+ * Without one, it starts a workout, with an optional name.
+ */
 export default function WorkoutBuilderModal({
 	prefillDate,
 	existingSession,
-	appendBlankExercise = false,
+	onExistingExercise,
 	onClose,
 	onSaved,
 }) {
 	const { unit } = useWeightUnit();
-	const isEditing = Boolean(existingSession?.id);
+	const isAdding = Boolean(existingSession?.id);
 	// The day the sheet was opened for; the sheet doesn't change it.
 	const date = existingSession?.sessionDate ?? prefillDate ?? TODAY;
 	const [sessionName, setSessionName] = useState(
 		existingSession?.sessionName ?? "",
 	);
-	const [exercises, setExercises] = useState(() =>
-		buildInitialExercises(existingSession, appendBlankExercise, unit),
-	);
+	const [exercises, setExercises] = useState(() => [emptyExercise()]);
 	const [err, setErr] = useState("");
 	const [saving, setSaving] = useState(false);
 	// Close names found on Save, waiting for "use existing" or "save as typed".
@@ -123,20 +107,45 @@ export default function WorkoutBuilderModal({
 	}
 
 	async function save(list) {
+		const toSave = exercisesToPayload(list, unit, {
+			lastSetsFor,
+			bodyWeightLbs: bodyWeight?.weightLbs ?? null,
+		});
+		if (isAdding) {
+			const [exercise] = toSave;
+			if (!exercise) {
+				setErr("Add a name and tick at least one set.");
+				return;
+			}
+			const already = existingSession.exerciseSets
+				.filter(
+					(s) => liftKey(s.exerciseName) === liftKey(exercise.exerciseName),
+				)
+				.sort((a, b) => a.setNumber - b.setNumber);
+			if (already.length > 0) {
+				onExistingExercise({
+					name: canonicalExerciseName(already[0].exerciseName),
+					sets: [
+						...already,
+						...exercise.sets.map((set, i) => ({
+							...set,
+							setNumber: already.length + i + 1,
+						})),
+					],
+				});
+				return;
+			}
+		}
 		setSaving(true);
 		try {
-			const payload = {
-				sessionDate: date,
-				sessionName: sessionName.trim() || null,
-				exercises: exercisesToPayload(list, unit, {
-					lastSetsFor,
-					bodyWeightLbs: bodyWeight?.weightLbs ?? null,
-				}),
-			};
-			if (isEditing) {
-				await api.put(`/workouts/${existingSession.id}`, payload);
+			if (isAdding) {
+				await api.post(`/workouts/${existingSession.id}/exercises`, toSave[0]);
 			} else {
-				await api.post("/workouts", payload);
+				await api.post("/workouts", {
+					sessionDate: date,
+					sessionName: sessionName.trim() || null,
+					exercises: toSave,
+				});
 			}
 			clearMatchCache();
 			tapSuccess();
@@ -151,26 +160,33 @@ export default function WorkoutBuilderModal({
 
 	return (
 		<Modal
-			title={isEditing ? "Edit Workout" : "Log Workout"}
+			title={isAdding ? "New Exercise" : "Log Workout"}
 			onClose={onClose}
-			form={{ id: "workout-form", saving, disabled: Boolean(similar) }}
+			form={{
+				id: "workout-form",
+				saving,
+				disabled: Boolean(similar),
+				saveLabel: "Add",
+			}}
 		>
 			<form id="workout-form" className="wbm-form" onSubmit={submit}>
 				{err && <div className="modal-error">{err}</div>}
 
-				<div className="modal-field">
-					<label className="modal-label" htmlFor="workout-session-name">
-						Session Name
-					</label>
-					<input
-						id="workout-session-name"
-						className="modal-input"
-						type="text"
-						placeholder="e.g. Push, Pull, Legs"
-						value={sessionName}
-						onChange={(e) => setSessionName(e.target.value)}
-					/>
-				</div>
+				{!isAdding && (
+					<div className="modal-field">
+						<label className="modal-label" htmlFor="workout-session-name">
+							Session Name
+						</label>
+						<input
+							id="workout-session-name"
+							className="modal-input"
+							type="text"
+							placeholder="e.g. Push, Pull, Legs"
+							value={sessionName}
+							onChange={(e) => setSessionName(e.target.value)}
+						/>
+					</div>
+				)}
 
 				<ExerciseListEditor
 					exercises={exercises}
