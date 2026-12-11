@@ -124,6 +124,7 @@ export default function Settings() {
 					open={openRow === "goals"}
 					disabled={loading}
 					onToggle={() => toggleRow("goals")}
+					ownSheet
 				>
 					<GoalsForm
 						goals={goals}
@@ -146,6 +147,7 @@ export default function Settings() {
 					open={openRow === "steps"}
 					disabled={loading}
 					onToggle={() => toggleRow("steps")}
+					ownSheet
 				>
 					<StepsGoalForm
 						goals={goals}
@@ -164,7 +166,7 @@ export default function Settings() {
 					iconColor="#5c5f6b"
 				>
 					<SegmentedControl
-						className="settings-seg"
+						className="settings-seg settings-seg--unit"
 						label="Weight Unit"
 						options={[
 							{ value: "lbs", label: "lbs" },

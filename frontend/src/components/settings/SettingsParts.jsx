@@ -9,6 +9,7 @@ export function Tile({ icon: Icon }) {
 }
 
 // A row whose form opens under it on desktop, or in a bottom sheet on phones.
+// With `ownSheet` the form brings its own sheet on phones (a Done sheet).
 export function EditRow({
 	label,
 	value,
@@ -19,6 +20,7 @@ export function EditRow({
 	onToggle,
 	icon,
 	iconColor,
+	ownSheet,
 	children,
 }) {
 	const isMobile = useMediaQuery(MOBILE_QUERY);
@@ -38,7 +40,9 @@ export function EditRow({
 				{saved && <span className="settings-saved">Saved!</span>}
 			</ListRow>
 			{open &&
-				(isMobile ? (
+				(isMobile && ownSheet ? (
+					children
+				) : isMobile ? (
 					<Modal title={label} onClose={onToggle}>
 						{children}
 					</Modal>

@@ -1,5 +1,11 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+	render,
+	screen,
+	waitFor,
+	within,
+	fireEvent,
+} from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
 import Settings from "../pages/Settings";
@@ -791,14 +797,62 @@ describe("Settings — phone layout", () => {
 	it("opens a typed edit in a bottom sheet dialog instead of under the row", async () => {
 		setupProfile();
 		renderSettings();
-		await openGoals();
+		await userEvent.click(screen.getByRole("button", { name: /^username/i }));
 		const dialog = screen.getByRole("dialog");
-		expect(within(dialog).getByLabelText(/training day/i)).toHaveValue(2600);
-
 		await userEvent.click(
 			within(dialog).getByRole("button", { name: /^close$/i }),
 		);
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	});
+
+	it("goals open in a Done sheet like the other edit sheets; closing it any way saves and shows Saved!", async () => {
+		const saveGoals = vi.fn().mockResolvedValue({});
+		setupProfile({ saveGoals });
+		renderSettings();
+		await openGoals();
+		const dialog = screen.getByRole("dialog", { name: "Calorie & Protein" });
+		expect(within(dialog).getByLabelText(/training day/i)).toHaveValue(2600);
+		expect(
+			within(dialog).queryByRole("button", { name: /^close$/i }),
+		).not.toBeInTheDocument();
+
+		await userEvent.clear(within(dialog).getByLabelText(/rest day/i));
+		await userEvent.type(within(dialog).getByLabelText(/rest day/i), "1900");
+		fireEvent.keyDown(document, { key: "Escape" });
+
+		await waitFor(() =>
+			expect(saveGoals).toHaveBeenCalledWith({
+				calorieTargetTraining: 2600,
+				calorieTargetRest: 1900,
+				proteinTarget: 180,
+			}),
+		);
+		expect(await screen.findByText(/saved!/i)).toBeInTheDocument();
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	});
+
+	it("the steps goal sheet saves with Done in its header", async () => {
+		const saveGoals = vi.fn().mockResolvedValue({});
+		setupProfile({ saveGoals });
+		renderSettings();
+		await userEvent.click(
+			screen.getByRole("button", { name: /daily steps goal/i }),
+		);
+		const dialog = screen.getByRole("dialog", { name: "Daily Steps Goal" });
+		await userEvent.clear(within(dialog).getByLabelText(/steps per day/i));
+		await userEvent.type(
+			within(dialog).getByLabelText(/steps per day/i),
+			"9000",
+		);
+		await userEvent.click(within(dialog).getByRole("button", { name: "Done" }));
+
+		await waitFor(() =>
+			expect(saveGoals).toHaveBeenCalledWith({
+				...DEFAULT_GOALS,
+				stepsTarget: 9000,
+			}),
+		);
+		expect(await screen.findByText(/saved!/i)).toBeInTheDocument();
 	});
 });
 

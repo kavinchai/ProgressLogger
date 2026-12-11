@@ -268,12 +268,12 @@ describe("Friends — the bell", () => {
 		const sheet = await openBell(user);
 		const invites = within(sheet).getByRole("region", { name: "Invitations" });
 
-		friendsData = { ...WITH_INVITES, incoming: [WITH_INVITES.incoming[1]] };
 		await user.click(
 			within(sheet).getByRole("button", {
 				name: "Accept invite from sam_squats",
 			}),
 		);
+		friendsData = { ...WITH_INVITES, incoming: [WITH_INVITES.incoming[1]] };
 		expect(await within(invites).findByText("Friends")).toBeInTheDocument();
 		expect(tapSuccess).toHaveBeenCalled();
 		expect(

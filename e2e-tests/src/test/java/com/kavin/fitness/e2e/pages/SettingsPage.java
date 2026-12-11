@@ -86,14 +86,16 @@ public class SettingsPage {
         page.locator(SAVED_MESSAGE).waitFor();
     }
 
-    /** True while the goals form is open — on phones that's inside a dialog. */
+    /** Opens the goals row; true if the form shows in the phone Done sheet. */
     public boolean isGoalsFormInDialog() {
-        ensureGoalsOpen();
+        page.locator(GOALS_ROW + ":not([disabled])").click();
         // Match by ARIA role: the modal is a native <dialog>, which has the
-        // dialog role without a role attribute.
+        // dialog role without a role attribute. The sheet's rows are labelled,
+        // not id'd like the website form's inputs.
         try {
-            page.getByRole(AriaRole.DIALOG).locator(TRAINING_INPUT).first().waitFor(
-                    new Locator.WaitForOptions().setTimeout(5000));
+            page.getByRole(AriaRole.DIALOG, new Page.GetByRoleOptions().setName("Calorie & Protein"))
+                    .getByLabel("Training Day", new Locator.GetByLabelOptions().setExact(true))
+                    .waitFor(new Locator.WaitForOptions().setTimeout(5000));
             return true;
         } catch (Exception e) {
             return false;

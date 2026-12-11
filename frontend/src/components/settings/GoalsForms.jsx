@@ -1,7 +1,11 @@
 // The Goals forms: calorie & protein targets, and the daily steps goal.
 // They save as you go (useAutoSave): on leaving a field, and on Done.
+// On phones each is a Done sheet like the other edit sheets.
 import { useRef, useState } from "react";
 import useAutoSave from "../../hooks/useAutoSave";
+import useMediaQuery, { MOBILE_QUERY } from "../../hooks/useMediaQuery";
+import Modal from "../Modal";
+import SheetField from "../SheetField";
 import { Field } from "./SettingsParts";
 
 export const DEFAULT_STEPS_GOAL = 10000;
@@ -36,7 +40,30 @@ function DoneButton() {
 	);
 }
 
+// On phones: a Done sheet of grouped rows. Closing it any way saves.
+function GoalsSheet({ title, flush, close, error, children }) {
+	return (
+		<Modal title={title} onClose={close} form={{ done: true }}>
+			<form
+				className="modal-form"
+				onBlur={flush}
+				onSubmit={(e) => {
+					e.preventDefault();
+					close();
+				}}
+			>
+				{error && <div className="modal-error">{error}</div>}
+				{children}
+			</form>
+		</Modal>
+	);
+}
+
+const HINT =
+	"Today uses the training or rest target based on the day type you pick.";
+
 export function GoalsForm({ goals, error, saveGoals, onSaved, onCancel }) {
+	const isMobile = useMediaQuery(MOBILE_QUERY);
 	const [form, setForm] = useState(() => ({
 		calorieTargetTraining: String(goals.calorieTargetTraining ?? ""),
 		calorieTargetRest: String(goals.calorieTargetRest ?? ""),
@@ -54,6 +81,36 @@ export function GoalsForm({ goals, error, saveGoals, onSaved, onCancel }) {
 		onSaved,
 		onCancel,
 	});
+
+	const field = (name, label) => (
+		<SheetField
+			label={label}
+			type="number"
+			inputMode="numeric"
+			min="1"
+			unit={name === "proteinTarget" ? "g" : "kcal"}
+			value={form[name]}
+			onChange={(e) => setForm((f) => ({ ...f, [name]: e.target.value }))}
+		/>
+	);
+	if (isMobile)
+		return (
+			<GoalsSheet
+				title="Calorie & Protein"
+				flush={flush}
+				close={close}
+				error={error}
+			>
+				<div className="sheet-group">
+					{field("calorieTargetTraining", "Training Day")}
+					{field("calorieTargetRest", "Rest Day")}
+				</div>
+				<p className="sheet-footnote">{HINT}</p>
+				<div className="sheet-group sheet-group--spaced">
+					{field("proteinTarget", "Daily Protein")}
+				</div>
+			</GoalsSheet>
+		);
 
 	const input = (name, label, unit) => (
 		<Field id={name} label={label}>
@@ -86,9 +143,7 @@ export function GoalsForm({ goals, error, saveGoals, onSaved, onCancel }) {
 				{input("calorieTargetRest", "Rest day", "kcal")}
 				{input("proteinTarget", "Daily protein", "g")}
 			</div>
-			<p className="settings-hint">
-				Today uses the training or rest target based on the day type you pick.
-			</p>
+			<p className="settings-hint">{HINT}</p>
 			{error && <p className="settings-error">{error}</p>}
 			<DoneButton />
 		</form>
@@ -96,6 +151,7 @@ export function GoalsForm({ goals, error, saveGoals, onSaved, onCancel }) {
 }
 
 export function StepsGoalForm({ goals, error, saveGoals, onSaved, onCancel }) {
+	const isMobile = useMediaQuery(MOBILE_QUERY);
 	const [value, setValue] = useState(() =>
 		String(goals.stepsTarget ?? DEFAULT_STEPS_GOAL),
 	);
@@ -106,6 +162,28 @@ export function StepsGoalForm({ goals, error, saveGoals, onSaved, onCancel }) {
 		onSaved,
 		onCancel,
 	});
+
+	if (isMobile)
+		return (
+			<GoalsSheet
+				title="Daily Steps Goal"
+				flush={flush}
+				close={close}
+				error={error}
+			>
+				<div className="sheet-group">
+					<SheetField
+						label="Steps per Day"
+						type="number"
+						inputMode="numeric"
+						min="1"
+						unit="steps"
+						value={value}
+						onChange={(e) => setValue(e.target.value)}
+					/>
+				</div>
+			</GoalsSheet>
+		);
 
 	return (
 		<form
