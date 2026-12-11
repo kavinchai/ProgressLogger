@@ -93,7 +93,7 @@ export function PageHeader({
 	);
 }
 
-/** iOS segmented control: a gray track with a white selected segment. */
+/** iOS segmented control: a gray track with a lighter selected segment. */
 export function SegmentedControl({ label, options, value, onChange, className = "" }) {
 	const selected = options.findIndex((o) => o.value === value);
 	return (

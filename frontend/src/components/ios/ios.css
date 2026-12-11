@@ -77,14 +77,15 @@
 /* Segmented control */
 .ios-seg {
 	position: relative;
-	display: flex;
-	background: var(--active-bg);
+	/* Equal segments, like iOS, so the thumb always lines up with its label. */
+	display: grid;
+	grid-template-columns: repeat(var(--seg-n), 1fr);
+	background: var(--seg-track);
 	border-radius: 9px;
 	padding: 2px;
 	gap: 2px;
 }
 .ios-seg button {
-	flex: 1;
 	border: 0;
 	background: transparent;
 	border-radius: 7px;
@@ -102,7 +103,7 @@
 .ios-seg button.on {
 	font-weight: var(--fw-semibold);
 }
-/* One white highlight that glides to the selected option. */
+/* One highlight that glides to the selected option. */
 .ios-seg-thumb {
 	position: absolute;
 	top: 2px;
@@ -110,9 +111,11 @@
 	left: 2px;
 	width: calc((100% - 4px - (var(--seg-n) - 1) * 2px) / var(--seg-n));
 	transform: translateX(calc(var(--seg-i) * (100% + 2px)));
-	background: var(--bg-card);
+	background: var(--seg-thumb);
 	border-radius: 7px;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+	box-shadow:
+		0 3px 8px rgba(0, 0, 0, 0.12),
+		0 3px 1px rgba(0, 0, 0, 0.04);
 	transition: transform var(--spring-segment-ms) var(--spring-segment);
 }
 

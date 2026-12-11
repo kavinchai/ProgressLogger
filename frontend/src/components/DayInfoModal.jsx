@@ -1,7 +1,7 @@
 import { useState } from "react";
 import api from "../api";
-import { errorMessage } from "../utils/errors";
 import Modal from "./Modal";
+import useAutoSave from "../hooks/useAutoSave";
 
 export default function DayInfoModal({
 	prefillDate,
@@ -10,36 +10,31 @@ export default function DayInfoModal({
 	onSaved,
 }) {
 	const [type, setType] = useState(existing?.dayType ?? "training");
-	const [err, setErr] = useState("");
-	const [saving, setSaving] = useState(false);
-
-	async function submit(e) {
-		e.preventDefault();
-		if (saving) return;
-		setErr("");
-		setSaving(true);
-		try {
+	// Saves as you go: on leaving the picker, and on Done or closing.
+	const { flush, close, error } = useAutoSave({
+		values: type,
+		ready: true,
+		save: async () => {
 			await api.post("/nutrition", {
 				logDate: existing?.logDate ?? prefillDate,
 				dayType: type,
 			});
 			onSaved();
-			onClose();
-		} catch (ex) {
-			setErr(errorMessage(ex, "Failed to save."));
-		} finally {
-			setSaving(false);
-		}
-	}
+		},
+		onClose,
+	});
 
 	return (
-		<Modal
-			title="Day Info"
-			onClose={onClose}
-			form={{ id: "day-info-form", saving }}
-		>
-			<form id="day-info-form" className="modal-form" onSubmit={submit}>
-				{err && <div className="modal-error">{err}</div>}
+		<Modal title="Day Info" onClose={close} form={{ done: true }}>
+			<form
+				className="modal-form"
+				onBlur={flush}
+				onSubmit={(e) => {
+					e.preventDefault();
+					close();
+				}}
+			>
+				{error && <div className="modal-error">{error}</div>}
 				<div className="modal-field">
 					<label className="modal-label" htmlFor="day-info-type">
 						Day Type

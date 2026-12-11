@@ -904,14 +904,33 @@ describe("Today — rename workout session", () => {
 		expect(screen.getByRole("button", { name: /^Save$/i })).toBeInTheDocument();
 	});
 
-	it("× cancel button hides the rename input", async () => {
+	it("× cancel button hides the rename input without saving what was typed", async () => {
 		setup({ workouts: [WORKOUT_ENTRY] });
 		render(<Today />);
 		await chooseFromMenu("More actions for workout", "Rename");
+		await userEvent.type(screen.getByPlaceholderText(/session name/i), "Legs");
 		await userEvent.click(screen.getByRole("button", { name: /×/ }));
 		expect(
 			screen.queryByPlaceholderText(/session name/i),
 		).not.toBeInTheDocument();
+		expect(api.patch).not.toHaveBeenCalled();
+	});
+
+	it("tapping out of the rename field saves the new name", async () => {
+		api.patch.mockResolvedValue({});
+		setup({ workouts: [WORKOUT_ENTRY] });
+		render(<Today />);
+		await chooseFromMenu("More actions for workout", "Rename");
+		const input = screen.getByPlaceholderText(/session name/i);
+		await userEvent.clear(input);
+		await userEvent.type(input, "Chest Day");
+		await userEvent.click(document.body);
+
+		await waitFor(() =>
+			expect(api.patch).toHaveBeenCalledWith("/workouts/10/name", {
+				sessionName: "Chest Day",
+			}),
+		);
 	});
 
 	it("Save calls PATCH /workouts/{id}/name with the new name", async () => {

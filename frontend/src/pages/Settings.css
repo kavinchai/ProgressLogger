@@ -164,12 +164,6 @@
 	gap: 10px;
 }
 
-.settings-dirty {
-	font-size: var(--fs-xs);
-	font-weight: var(--fw-bold);
-	color: var(--accent);
-}
-
 .settings-hint {
 	font-size: var(--fs-xs);
 	color: var(--muted);
@@ -192,7 +186,7 @@
 /* ── Segmented choice (unit, theme): the shared iOS control, sized to fit
    in a row ── */
 .settings-seg.ios-seg {
-	display: inline-flex;
+	display: inline-grid;
 }
 
 .settings-seg.ios-seg button {

@@ -108,12 +108,10 @@ public class MealCards {
                 this::saveSheet);
     }
 
-    /** Opens a logged meal, checks its Restaurant field, then closes the sheet with Cancel. */
+    /** Opens a logged meal, checks its Restaurant field, then closes the sheet with Done. */
     public void assertRestaurant(String label, String expected) {
         button("Edit " + label).click();
         assertThat(field("Restaurant")).hasValue(expected);
-        sheet().getByRole(AriaRole.BUTTON,
-                new Locator.GetByRoleOptions().setName("Cancel")).click();
-        sheet().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
+        saveSheet();
     }
 }

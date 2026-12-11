@@ -79,8 +79,9 @@ async function fillSheet(values) {
 	}
 }
 
+// Done saves anything not saved yet and closes the sheet.
 async function save() {
-	await userEvent.click(sheet().getByRole("button", { name: /^save$/i }));
+	await userEvent.click(sheet().getByRole("button", { name: "Done" }));
 }
 
 beforeEach(() => {
@@ -135,29 +136,32 @@ describe("MealCards — adding and editing in the sheet", () => {
 		expect(sheet().queryByLabelText("Meal name")).not.toBeInTheDocument();
 	});
 
-	it("creates the day log, then POSTs the meal on Save and closes", async () => {
+	it("creates the day log, then the meal, updates it as you go and closes on Done", async () => {
+		const bagel = { id: 60, mealLabel: "Breakfast", mealName: "Bagel" };
+		api.post.mockResolvedValue({ data: logWith([bagel]) });
 		setup(null);
 		await userEvent.click(button("Add Breakfast"));
 		await fillSheet({ "What you ate": "Bagel", Calories: "350" });
 		await save();
 
 		await waitFor(() =>
-			expect(api.post).toHaveBeenCalledWith(`/nutrition/${LOG_ID}/meals`, {
+			expect(api.put).toHaveBeenCalledWith(`/nutrition/${LOG_ID}/meals/60`, {
 				mealLabel: "Breakfast",
 				mealName: "Bagel",
 				calories: 350,
 				proteinGrams: 0,
 			}),
 		);
+		expect(api.post).toHaveBeenCalledTimes(1);
 		expect(getOrCreateNutritionLogId).toHaveBeenCalled();
 		expect(onSaved).toHaveBeenCalled();
-		expect(tapSuccess).toHaveBeenCalledTimes(1);
+		expect(tapSuccess).toHaveBeenCalledTimes(2);
 		await waitFor(() =>
 			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
 		);
 	});
 
-	it("tapping a logged meal opens it filled in, and Save PUTs the change", async () => {
+	it("tapping a logged meal opens it filled in, and Done PUTs the change", async () => {
 		setup(logWith([{ ...BREAKFAST, mealLabel: "Dinner", id: 7 }]));
 		await userEvent.click(button("Edit Dinner"));
 		expect(field("What you ate")).toHaveValue("Oatmeal and eggs");
@@ -177,7 +181,7 @@ describe("MealCards — adding and editing in the sheet", () => {
 		expect(getOrCreateNutritionLogId).not.toHaveBeenCalled();
 	});
 
-	it("Save with nothing changed just closes", async () => {
+	it("Done with nothing changed just closes", async () => {
 		setup(logWith([BREAKFAST]));
 		await userEvent.click(button("Edit Breakfast"));
 		await save();
@@ -188,25 +192,47 @@ describe("MealCards — adding and editing in the sheet", () => {
 		expect(api.post).not.toHaveBeenCalled();
 	});
 
-	it("Save on an empty new meal just closes", async () => {
+	it("Done on an empty new meal just closes", async () => {
 		setup(null);
 		await userEvent.click(button("Add Dinner"));
 		await save();
-		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+		await waitFor(() =>
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+		);
 		expect(api.post).not.toHaveBeenCalled();
 	});
 
-	it("Cancel closes without saving", async () => {
+	it("leaving a field creates the meal once; later changes update that meal", async () => {
+		const pasta = { id: 50, mealLabel: "Dinner", mealName: "Pasta" };
+		api.post.mockResolvedValue({ data: logWith([pasta]) });
 		setup(null);
 		await userEvent.click(button("Add Dinner"));
-		await fillSheet({ "What you ate": "Pasta" });
-		await userEvent.click(sheet().getByRole("button", { name: "Cancel" }));
-		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-		expect(api.post).not.toHaveBeenCalled();
+		await fillSheet({ "What you ate": "Pasta", Calories: "700" });
+
+		// Moving to Calories saved what was typed so far, and the sheet stays open.
+		expect(api.post).toHaveBeenCalledTimes(1);
+		expect(api.post).toHaveBeenCalledWith(`/nutrition/${LOG_ID}/meals`, {
+			mealLabel: "Dinner",
+			mealName: "Pasta",
+			calories: 0,
+			proteinGrams: 0,
+		});
+		expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+		await save();
+		await waitFor(() =>
+			expect(api.put).toHaveBeenCalledWith(`/nutrition/${LOG_ID}/meals/50`, {
+				mealLabel: "Dinner",
+				mealName: "Pasta",
+				calories: 700,
+				proteinGrams: 0,
+			}),
+		);
+		expect(api.post).toHaveBeenCalledTimes(1);
 	});
 
 	it("keeps the sheet open with a message when saving fails", async () => {
-		api.post.mockRejectedValueOnce(new Error("500"));
+		api.post.mockRejectedValue(new Error("500"));
 		setup(null);
 		await userEvent.click(button("Add Lunch"));
 		await fillSheet({ "What you ate": "Soup" });
@@ -361,15 +387,14 @@ describe("MealCards — extra meals", () => {
 		).toBeInTheDocument();
 	});
 
-	it("saves only once if Save is pressed twice quickly", async () => {
+	it("saves only once if Done is pressed twice quickly", async () => {
 		api.post.mockReturnValue(new Promise(() => {}));
 		setup(logWith([]));
 		await userEvent.click(button("Add Lunch"));
 		await fillSheet({ "What you ate": "Soup" });
 		await save();
-		await userEvent.click(sheet().getByRole("button", { name: "Saving…" }));
+		await save();
 		expect(api.post).toHaveBeenCalledTimes(1);
-		expect(sheet().getByRole("button", { name: "Saving…" })).toBeDisabled();
 	});
 
 	it("renaming an extra meal PUTs the new label", async () => {

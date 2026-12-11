@@ -7,7 +7,8 @@ public class EditExerciseModal {
     private final Page page;
 
     private static final String TITLE = ".modal-title";
-    private static final String SAVE = ".modal-box >> button:text-is(\"Save\")";
+    // The sheet saves as you go; Done (top right) saves anything left and closes it.
+    private static final String SAVE = ".modal-box .modal-header-save";
     private static final String DELETE = ".modal-box >> button:text-is(\"Delete Exercise\")";
 
     public EditExerciseModal(Page page) {
@@ -34,12 +35,12 @@ public class EditExerciseModal {
 
     /**
      * Delete the exercise via the inline confirmation flow:
-     * click "Delete Exercise" → click "Confirm Delete" → click "Done".
+     * click "Delete Exercise" → click "Confirm Delete" → click the "Done" under it.
      */
     public void deleteExercise() {
         page.locator(DELETE).first().click();
         page.locator(".modal-box >> button:text-is(\"Confirm Delete\")").click();
-        Locator done = page.locator(".modal-box >> button:has-text(\"Done\")");
+        Locator done = page.locator(".modal-box .sheet-row-button:text-is(\"Done\")");
         done.waitFor(new Locator.WaitForOptions().setTimeout(30000));
         done.click();
     }

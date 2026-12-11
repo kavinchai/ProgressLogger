@@ -1,5 +1,5 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, within, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import SetTable from "../components/SetTable";
@@ -220,11 +220,34 @@ describe("SetTable — bodyweight", () => {
 		);
 		await userEvent.type(screen.getByLabelText("Body Weight"), "172");
 		await userEvent.click(screen.getByRole("button", { name: "Save Weight" }));
+		expect(api.post).toHaveBeenCalledTimes(1);
 		expect(api.post).toHaveBeenCalledWith("/weight", {
 			logDate: "2026-12-08",
 			weightLbs: 172,
 		});
 		expect(onWeightLogged).toHaveBeenCalled();
+	});
+
+	it("tapping out of the body weight field saves it", async () => {
+		api.post.mockResolvedValue({});
+		render(
+			<Harness
+				initial={blank({ exerciseName: "Pull-ups" })}
+				lastSets={LAST_BW}
+				onWeightLogged={vi.fn()}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: "Log Your Weight" }),
+		);
+		await userEvent.type(screen.getByLabelText("Body Weight"), "172");
+		await userEvent.click(document.body);
+		await waitFor(() =>
+			expect(api.post).toHaveBeenCalledWith("/weight", {
+				logDate: "2026-12-08",
+				weightLbs: 172,
+			}),
+		);
 	});
 });
 

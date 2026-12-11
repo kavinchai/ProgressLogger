@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Modal from "../components/Modal";
 
@@ -152,6 +152,17 @@ describe("Modal — drag down to close", () => {
 		drag(screen.getByText("content"), 250, 400);
 		expect(onClose).not.toHaveBeenCalled();
 	});
+
+	it("springs back up when a drag-to-close can't close (its save failed)", async () => {
+		const onClose = vi.fn().mockResolvedValue(false);
+		renderModal(onClose);
+		const handle = document.querySelector(".modal-drag-handle");
+		drag(handle, 250);
+		expect(onClose).toHaveBeenCalled();
+		await waitFor(() =>
+			expect(screen.getByRole("dialog").style.transform).toBe(""),
+		);
+	});
 });
 
 describe("Modal — form sheet header", () => {
@@ -205,5 +216,29 @@ describe("Modal — form sheet header", () => {
 	it("shows Saving… and can't be pressed again while saving", () => {
 		renderSheet({ saving: true });
 		expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled();
+	});
+});
+
+describe("Modal — Done sheet (saves as you go)", () => {
+	function renderDone(onClose = vi.fn()) {
+		render(
+			<Modal title="Weight" onClose={onClose} form={{ done: true }}>
+				<input aria-label="Weight" />
+			</Modal>,
+		);
+		return onClose;
+	}
+
+	it("shows only the title and Done, with focus on Done", () => {
+		renderDone();
+		expect(screen.getByRole("button", { name: "Done" })).toHaveFocus();
+		expect(screen.queryByRole("button", { name: "Cancel" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+	});
+
+	it("Done calls onClose (the sheet's save-and-close)", async () => {
+		const onClose = renderDone();
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 });

@@ -324,6 +324,8 @@ function BodyWeightLine({
 					aria-label="Body Weight"
 					value={value}
 					onChange={(e) => setValue(e.target.value)}
+					// Tapping out saves, like the sheets.
+					onBlur={save}
 				/>
 				{unit}
 				<button

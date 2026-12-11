@@ -50,7 +50,7 @@ describe("StepsModal", () => {
 		api.post.mockResolvedValue({});
 		renderModal();
 		await userEvent.type(screen.getByLabelText("Steps"), "9500");
-		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 		await waitFor(() =>
 			expect(api.post).toHaveBeenCalledWith("/steps", {
 				logDate: "2026-01-05",
@@ -68,7 +68,7 @@ describe("StepsModal", () => {
 		});
 		renderModal();
 		await userEvent.type(screen.getByLabelText("Steps"), "5");
-		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 		expect(
 			await screen.findByText("Steps must be positive"),
 		).toBeInTheDocument();
@@ -83,7 +83,7 @@ describe("StepsModal", () => {
 		});
 		renderModal();
 		await userEvent.type(screen.getByLabelText("Steps"), "8500");
-		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 		expect(
 			await screen.findByText("You're offline. Connect to save this."),
 		).toBeInTheDocument();
@@ -91,21 +91,14 @@ describe("StepsModal", () => {
 		expect(onClose).not.toHaveBeenCalled();
 	});
 
-	it("won't save with no steps entered (delete is a swipe instead)", async () => {
+	it("Done with no steps entered closes without saving (delete is a swipe instead)", async () => {
 		renderModal();
-		await userEvent.click(screen.getByRole("button", { name: "Save" }));
-		expect(api.post).not.toHaveBeenCalled();
-		expect(onClose).not.toHaveBeenCalled();
-	});
-
-	it("Cancel closes without saving", async () => {
-		renderModal();
-		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-		expect(onClose).toHaveBeenCalledTimes(1);
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
 		expect(api.post).not.toHaveBeenCalled();
 	});
 
-	it("saves only once if submitted twice quickly", () => {
+	it("saves only once if submitted twice quickly", async () => {
 		api.post.mockReturnValue(new Promise(() => {}));
 		const { container } = renderModal();
 		fireEvent.change(screen.getByLabelText("Steps"), {
@@ -114,24 +107,29 @@ describe("StepsModal", () => {
 		const form = container.querySelector("form");
 		fireEvent.submit(form);
 		fireEvent.submit(form);
+		await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+		await new Promise((r) => setTimeout(r, 0));
 		expect(api.post).toHaveBeenCalledTimes(1);
 	});
 
 	it("saves an existing entry on its own day", async () => {
 		api.post.mockResolvedValue({});
 		renderModal({ existing: { id: 3, logDate: "2026-01-03", steps: 8000 } });
-		await userEvent.click(screen.getByRole("button", { name: "Save" }));
-		expect(api.post).toHaveBeenCalledWith("/steps", {
-			logDate: "2026-01-03",
-			steps: 8000,
-		});
+		await userEvent.type(screen.getByLabelText("Steps"), "5");
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		await waitFor(() =>
+			expect(api.post).toHaveBeenCalledWith("/steps", {
+				logDate: "2026-01-03",
+				steps: 80005,
+			}),
+		);
 	});
 
 	it("with no day given it logs for today", async () => {
 		api.post.mockResolvedValue({});
 		renderModal({ prefillDate: undefined });
 		await userEvent.type(screen.getByLabelText("Steps"), "5000");
-		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 		expect(api.post).toHaveBeenCalledWith("/steps", {
 			logDate: localDateStr(new Date()),
 			steps: 5000,

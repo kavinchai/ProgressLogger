@@ -3,6 +3,7 @@ import api from "../api";
 import { errorMessage } from "../utils/errors";
 import { tapDelete, tapSuccess } from "../native/haptics";
 import Modal from "./Modal";
+import useAutoSave from "../hooks/useAutoSave";
 import useWeightUnit from "../hooks/useWeightUnit";
 import SetTable from "./SetTable";
 import { exercisesToForm, exercisesToPayload } from "../utils/workout";
@@ -33,35 +34,26 @@ export default function EditExerciseModal({
 	const [saving, setSaving] = useState(false);
 	const [deletePhase, setDeletePhase] = useState(null); // null | 'confirm' | 'deleted' | 'undoing' | 'undone'
 
-	async function submit(e) {
-		e.preventDefault();
-		if (saving) return;
-		setErr("");
-		const [saved] = exercisesToPayload([exercise], unit, {
-			lastSetsFor: () => lastSets,
-			bodyWeightLbs: bodyWeight?.weightLbs ?? null,
-		});
-		if (!saved) {
-			setErr("Tick at least one set, or delete this exercise.");
-			return;
-		}
-		setSaving(true);
-		try {
-			const mappedSets = saved.sets;
-
+	// Saves as you go: on leaving a field, and on Done or closing. With no
+	// ticked set there's nothing to save (Delete Exercise removes it), and a
+	// deleted exercise isn't saved back.
+	const [payload] = exercisesToPayload([exercise], unit, {
+		lastSetsFor: () => lastSets,
+		bodyWeightLbs: bodyWeight?.weightLbs ?? null,
+	});
+	const auto = useAutoSave({
+		values: exercise,
+		ready: Boolean(payload) && (!deletePhase || deletePhase === "confirm"),
+		save: async () => {
 			await api.post(`/workouts/${sessionId}/exercises`, {
 				exerciseName,
-				sets: mappedSets,
+				sets: payload.sets,
 			});
 			tapSuccess();
 			onSaved();
-			onClose();
-		} catch (ex) {
-			setErr(errorMessage(ex, "Failed to save."));
-		} finally {
-			setSaving(false);
-		}
-	}
+		},
+		onClose,
+	});
 
 	async function deleteExercise() {
 		if (saving) return;
@@ -100,13 +92,18 @@ export default function EditExerciseModal({
 	}
 
 	return (
-		<Modal
-			title={exerciseName}
-			onClose={onClose}
-			form={{ id: "edit-exercise-form", saving }}
-		>
-			<form id="edit-exercise-form" className="modal-form" onSubmit={submit}>
-				{err && <div className="modal-error">{err}</div>}
+		<Modal title={exerciseName} onClose={auto.close} form={{ done: true }}>
+			<form
+				className="modal-form"
+				onBlur={auto.flush}
+				onSubmit={(e) => {
+					e.preventDefault();
+					auto.close();
+				}}
+			>
+				{(err || auto.error) && (
+					<div className="modal-error">{err || auto.error}</div>
+				)}
 
 				<div className="sheet-group sheet-group--padded">
 					<SetTable

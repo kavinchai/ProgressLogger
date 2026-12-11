@@ -187,6 +187,8 @@ export default function DayDetail({
 									value={renameValue}
 									disabled={renameSaving}
 									onChange={(e) => setRenameValue(e.target.value)}
+									// Tapping out saves, like the sheets.
+									onBlur={submitRename}
 									onKeyDown={(e) => {
 										if (e.key === "Enter") submitRename();
 										if (e.key === "Escape") setRenamingSession(false);
@@ -202,6 +204,8 @@ export default function DayDetail({
 								</button>
 								<button
 									className="btn btn-sm"
+									// Keeps focus in the field, so cancelling doesn't save it on blur.
+									onMouseDown={(e) => e.preventDefault()}
 									onClick={() => setRenamingSession(false)}
 									disabled={renameSaving}
 								>

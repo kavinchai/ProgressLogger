@@ -66,9 +66,16 @@ export default function MealCards({
 	async function saveMeal(mealId, body) {
 		const logId = nutritionEntry?.id ?? (await getOrCreateNutritionLogId());
 		if (!logId) throw new Error("No nutrition log");
+		let created = null;
 		if (mealId) await api.put(`/nutrition/${logId}/meals/${mealId}`, body);
-		else await api.post(`/nutrition/${logId}/meals`, body);
+		else {
+			// The new meal is the one in the returned log that wasn't there before.
+			const res = await api.post(`/nutrition/${logId}/meals`, body);
+			const before = new Set(meals.map((m) => m.id));
+			created = res.data?.meals?.find((m) => !before.has(m.id))?.id ?? null;
+		}
 		onSaved();
+		return created;
 	}
 
 	function mealRow(title, slot, meal) {

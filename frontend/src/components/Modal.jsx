@@ -79,7 +79,8 @@ function animateClose(overlay) {
  * Pass `grouped` for a sheet of iOS grouped lists (gray behind the rows).
  * Pass `form` ({ id, saving, disabled?, saveLabel?, savingLabel? }) for an iOS-style form
  * sheet: Cancel, the title and Save (or saveLabel) across the top, where Save submits the
- * form with that id.
+ * form with that id. With `form.done` it's a sheet that saves as you go (useAutoSave):
+ * just the title and Done, which closes it like every other way out.
  */
 export default function Modal({ title, onClose, children, form, grouped }) {
 	const modalRef = useRef(null);
@@ -179,8 +180,10 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 		onTouchEnd: () => {
 			const dragged = drag.current?.y ?? 0;
 			drag.current = null;
-			if (dragged >= DRAG_CLOSE_PX) onClose();
-			else setDragY(0);
+			if (dragged >= DRAG_CLOSE_PX) {
+				// A sheet that saves on close says false when it couldn't: spring back.
+				Promise.resolve(onClose()).then((ok) => ok === false && setDragY(0));
+			} else setDragY(0);
 		},
 	};
 	dragHandlers.onTouchCancel = dragHandlers.onTouchEnd;
@@ -211,7 +214,8 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 					className={"modal-header" + (form ? " modal-header--form" : "")}
 					{...dragHandlers}
 				>
-					{form && (
+					{form?.done && <span aria-hidden="true" />}
+					{form && !form.done && (
 						<button
 							type="button"
 							className="modal-header-btn"
@@ -224,7 +228,16 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 					<span className="modal-title" id={titleId}>
 						{title}
 					</span>
-					{form ? (
+					{form?.done ? (
+						<button
+							type="button"
+							className="modal-header-btn modal-header-save"
+							ref={closeButtonRef}
+							onClick={onClose}
+						>
+							Done
+						</button>
+					) : form ? (
 						<button
 							type="submit"
 							form={form.id}

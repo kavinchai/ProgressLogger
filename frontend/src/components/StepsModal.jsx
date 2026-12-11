@@ -1,7 +1,7 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import api from "../api";
-import { errorMessage } from "../utils/errors";
 import { tapSuccess } from "../native/haptics";
+import useAutoSave from "../hooks/useAutoSave";
 import Modal from "./Modal";
 import SheetField from "./SheetField";
 import { localDateStr } from "../utils/date";
@@ -12,39 +12,35 @@ export default function StepsModal({
 	onClose,
 	onSaved,
 }) {
-	const formId = useId();
 	const date = existing?.logDate ?? prefillDate ?? localDateStr(new Date());
 	const [steps, setSteps] = useState(
 		existing?.steps != null ? String(existing.steps) : "",
 	);
-	const [err, setErr] = useState("");
-	const [saving, setSaving] = useState(false);
-
-	async function submit(e) {
-		e.preventDefault();
-		if (saving) return;
-		setErr("");
-		setSaving(true);
-		try {
+	// Kept as it opened: saving new steps makes them `existing` meanwhile.
+	const [title] = useState(existing ? "Edit Steps" : "Log Steps");
+	// Saves as you go: on leaving the field, and on Done or closing.
+	const { flush, close, error } = useAutoSave({
+		values: steps,
+		ready: parseInt(steps, 10) >= 0,
+		save: async () => {
 			await api.post("/steps", { logDate: date, steps: parseInt(steps, 10) });
 			tapSuccess();
 			onSaved();
-			onClose();
-		} catch (ex) {
-			setErr(errorMessage(ex, "Failed to save."));
-		} finally {
-			setSaving(false);
-		}
-	}
+		},
+		onClose,
+	});
 
 	return (
-		<Modal
-			title={existing ? "Edit Steps" : "Log Steps"}
-			onClose={onClose}
-			form={{ id: formId, saving }}
-		>
-			<form id={formId} className="modal-form" onSubmit={submit}>
-				{err && <div className="modal-error">{err}</div>}
+		<Modal title={title} onClose={close} form={{ done: true }}>
+			<form
+				className="modal-form"
+				onBlur={flush}
+				onSubmit={(e) => {
+					e.preventDefault();
+					close();
+				}}
+			>
+				{error && <div className="modal-error">{error}</div>}
 				<div className="sheet-group">
 					<SheetField
 						label="Steps"
@@ -55,7 +51,6 @@ export default function StepsModal({
 						unit="steps"
 						value={steps}
 						onChange={(e) => setSteps(e.target.value)}
-						required
 					/>
 				</div>
 			</form>

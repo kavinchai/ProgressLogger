@@ -51,10 +51,29 @@ describe("WeightModal — new entry", () => {
 		api.post.mockResolvedValue({});
 		render(<WeightModal onClose={onClose} onSaved={onSaved} />);
 		await userEvent.type(screen.getByRole("spinbutton"), "180");
-		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 		expect(api.post).toHaveBeenCalledWith("/weight", {
 			logDate: localDateStr(new Date()),
 			weightLbs: 180,
+		});
+	});
+
+	it("closing with Esc (like swiping down or tapping outside) saves what was typed", async () => {
+		api.post.mockResolvedValue({});
+		render(
+			<WeightModal
+				prefillDate="2026-01-05"
+				onClose={onClose}
+				onSaved={onSaved}
+			/>,
+		);
+		await userEvent.type(screen.getByRole("spinbutton"), "181");
+		fireEvent.keyDown(document, { key: "Escape" });
+
+		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+		expect(api.post).toHaveBeenCalledWith("/weight", {
+			logDate: "2026-01-05",
+			weightLbs: 181,
 		});
 	});
 
@@ -69,7 +88,7 @@ describe("WeightModal — new entry", () => {
 		expect(screen.getByRole("spinbutton").value).toBe("");
 	});
 
-	it("Cancel button calls onClose", async () => {
+	it("Done with nothing typed closes without saving", async () => {
 		render(
 			<WeightModal
 				prefillDate="2026-01-05"
@@ -77,8 +96,9 @@ describe("WeightModal — new entry", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		await userEvent.click(screen.getByRole("button", { name: /cancel/i }));
-		expect(onClose).toHaveBeenCalledTimes(1);
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+		expect(api.post).not.toHaveBeenCalled();
 	});
 
 	it("successful submit POSTs to /weight with prefilled date, calls onSaved and onClose", async () => {
@@ -92,7 +112,7 @@ describe("WeightModal — new entry", () => {
 			/>,
 		);
 		await userEvent.type(screen.getByRole("spinbutton"), "185.5");
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 
 		await waitFor(() => {
 			expect(api.post).toHaveBeenCalledWith("/weight", {
@@ -117,7 +137,7 @@ describe("WeightModal — new entry", () => {
 			/>,
 		);
 		await userEvent.type(screen.getByRole("spinbutton"), "180");
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 
 		await waitFor(() =>
 			expect(screen.getByText(/duplicate entry/i)).toBeInTheDocument(),
@@ -125,14 +145,8 @@ describe("WeightModal — new entry", () => {
 		expect(onSaved).not.toHaveBeenCalled();
 	});
 
-	it("Save button is disabled while saving", async () => {
-		let resolve;
-		api.post.mockReturnValue(
-			new Promise((r) => {
-				resolve = r;
-			}),
-		);
-
+	it("tapping out of the field saves the weight and keeps the sheet open", async () => {
+		api.post.mockResolvedValue({});
 		render(
 			<WeightModal
 				prefillDate="2026-01-05"
@@ -141,10 +155,16 @@ describe("WeightModal — new entry", () => {
 			/>,
 		);
 		await userEvent.type(screen.getByRole("spinbutton"), "180");
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(document.body);
 
-		expect(screen.getByRole("button", { name: /saving/i })).toBeDisabled();
-		resolve({});
+		await waitFor(() =>
+			expect(api.post).toHaveBeenCalledWith("/weight", {
+				logDate: "2026-01-05",
+				weightLbs: 180,
+			}),
+		);
+		expect(onSaved).toHaveBeenCalledTimes(1);
+		expect(onClose).not.toHaveBeenCalled();
 	});
 });
 
@@ -164,16 +184,20 @@ describe("WeightModal — editing existing entry", () => {
 			<WeightModal existing={existing} onClose={onClose} onSaved={onSaved} />,
 		);
 		expect(screen.getByRole("spinbutton").value).toBe("175.2");
-		await userEvent.click(screen.getByRole("button", { name: "Save" }));
-		expect(api.post).toHaveBeenCalledWith("/weight", {
-			logDate: "2026-01-03",
-			weightLbs: 175.2,
-		});
+		await userEvent.clear(screen.getByRole("spinbutton"));
+		await userEvent.type(screen.getByRole("spinbutton"), "174.8");
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		await waitFor(() =>
+			expect(api.post).toHaveBeenCalledWith("/weight", {
+				logDate: "2026-01-03",
+				weightLbs: 174.8,
+			}),
+		);
 	});
 });
 
 describe("WeightModal — double submit", () => {
-	it("sends one request when the form is submitted again while saving", () => {
+	it("sends one request when the form is submitted again while saving", async () => {
 		api.post.mockReturnValue(new Promise(() => {}));
 		const { container } = render(
 			<WeightModal
@@ -188,6 +212,8 @@ describe("WeightModal — double submit", () => {
 		const form = container.querySelector("form");
 		fireEvent.submit(form);
 		fireEvent.submit(form);
+		await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+		await new Promise((r) => setTimeout(r, 0));
 		expect(api.post).toHaveBeenCalledTimes(1);
 	});
 });
@@ -216,7 +242,7 @@ describe("WeightModal — haptics", () => {
 			/>,
 		);
 		await userEvent.type(screen.getByRole("spinbutton"), "185.5");
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 		await waitFor(() => expect(tapSuccess).toHaveBeenCalledTimes(1));
 	});
 
@@ -230,7 +256,7 @@ describe("WeightModal — haptics", () => {
 			/>,
 		);
 		await userEvent.type(screen.getByRole("spinbutton"), "185.5");
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 		await screen.findByText("Bad");
 		expect(tapSuccess).not.toHaveBeenCalled();
 	});

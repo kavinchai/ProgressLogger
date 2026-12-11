@@ -63,7 +63,7 @@ describe("EditExerciseModal", () => {
 		expect(screen.getAllByRole("button", { name: /^Log set/ })).toHaveLength(3);
 	});
 
-	it("Cancel button calls onClose", async () => {
+	it("Done with nothing changed closes without saving", async () => {
 		render(
 			<EditExerciseModal
 				sessionId={SESSION_ID}
@@ -73,11 +73,12 @@ describe("EditExerciseModal", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		await userEvent.click(screen.getByRole("button", { name: /cancel/i }));
-		expect(onClose).toHaveBeenCalledTimes(1);
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+		expect(api.post).not.toHaveBeenCalled();
 	});
 
-	it("Save submits correct payload to /workouts/{sessionId}/exercises", async () => {
+	it("tapping out of a changed field saves the sets to /workouts/{sessionId}/exercises", async () => {
 		api.post.mockResolvedValue({});
 
 		render(
@@ -89,7 +90,9 @@ describe("EditExerciseModal", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.clear(screen.getByLabelText("Set 2 reps"));
+		await userEvent.type(screen.getByLabelText("Set 2 reps"), "6");
+		await userEvent.click(document.body);
 
 		await waitFor(() => {
 			expect(api.post).toHaveBeenCalledWith(
@@ -98,16 +101,16 @@ describe("EditExerciseModal", () => {
 					exerciseName: EXERCISE_NAME,
 					sets: [
 						{ setNumber: 1, reps: 8, weightLbs: 135 },
-						{ setNumber: 2, reps: 8, weightLbs: 135 },
+						{ setNumber: 2, reps: 6, weightLbs: 135 },
 					],
 				},
 			);
 			expect(onSaved).toHaveBeenCalledTimes(1);
-			expect(onClose).toHaveBeenCalledTimes(1);
 		});
+		expect(onClose).not.toHaveBeenCalled();
 	});
 
-	it("Save shows error on failure", async () => {
+	it("shows the error and stays open when saving fails", async () => {
 		api.post.mockRejectedValue({
 			response: { data: { message: "Session not found" } },
 		});
@@ -121,12 +124,14 @@ describe("EditExerciseModal", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.type(screen.getByLabelText("Set 1 reps"), "0");
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 
 		await waitFor(() =>
 			expect(screen.getByText(/session not found/i)).toBeInTheDocument(),
 		);
 		expect(onSaved).not.toHaveBeenCalled();
+		expect(onClose).not.toHaveBeenCalled();
 	});
 
 	it("[delete exercise] calls DELETE with exercise name as query param", async () => {
@@ -187,7 +192,7 @@ describe("EditExerciseModal", () => {
 });
 
 describe("EditExerciseModal — double submit", () => {
-	it("sends one request when the form is submitted again while saving", () => {
+	it("sends one request when the form is submitted again while saving", async () => {
 		api.post.mockReturnValue(new Promise(() => {}));
 		const { container } = render(
 			<EditExerciseModal
@@ -198,9 +203,14 @@ describe("EditExerciseModal — double submit", () => {
 				onSaved={onSaved}
 			/>,
 		);
+		fireEvent.change(screen.getByLabelText("Set 1 reps"), {
+			target: { value: "10" },
+		});
 		const form = container.querySelector("form");
 		fireEvent.submit(form);
 		fireEvent.submit(form);
+		await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+		await new Promise((r) => setTimeout(r, 0));
 		expect(api.post).toHaveBeenCalledTimes(1);
 	});
 });
@@ -221,7 +231,8 @@ describe("EditExerciseModal — haptics", () => {
 	it("gives a success tap when the exercise saves", async () => {
 		api.post.mockResolvedValue({});
 		renderModal();
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.type(screen.getByLabelText("Set 1 reps"), "0");
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 		await waitFor(() => expect(tapSuccess).toHaveBeenCalledTimes(1));
 	});
 
@@ -256,20 +267,18 @@ describe("EditExerciseModal — ticked sets", () => {
 		api.post.mockResolvedValue({ data: {} });
 		renderModal();
 		await userEvent.click(screen.getByRole("button", { name: "Log set 1" }));
-		await userEvent.click(screen.getByRole("button", { name: "Save" }));
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 		await waitFor(() => expect(api.post).toHaveBeenCalled());
 		const [, body] = api.post.mock.calls[0];
 		expect(body.sets).toEqual([{ setNumber: 1, reps: 8, weightLbs: 135 }]);
 	});
 
-	it("with no set ticked, says so instead of saving", async () => {
+	it("with no set ticked there's nothing to save: Done closes and leaves it as it was", async () => {
 		renderModal();
-		await userEvent.click(screen.getByRole("button", { name: "Log set 1" }));
-		await userEvent.click(screen.getByRole("button", { name: "Log set 2" }));
-		await userEvent.click(screen.getByRole("button", { name: "Save" }));
-		expect(
-			screen.getByText("Tick at least one set, or delete this exercise."),
-		).toBeInTheDocument();
+		fireEvent.click(screen.getByRole("button", { name: "Log set 1" }));
+		fireEvent.click(screen.getByRole("button", { name: "Log set 2" }));
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
 		expect(api.post).not.toHaveBeenCalled();
 	});
 

@@ -1,7 +1,7 @@
-import { useId, useState } from "react";
+import { useState } from "react";
 import api from "../api";
-import { errorMessage } from "../utils/errors";
 import { tapSuccess } from "../native/haptics";
+import useAutoSave from "../hooks/useAutoSave";
 import Modal from "./Modal";
 import SheetField from "./SheetField";
 import { localDateStr } from "../utils/date";
@@ -13,43 +13,39 @@ export default function WeightModal({
 	onClose,
 	onSaved,
 }) {
-	const formId = useId();
 	const { unit, toDisplay, fromDisplay } = useWeightUnit();
 	const date = existing?.logDate ?? prefillDate ?? localDateStr(new Date());
 	const [weight, setWeight] = useState(
 		existing?.weightLbs != null ? String(toDisplay(existing.weightLbs)) : "",
 	);
-	const [err, setErr] = useState("");
-	const [saving, setSaving] = useState(false);
-
-	async function submit(e) {
-		e.preventDefault();
-		if (saving) return;
-		setErr("");
-		setSaving(true);
-		try {
+	// Kept as it opened: saving a new weight makes it `existing` meanwhile.
+	const [title] = useState(existing ? "Edit Weight" : "Log Weight");
+	// Saves as you go: on leaving the field, and on Done or closing.
+	const { flush, close, error } = useAutoSave({
+		values: weight,
+		ready: Number(weight) > 0,
+		save: async () => {
 			await api.post("/weight", {
 				logDate: date,
 				weightLbs: fromDisplay(weight),
 			});
 			tapSuccess();
 			onSaved();
-			onClose();
-		} catch (ex) {
-			setErr(errorMessage(ex, "Failed to save."));
-		} finally {
-			setSaving(false);
-		}
-	}
+		},
+		onClose,
+	});
 
 	return (
-		<Modal
-			title={existing ? "Edit Weight" : "Log Weight"}
-			onClose={onClose}
-			form={{ id: formId, saving }}
-		>
-			<form id={formId} className="modal-form" onSubmit={submit}>
-				{err && <div className="modal-error">{err}</div>}
+		<Modal title={title} onClose={close} form={{ done: true }}>
+			<form
+				className="modal-form"
+				onBlur={flush}
+				onSubmit={(e) => {
+					e.preventDefault();
+					close();
+				}}
+			>
+				{error && <div className="modal-error">{error}</div>}
 				<div className="sheet-group">
 					<SheetField
 						label="Weight"
@@ -61,7 +57,6 @@ export default function WeightModal({
 						unit={unit}
 						value={weight}
 						onChange={(e) => setWeight(e.target.value)}
-						required
 					/>
 				</div>
 			</form>

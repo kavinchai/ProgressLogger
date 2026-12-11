@@ -178,22 +178,7 @@ describe("Settings — goals row", () => {
 		expect(screen.getByLabelText(/daily protein/i)).toHaveValue(180);
 	});
 
-	it("keeps Save disabled until a value changes and flags unsaved changes", async () => {
-		setupProfile();
-		renderSettings();
-		await openGoals();
-		const save = screen.getByRole("button", { name: /save goals/i });
-		expect(save).toBeDisabled();
-		expect(screen.queryByText(/unsaved changes/i)).not.toBeInTheDocument();
-
-		await userEvent.clear(screen.getByLabelText(/training day/i));
-		await userEvent.type(screen.getByLabelText(/training day/i), "2800");
-
-		expect(save).toBeEnabled();
-		expect(screen.getByText(/unsaved changes/i)).toBeInTheDocument();
-	});
-
-	it("calls saveGoals with parsed integers, closes the form and shows Saved!", async () => {
+	it("tapping out of a changed field saves the goals as parsed integers, and the form stays open", async () => {
 		const saveGoals = vi.fn().mockResolvedValue({});
 		setupProfile({ saveGoals });
 		renderSettings();
@@ -201,7 +186,27 @@ describe("Settings — goals row", () => {
 
 		await userEvent.clear(screen.getByLabelText(/training day/i));
 		await userEvent.type(screen.getByLabelText(/training day/i), "2800");
-		await userEvent.click(screen.getByRole("button", { name: /save goals/i }));
+		await userEvent.click(screen.getByLabelText(/rest day/i));
+
+		await waitFor(() =>
+			expect(saveGoals).toHaveBeenCalledWith({
+				calorieTargetTraining: 2800,
+				calorieTargetRest: 2000,
+				proteinTarget: 180,
+			}),
+		);
+		expect(screen.getByLabelText(/training day/i)).toBeInTheDocument();
+	});
+
+	it("Done saves the goals, closes the form and shows Saved!", async () => {
+		const saveGoals = vi.fn().mockResolvedValue({});
+		setupProfile({ saveGoals });
+		renderSettings();
+		await openGoals();
+
+		await userEvent.clear(screen.getByLabelText(/training day/i));
+		await userEvent.type(screen.getByLabelText(/training day/i), "2800");
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 
 		await waitFor(() =>
 			expect(saveGoals).toHaveBeenCalledWith({
@@ -214,14 +219,17 @@ describe("Settings — goals row", () => {
 		expect(screen.queryByLabelText(/training day/i)).not.toBeInTheDocument();
 	});
 
-	it("Cancel closes the form without saving", async () => {
+	it("Done with nothing changed closes the form without saving", async () => {
 		const saveGoals = vi.fn();
 		setupProfile({ saveGoals });
 		renderSettings();
 		await openGoals();
-		await userEvent.click(screen.getByRole("button", { name: /^cancel$/i }));
-		expect(screen.queryByLabelText(/training day/i)).not.toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		await waitFor(() =>
+			expect(screen.queryByLabelText(/training day/i)).not.toBeInTheDocument(),
+		);
 		expect(saveGoals).not.toHaveBeenCalled();
+		expect(screen.queryByText(/saved!/i)).not.toBeInTheDocument();
 	});
 
 	it("shows the hook error inside the open form", async () => {
@@ -1355,9 +1363,7 @@ describe("Settings — steps goal row", () => {
 		expect(input).toHaveValue(8000);
 		await userEvent.clear(input);
 		await userEvent.type(input, "12000");
-		await userEvent.click(
-			screen.getByRole("button", { name: /save steps goal/i }),
-		);
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 
 		await waitFor(() =>
 			expect(saveGoals).toHaveBeenCalledWith({

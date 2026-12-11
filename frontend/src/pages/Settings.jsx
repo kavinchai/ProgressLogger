@@ -57,7 +57,7 @@ function signInMethods(data) {
 
 export default function Settings() {
 	const navigate = useNavigate();
-	const { goals, loading, saving, error, saveGoals } = useUserProfile();
+	const { goals, loading, error, saveGoals } = useUserProfile();
 	const { unit, toggleUnit } = useWeightUnit();
 	const { mode: themeMode, setMode: setThemeMode } = useTheme();
 	const username = useAuthStore((s) => s.username);
@@ -127,7 +127,6 @@ export default function Settings() {
 				>
 					<GoalsForm
 						goals={goals}
-						saving={saving}
 						error={error}
 						saveGoals={saveGoals}
 						onSaved={() => finishRow("goals")}
@@ -150,7 +149,6 @@ export default function Settings() {
 				>
 					<StepsGoalForm
 						goals={goals}
-						saving={saving}
 						error={error}
 						saveGoals={saveGoals}
 						onSaved={() => finishRow("steps")}

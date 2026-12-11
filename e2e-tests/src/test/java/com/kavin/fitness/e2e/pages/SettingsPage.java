@@ -18,7 +18,8 @@ public class SettingsPage {
     private static final String TRAINING_INPUT = "#calorieTargetTraining";
     private static final String REST_INPUT = "#calorieTargetRest";
     private static final String PROTEIN_INPUT = "#proteinTarget";
-    private static final String SAVE_GOALS = "button:has-text(\"Save Goals\")";
+    // The goals save as you go; Done saves anything left and closes the form.
+    private static final String SAVE_GOALS = ".settings-form button:text-is(\"Done\")";
     private static final String SAVED_MESSAGE = ".settings-saved:has-text(\"Saved!\")";
     private static final String UNIT_GROUP = "[role='group'][aria-label='Weight Unit']";
     private static final String THEME_GROUP = "[role='group'][aria-label='Theme']";

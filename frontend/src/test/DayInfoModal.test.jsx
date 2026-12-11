@@ -41,7 +41,7 @@ describe("DayInfoModal — new entry", () => {
 		expect(screen.getByRole("option", { name: "Rest" })).toBeInTheDocument();
 	});
 
-	it("Cancel button calls onClose", async () => {
+	it("Done with nothing changed closes without saving", async () => {
 		render(
 			<DayInfoModal
 				prefillDate="2026-01-05"
@@ -49,8 +49,9 @@ describe("DayInfoModal — new entry", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		await userEvent.click(screen.getByRole("button", { name: /cancel/i }));
-		expect(onClose).toHaveBeenCalledTimes(1);
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+		expect(api.post).not.toHaveBeenCalled();
 	});
 
 	it("successful submit POSTs correct payload, calls onSaved and onClose", async () => {
@@ -64,7 +65,7 @@ describe("DayInfoModal — new entry", () => {
 			/>,
 		);
 		await userEvent.selectOptions(screen.getByRole("combobox"), "rest");
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 
 		await waitFor(() => {
 			expect(api.post).toHaveBeenCalledWith("/nutrition", {
@@ -88,12 +89,14 @@ describe("DayInfoModal — new entry", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.selectOptions(screen.getByRole("combobox"), "rest");
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 
 		await waitFor(() =>
 			expect(screen.getByText(/already logged/i)).toBeInTheDocument(),
 		);
 		expect(onSaved).not.toHaveBeenCalled();
+		expect(onClose).not.toHaveBeenCalled();
 	});
 });
 
@@ -113,7 +116,8 @@ describe("DayInfoModal — editing existing entry", () => {
 		render(
 			<DayInfoModal existing={existing} onClose={onClose} onSaved={onSaved} />,
 		);
-		await userEvent.click(screen.getByRole("button", { name: /^save$/i }));
+		await userEvent.selectOptions(screen.getByRole("combobox"), "training");
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 
 		await waitFor(() => {
 			expect(api.post).toHaveBeenCalledWith(
@@ -127,7 +131,7 @@ describe("DayInfoModal — editing existing entry", () => {
 });
 
 describe("DayInfoModal — double submit", () => {
-	it("sends one request when the form is submitted again while saving", () => {
+	it("sends one request when the form is submitted again while saving", async () => {
 		api.post.mockReturnValue(new Promise(() => {}));
 		const { container } = render(
 			<DayInfoModal
@@ -136,9 +140,14 @@ describe("DayInfoModal — double submit", () => {
 				onSaved={vi.fn()}
 			/>,
 		);
+		fireEvent.change(screen.getByRole("combobox"), {
+			target: { value: "rest" },
+		});
 		const form = container.querySelector("form");
 		fireEvent.submit(form);
 		fireEvent.submit(form);
+		await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+		await new Promise((r) => setTimeout(r, 0));
 		expect(api.post).toHaveBeenCalledTimes(1);
 	});
 });

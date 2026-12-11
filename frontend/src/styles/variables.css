@@ -12,6 +12,9 @@
 	--border-dim: #eeeff2;
 	--hover-bg: #eeeff2;
 	--active-bg: #e4e5ea;
+	/* Segmented control: Apple's light track and white thumb. */
+	--seg-track: rgba(118, 118, 128, 0.12);
+	--seg-thumb: #ffffff;
 
 	/* ── Accent (indigo) ── */
 	--accent: #4f46e5;
@@ -117,6 +120,9 @@
 	--border-dim: #1f2127;
 	--hover-bg: #1e2026;
 	--active-bg: #262830;
+	/* Apple's dark segmented control: the thumb is lighter than the track. */
+	--seg-track: rgba(118, 118, 128, 0.24);
+	--seg-thumb: #636366;
 
 	--accent: #818cf8;
 	--accent-soft: #25244d;
