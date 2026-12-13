@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { Pencil } from "lucide-react";
 import api from "../api";
 import { errorMessage } from "../utils/errors";
 import { tapSuccess } from "../native/haptics";
+import { formatDayLabel } from "../utils/date";
 import Modal from "./Modal";
 import ExerciseListEditor from "./ExerciseListEditor";
 import useWeightUnit from "../hooks/useWeightUnit";
@@ -39,6 +41,20 @@ async function closeNames(exercises) {
 	return found.filter(Boolean);
 }
 
+/** Your last `n` workout names, newest first, each once (any capitals). */
+function recentNames(workouts, n = 4) {
+	const seen = new Set();
+	return (Array.isArray(workouts) ? workouts : [])
+		.filter((w) => w.sessionName?.trim())
+		.sort((a, b) => b.sessionDate.localeCompare(a.sessionDate))
+		.map((w) => w.sessionName.trim())
+		.filter((name) => {
+			const key = name.toLowerCase();
+			return !seen.has(key) && seen.add(key);
+		})
+		.slice(0, n);
+}
+
 const liftKey = (name) => canonicalExerciseName(name).trim().toLowerCase();
 
 /**
@@ -67,6 +83,7 @@ export default function WorkoutBuilderModal({
 	// Close names found on Save, waiting for "use existing" or "save as typed".
 	const [similar, setSimilar] = useState(null);
 	const { data: workouts } = useWorkouts();
+	const recent = recentNames(workouts);
 	const { data: weights, refetch: refetchWeights } = useWeightLog();
 	const bodyWeight = bodyWeightOn(weights, date);
 	const lastSetsFor = (name) =>
@@ -179,18 +196,56 @@ export default function WorkoutBuilderModal({
 				{err && <div className="modal-error">{err}</div>}
 
 				{!isAdding && (
-					<div className="modal-field">
-						<label className="modal-label" htmlFor="workout-session-name">
-							Session Name
-						</label>
-						<input
-							id="workout-session-name"
-							className="modal-input"
-							type="text"
-							placeholder="e.g. Push, Pull, Legs"
-							value={sessionName}
-							onChange={(e) => setSessionName(e.target.value)}
-						/>
+					<div className="wbm-title">
+						{/* Tapping the title, pencil included, edits it. The hidden copy of
+						    the text sizes the box, so the pencil sits right after the name. */}
+						<div
+							className="wbm-title-row"
+							onClick={(e) => e.currentTarget.querySelector("input").focus()}
+						>
+							<span
+								className="wbm-title-field"
+								data-value={sessionName || "Name this workout"}
+							>
+								<input
+									id="workout-session-name"
+									className="wbm-title-input"
+									type="text"
+									aria-label="Session Name"
+									placeholder="Name this workout"
+									autoComplete="off"
+									value={sessionName}
+									onChange={(e) => setSessionName(e.target.value)}
+								/>
+							</span>
+							<Pencil
+								className="wbm-title-pencil"
+								size={19}
+								aria-hidden="true"
+							/>
+						</div>
+						{sessionName.trim() ? (
+							<p className="wbm-title-date">{formatDayLabel(date)}</p>
+						) : (
+							recent.length > 0 && (
+								<div
+									className="wbm-recent"
+									role="group"
+									aria-label="Recent workout names"
+								>
+									{recent.map((name) => (
+										<button
+											key={name}
+											type="button"
+											className="wbm-recent-chip"
+											onClick={() => setSessionName(name)}
+										>
+											{name}
+										</button>
+									))}
+								</div>
+							)
+						)}
 					</div>
 				)}
 

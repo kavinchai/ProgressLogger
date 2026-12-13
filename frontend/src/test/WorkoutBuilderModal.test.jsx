@@ -229,10 +229,7 @@ describe("WorkoutBuilderModal — form submission", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		await userEvent.type(
-			screen.getByPlaceholderText(/push, pull, legs/i),
-			"Push",
-		);
+		await userEvent.type(screen.getByLabelText("Session Name"), "Push");
 
 		await userEvent.type(
 			screen.getByPlaceholderText(/exercise name/i),
@@ -570,6 +567,55 @@ describe("WorkoutBuilderModal — name matching", () => {
 		await waitFor(() => expect(api.post).toHaveBeenCalled());
 		expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
 		expect(screen.queryByText(/did you mean/i)).not.toBeInTheDocument();
+	});
+});
+
+describe("WorkoutBuilderModal — naming the workout", () => {
+	const named = (id, sessionDate, sessionName) => ({
+		id,
+		sessionDate,
+		sessionName,
+		exerciseSets: [],
+	});
+
+	it("offers your recent workout names, newest first; tapping one names it", async () => {
+		api.get.mockImplementation((url) =>
+			Promise.resolve({
+				data:
+					url === "/workouts"
+						? [
+								named(1, "2026-01-01", "Legs"),
+								named(2, "2026-01-04", "pull"),
+								named(3, "2026-01-03", "Push"),
+								named(4, "2026-01-02", "Pull"),
+								named(5, "2026-01-05", null),
+							]
+						: [],
+			}),
+		);
+		api.post.mockResolvedValue({});
+		render(
+			<WorkoutBuilderModal
+				prefillDate="2026-01-06"
+				onClose={onClose}
+				onSaved={onSaved}
+			/>,
+		);
+
+		const recent = await screen.findByRole("group", {
+			name: "Recent workout names",
+		});
+		expect(
+			within(recent)
+				.getAllByRole("button")
+				.map((b) => b.textContent),
+		).toEqual(["pull", "Push", "Legs"]);
+
+		await userEvent.click(within(recent).getByRole("button", { name: "Push" }));
+		expect(screen.getByLabelText("Session Name")).toHaveValue("Push");
+		expect(
+			screen.queryByRole("group", { name: "Recent workout names" }),
+		).not.toBeInTheDocument();
 	});
 });
 

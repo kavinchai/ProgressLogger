@@ -4,6 +4,89 @@
 	gap: 14px;
 }
 
+/* The workout's name: a big title with a pencil, and your recent names as
+   chips while it has none. */
+.wbm-title-row {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	cursor: text;
+}
+
+/* Sized by a hidden copy of its text, so the pencil follows the name. */
+.wbm-title-field {
+	display: inline-grid;
+	min-width: 0;
+	max-width: calc(100% - 27px);
+	font-size: 24px;
+	font-weight: var(--fw-bold);
+	line-height: 1.25;
+}
+
+.wbm-title-field::after {
+	content: attr(data-value) " ";
+	grid-area: 1 / 1;
+	visibility: hidden;
+	white-space: pre;
+	overflow: hidden;
+}
+
+.wbm-title-input,
+.wbm-title-input:focus {
+	grid-area: 1 / 1;
+	width: 100%;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	outline: none;
+	background: transparent;
+	font: inherit;
+	/* Phones force inputs to 16px so iOS won't zoom (global.css); the title is
+	   bigger than that, so it can keep its own size. */
+	font-size: inherit !important;
+	color: var(--fg);
+	text-overflow: ellipsis;
+}
+
+.wbm-title-input::placeholder {
+	color: var(--muted);
+	opacity: 0.75;
+}
+
+.wbm-title-pencil {
+	flex: none;
+	color: var(--accent);
+}
+
+.wbm-title-row:focus-within .wbm-title-pencil {
+	opacity: 0;
+}
+
+.wbm-title-date {
+	margin: 2px 0 0;
+	font-size: 14px;
+	color: var(--muted);
+}
+
+.wbm-recent {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	margin-top: 10px;
+}
+
+.wbm-recent-chip {
+	padding: 6px 14px;
+	border: 0.5px solid var(--border-strong);
+	border-radius: 999px;
+	background: var(--bg-card);
+	color: var(--fg);
+	font: inherit;
+	font-size: 15px;
+	line-height: 1.2;
+	cursor: pointer;
+}
+
 .wbm-exercises {
 	display: flex;
 	flex-direction: column;
