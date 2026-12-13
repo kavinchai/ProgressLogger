@@ -2,11 +2,24 @@ import { useState } from "react";
 import { Check } from "lucide-react";
 import api from "../api";
 import SwipeRow from "./SwipeRow";
-import { Switch } from "./ios/Ios";
+import { SegmentedControl, Switch } from "./ios/Ios";
 import useWeightUnit from "../hooks/useWeightUnit";
 import { formatDayLabel, localDateStr } from "../utils/date";
 import { errorMessage } from "../utils/errors";
-import { isBodyweightExercise, setRows } from "../utils/workout";
+import {
+	hasAddedWeight,
+	isBodyweightExercise,
+	setRows,
+} from "../utils/workout";
+import {
+	KINDS,
+	clock,
+	digitsToSeconds,
+	distanceUnit,
+	exerciseKind,
+	formatDigits,
+	fromMeters,
+} from "../utils/activity";
 import "./SetTable.css";
 
 const round1 = (n) => Math.round(n * 10) / 10;
@@ -20,6 +33,32 @@ function lastLabel(set, toDisplay) {
 	const added = Number(set.addedWeightLbs) || 0;
 	return `${added > 0 ? `BW+${toDisplay(added)}` : "BW"} × ${set.reps}`;
 }
+
+/** "1:00 +25" for a hold, "3 mi · 27:44" for a run. */
+function lastActivityLabel(set, toDisplay, dUnit) {
+	if (!set) return "—";
+	if (set.distanceMeters != null) {
+		const d = `${fromMeters(set.distanceMeters, dUnit)} ${dUnit}`;
+		return set.durationSeconds == null
+			? d
+			: `${d} · ${clock(set.durationSeconds)}`;
+	}
+	const added = Number(set.addedWeightLbs) || 0;
+	return `${clock(set.durationSeconds)}${added > 0 ? ` +${toDisplay(added)}` : ""}`;
+}
+
+/** The box that makes a set count: reps, a hold's time or a distance. */
+const MAIN = { lift: "reps", time: "time", distance: "distance" };
+
+/** Whether `value` in a kind's main box is something to log. */
+function filled(kind, value) {
+	if (kind === "time") return digitsToSeconds(value) > 0;
+	return parseFloat(value) > 0;
+}
+
+/** Only digits, so a time types like a timer: "2744" shows 27:44. */
+const timeDigits = (v) =>
+	String(v).replace(/\D/g, "").replace(/^0+/, "").slice(0, 6);
 
 function loggedLabel(logDate) {
 	if (logDate === localDateStr(new Date())) return "logged today";
@@ -43,7 +82,14 @@ export default function SetTable({
 }) {
 	const { unit, toDisplay, fromDisplay } = useWeightUnit();
 	const [menuFor, setMenuFor] = useState(null);
-	const bodyweight = isBodyweightExercise(exercise, lastSets);
+	// The grey box being typed into: it shows empty (last time's number as its
+	// hint) until something is typed, and goes back to grey if nothing is.
+	const [cleared, setCleared] = useState(null);
+	const kind = exerciseKind(exercise, lastSets);
+	const dUnit = distanceUnit(exercise.exerciseName, unit);
+	const addedOn = kind === "time" && hasAddedWeight(exercise, lastSets);
+	const bodyweight =
+		kind === "lift" && isBodyweightExercise(exercise, lastSets);
 	const rows = setRows(exercise, lastSets, unit);
 	const bwShown = bodyWeight ? round1(toDisplay(bodyWeight.weightLbs)) : null;
 
@@ -60,25 +106,64 @@ export default function SetTable({
 	/** Change set `i`, first copying in the numbers it shows if it has none. */
 	function editSet(i, patch) {
 		const row = rows[i];
-		const own = typedAny(row.set)
-			? {}
-			: {
-					weightLbs: String(row.value.weightLbs ?? ""),
-					reps: String(row.value.reps ?? ""),
-					...(bodyweight && { added: String(row.value.added ?? "") }),
-				};
+		let own = {};
+		if (typedAny(row.set)) own = {};
+		else if (kind !== "lift")
+			own = Object.fromEntries(
+				Object.entries(row.value).map(([k, v]) => [k, String(v ?? "")]),
+			);
+		else
+			own = {
+				weightLbs: String(row.value.weightLbs ?? ""),
+				reps: String(row.value.reps ?? ""),
+				...(bodyweight && { added: String(row.value.added ?? "") }),
+			};
 		patchSet(i, { ...own, ...patch });
 	}
 
-	/** Type `value` into `field` of set `i`. A set counts (ticks) once it has reps. */
+	/** Type `value` into `field` of set `i`. A set counts (ticks) once it has reps (a time, a distance). */
 	function typeInto(i, field, value) {
-		const reps = field === "reps" ? value : shown(rows[i], "reps");
-		editSet(i, { [field]: value, done: Number(reps) > 0 });
+		const main = MAIN[kind];
+		const v = field === main ? value : shown(rows[i], main);
+		editSet(i, { [field]: value, done: filled(kind, v) });
 	}
 
 	/** What a box shows: the set's own number once it has any, else last time's. */
 	const shown = (row, field) =>
 		typedAny(row.set) ? row.set[field] : row.value[field];
+
+	/** Value, hint and handlers for the `field` box of row `i`. */
+	function cellProps(i, row, field) {
+		const key = `${i}:${field}`;
+		const empty = cleared === key;
+		const isTime = field === "time";
+		const show = isTime ? formatDigits : (v) => v;
+		return {
+			value: empty ? "" : show(shown(row, field) ?? ""),
+			placeholder:
+				show((empty ? shown(row, field) : row.ghost?.[field]) ?? "") ||
+				(isTime ? "0:00" : "0"),
+			onFocus: () => !row.ticked && setCleared(key),
+			onBlur: () => setCleared(null),
+			onChange: (e) => {
+				setCleared(null);
+				typeInto(
+					i,
+					field,
+					isTime ? timeDigits(e.target.value) : e.target.value,
+				);
+			},
+		};
+	}
+
+	/** Picking what the exercise logs starts its sets over. */
+	function setKind(next) {
+		onChange((prev) => ({ ...prev, kind: next, sets: [blankSet(1)] }));
+	}
+
+	function setAddedWeight(on) {
+		onChange((prev) => ({ ...prev, addedWeight: on }));
+	}
 
 	function setBodyweight(on) {
 		onChange((prev) => ({ ...prev, bodyweight: on }));
@@ -94,12 +179,31 @@ export default function SetTable({
 	}
 
 	return (
-		<div className="st">
+		<div className={`st st--${kind}${addedOn ? " st--added" : ""}`}>
+			<SegmentedControl
+				label="Logs"
+				options={KINDS}
+				value={kind}
+				onChange={setKind}
+				className="st-kind"
+			/>
 			<div className="st-head" aria-hidden="true">
 				<span>Set</span>
 				<span>Last time</span>
-				<span>{unit}</span>
-				<span>Reps</span>
+				{kind === "lift" && (
+					<>
+						<span>{unit}</span>
+						<span>Reps</span>
+					</>
+				)}
+				{kind === "time" && <span>Time</span>}
+				{addedOn && <span>+{unit}</span>}
+				{kind === "distance" && (
+					<>
+						<span>{dUnit}</span>
+						<span>Time</span>
+					</>
+				)}
 				<span />
 			</div>
 			{rows.map((row, i) => {
@@ -108,7 +212,16 @@ export default function SetTable({
 				const added = Number(row.value.added) || 0;
 				const ghost = row.ticked ? "" : " st-cell--ghost";
 				// Nothing to log until the set has reps (a ticked set can be unticked).
-				const canTick = row.ticked || Number(row.value.reps) > 0;
+				const canTick = row.ticked || filled(kind, row.value[MAIN[kind]]);
+				const timeBox = (
+					<input
+						className={"st-cell" + ghost}
+						type="text"
+						inputMode="numeric"
+						aria-label={`Set ${n} time`}
+						{...cellProps(i, row, "time")}
+					/>
+				);
 				return (
 					<div key={i}>
 						<SwipeRow
@@ -119,9 +232,37 @@ export default function SetTable({
 							<div className={"st-row" + (row.ticked ? " st-row--done" : "")}>
 								<span className="st-num">{n}</span>
 								<span className="st-last">
-									{lastLabel(lastSets[i], toDisplay)}
+									{kind === "lift"
+										? lastLabel(lastSets[i], toDisplay)
+										: lastActivityLabel(lastSets[i], toDisplay, dUnit)}
 								</span>
-								{bodyweight ? (
+								{kind === "time" && timeBox}
+								{addedOn && (
+									<input
+										className={"st-cell" + ghost}
+										type="number"
+										inputMode="decimal"
+										step="0.5"
+										min="0"
+										aria-label={`Set ${n} added weight`}
+										{...cellProps(i, row, "added")}
+									/>
+								)}
+								{kind === "distance" && (
+									<>
+										<input
+											className={"st-cell" + ghost}
+											type="number"
+											inputMode="decimal"
+											step="0.01"
+											min="0"
+											aria-label={`Set ${n} distance`}
+											{...cellProps(i, row, "distance")}
+										/>
+										{timeBox}
+									</>
+								)}
+								{kind !== "lift" ? null : bodyweight ? (
 									<button
 										type="button"
 										aria-label={`Set ${n} weight`}
@@ -150,21 +291,19 @@ export default function SetTable({
 										step="0.5"
 										min="0"
 										aria-label={`Set ${n} weight`}
-										placeholder={row.ghost?.weightLbs || "0"}
-										value={shown(row, "weightLbs")}
-										onChange={(e) => typeInto(i, "weightLbs", e.target.value)}
+										{...cellProps(i, row, "weightLbs")}
 									/>
 								)}
-								<input
-									className={"st-cell" + ghost}
-									type="number"
-									inputMode="numeric"
-									min="0"
-									aria-label={`Set ${n} reps`}
-									placeholder={row.ghost?.reps || "0"}
-									value={shown(row, "reps")}
-									onChange={(e) => typeInto(i, "reps", e.target.value)}
-								/>
+								{kind === "lift" && (
+									<input
+										className={"st-cell" + ghost}
+										type="number"
+										inputMode="numeric"
+										min="0"
+										aria-label={`Set ${n} reps`}
+										{...cellProps(i, row, "reps")}
+									/>
+								)}
 								<button
 									type="button"
 									className="st-check"
@@ -195,16 +334,28 @@ export default function SetTable({
 					</div>
 				);
 			})}
-			<BodyWeightLine
-				on={bodyweight}
-				onToggle={setBodyweight}
-				bodyWeight={bodyWeight}
-				shown={bwShown}
-				unit={unit}
-				date={date}
-				fromDisplay={fromDisplay}
-				onWeightLogged={onWeightLogged}
-			/>
+			{kind === "time" && (
+				<div className="st-bw-row">
+					<span className="st-bw-line">Added Weight</span>
+					<Switch
+						checked={addedOn}
+						onChange={setAddedWeight}
+						label="Added Weight"
+					/>
+				</div>
+			)}
+			{kind === "lift" && (
+				<BodyWeightLine
+					on={bodyweight}
+					onToggle={setBodyweight}
+					bodyWeight={bodyWeight}
+					shown={bwShown}
+					unit={unit}
+					date={date}
+					fromDisplay={fromDisplay}
+					onWeightLogged={onWeightLogged}
+				/>
+			)}
 			<button type="button" className="btn btn-sm wbm-add-set" onClick={addSet}>
 				+ Set
 			</button>
@@ -213,7 +364,7 @@ export default function SetTable({
 }
 
 function typedAny(set) {
-	return [set.reps, set.weightLbs, set.added].some(
+	return [set.reps, set.weightLbs, set.added, set.time, set.distance].some(
 		(v) => v != null && v !== "",
 	);
 }

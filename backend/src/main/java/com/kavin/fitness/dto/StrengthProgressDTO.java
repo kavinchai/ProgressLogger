@@ -20,6 +20,9 @@ public class StrengthProgressDTO {
     /** Ranked by reps rather than weight (pull-ups, dips): most of its sets are bodyweight. */
     private boolean bodyweight;
 
+    /** "lift", "time" (a hold: one entry per day, its longest) or "distance" (a run, walk, swim). */
+    private String kind;
+
     @Getter
     @Setter
     @NoArgsConstructor
@@ -30,5 +33,8 @@ public class StrengthProgressDTO {
         private int setCount;
         private String repScheme; // e.g. "6/6/6/5/3"
         private int maxReps; // most reps in one set
+        private BigDecimal distanceMeters; // distance: the day's total
+        private Integer durationSeconds; // time: the longest hold; distance: the day's total time
+        private BigDecimal addedWeightLbs; // time: the weight on the longest hold
     }
 }

@@ -398,3 +398,148 @@ describe("exercisesToPayload — deleted sets", () => {
 		expect(out[0].sets).toEqual([{ setNumber: 1, reps: 4, weightLbs: 185 }]);
 	});
 });
+
+describe("runs, walks and timed holds", () => {
+	it("re-saving a logged hold or run keeps a blank weight or time blank, not the set above's", () => {
+		const form = exercisesToForm([
+			{
+				exerciseName: "Plank",
+				sets: [
+					{ setNumber: 1, durationSeconds: 90, addedWeightLbs: 25 },
+					{ setNumber: 2, durationSeconds: 60, addedWeightLbs: null },
+				],
+			},
+			{
+				exerciseName: "Run",
+				sets: [
+					{ setNumber: 1, distanceMeters: 1609.3, durationSeconds: 480 },
+					{ setNumber: 2, distanceMeters: 1609.3, durationSeconds: null },
+				],
+			},
+		]);
+		const [plank, run] = exercisesToPayload(form);
+		expect(plank.sets.map((s) => s.addedWeightLbs)).toEqual([25, null]);
+		expect(run.sets.map((s) => s.durationSeconds)).toEqual([480, null]);
+	});
+
+	const LAST_PLANK = [
+		{
+			setNumber: 1,
+			reps: 0,
+			weightLbs: 25,
+			durationSeconds: 60,
+			addedWeightLbs: 25,
+		},
+		{ setNumber: 2, reps: 0, weightLbs: 0, durationSeconds: 45 },
+	];
+	const LAST_RUN = [
+		{
+			setNumber: 1,
+			reps: 0,
+			weightLbs: 0,
+			distanceMeters: 4828,
+			durationSeconds: 1664,
+		},
+	];
+
+	it("a hold's rows show last time's time and weight as the ghost", () => {
+		const rows = setRows({ exerciseName: "Plank", sets: [] }, LAST_PLANK);
+		expect(rows[0].value).toMatchObject({ time: "100", added: "25" });
+		expect(rows[1].value).toMatchObject({ time: "45", added: "" });
+	});
+
+	it("saves a ticked hold as its time, with added weight only when switched on", () => {
+		const ex = {
+			exerciseName: "Plank",
+			sets: [{ setNumber: 1, time: "50", added: "25", done: true }],
+		};
+		const [on] = exercisesToPayload([{ ...ex, addedWeight: true }], "lbs", {
+			lastSetsFor: () => LAST_PLANK,
+		});
+		expect(on.sets[0]).toEqual({
+			setNumber: 1,
+			reps: 0,
+			weightLbs: 0,
+			durationSeconds: 50,
+			addedWeightLbs: 25,
+		});
+		const [off] = exercisesToPayload([{ ...ex, addedWeight: false }], "lbs", {
+			lastSetsFor: () => LAST_PLANK,
+		});
+		expect(off.sets[0].addedWeightLbs).toBeNull();
+	});
+
+	it("saves a run's distance in meters and its time; time can be left out", () => {
+		const [run, walk] = exercisesToPayload(
+			[
+				{
+					exerciseName: "Run",
+					sets: [{ setNumber: 1, distance: "3", time: "2744", done: true }],
+				},
+				{
+					exerciseName: "Walk",
+					sets: [{ setNumber: 1, distance: "1", time: "", done: true }],
+				},
+			],
+			"lbs",
+			{ lastSetsFor: () => [] },
+		);
+		expect(run.sets).toEqual([
+			{
+				setNumber: 1,
+				reps: 0,
+				weightLbs: 0,
+				distanceMeters: 4828,
+				durationSeconds: 1664,
+			},
+		]);
+		expect(walk.sets[0]).toMatchObject({
+			distanceMeters: 1609.3,
+			durationSeconds: null,
+		});
+		const ghost = setRows({ exerciseName: "Run", sets: [] }, LAST_RUN, "kg");
+		expect(ghost[0].value).toMatchObject({ distance: "4.83", time: "2744" });
+	});
+
+	it("loads a saved run or hold back into the form as its kind", () => {
+		const [run, plank] = exercisesToForm([
+			{ exerciseName: "Run", sets: LAST_RUN },
+			{ exerciseName: "Plank", sets: LAST_PLANK },
+		]);
+		expect(run).toMatchObject({
+			kind: "distance",
+			sets: [{ setNumber: 1, distance: "3", time: "2744" }],
+		});
+		expect(plank).toMatchObject({
+			kind: "time",
+			addedWeight: true,
+			sets: [
+				{ time: "100", added: "25" },
+				{ time: "45", added: "" },
+			],
+		});
+	});
+
+	it("groups a day's run or hold under its name alone", () => {
+		const groups = groupByExercise([
+			{
+				exerciseName: "Plank",
+				setNumber: 2,
+				reps: 0,
+				weightLbs: 0,
+				durationSeconds: 45,
+			},
+			{
+				exerciseName: "Plank",
+				setNumber: 1,
+				reps: 0,
+				weightLbs: 25,
+				durationSeconds: 60,
+				addedWeightLbs: 25,
+			},
+		]);
+		expect(groups).toHaveLength(1);
+		expect(groups[0]).toMatchObject({ name: "Plank", kind: "time" });
+		expect(groups[0].sets.map((s) => s.setNumber)).toEqual([1, 2]);
+	});
+});

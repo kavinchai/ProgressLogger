@@ -781,3 +781,14 @@ html:not(.ios-app) .lb-grid {
 .lb-view {
 	margin-bottom: var(--space-md);
 }
+
+/* Lifts · Runs · Holds, above the board. */
+.lb-kind {
+	margin-bottom: var(--space-sm);
+}
+
+/* Keeps the height it has with the period switch, so the list doesn't jump
+   on the weekly board, which has none. */
+.lb-board-head--steady {
+	min-height: 57px;
+}

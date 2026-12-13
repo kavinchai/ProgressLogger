@@ -214,6 +214,39 @@ describe("SharedCalendar — day panel", () => {
 		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 	});
 
+	it("a friend's run shows its distance and time, not 0 reps", async () => {
+		const user = userEvent.setup();
+		mockApiGet.mockResolvedValue({
+			data: {
+				totalUsers: 1,
+				entries: [
+					{
+						username: "dana",
+						sessionDate: TODAY,
+						sets: [
+							{
+								exerciseName: "Run",
+								setNumber: 1,
+								reps: 0,
+								weightLbs: 0,
+								distanceMeters: 4828,
+								durationSeconds: 1664,
+							},
+						],
+					},
+				],
+			},
+		});
+		renderCalendar();
+		const panel = await screen.findByRole("region", { name: /day details/i });
+		await user.click(within(panel).getByRole("button", { name: /dana/ }));
+		expect(
+			within(panel)
+				.getAllByTestId("set-pill")
+				.map((p) => p.textContent),
+		).toEqual(["3 mi · 27:44"]);
+	});
+
 	it("shows the session name instead of exercise names when there is one", async () => {
 		mockApiGet.mockResolvedValue({
 			data: {

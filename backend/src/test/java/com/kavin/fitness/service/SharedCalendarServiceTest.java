@@ -50,43 +50,39 @@ class SharedCalendarServiceTest {
     }
 
     private static void addSet(
-            WorkoutSession s, String name, String weight, String miles, Integer seconds) {
+            WorkoutSession s, String name, String weight, String meters, Integer seconds) {
         ExerciseSet e = new ExerciseSet();
         e.setSession(s);
         e.setExerciseName(name);
         e.setSetNumber(1);
         e.setReps(5);
         e.setWeightLbs(new BigDecimal(weight));
-        e.setDistanceMiles(miles == null ? null : new BigDecimal(miles));
+        e.setDistanceMeters(meters == null ? null : new BigDecimal(meters));
         e.setDurationSeconds(seconds);
         s.getExerciseSets().add(e);
     }
 
     @Test
-    void getCalendar_showsOnlyLifts_andDropsCardioOnlySessions() {
+    void getCalendar_showsRunsAndHoldsAlongsideLifts_andARunOnlyDayCounts() {
         WorkoutSession mixed = session(1, LocalDate.of(2026, 10, 1));
         addSet(mixed, "Squats", "225", null, null);
-        addSet(mixed, "Run", "0", "3.10", 1600);
+        addSet(mixed, "Run", "0", "4988.9", 1600);
         WorkoutSession runOnly = session(2, LocalDate.of(2026, 10, 2));
-        addSet(runOnly, "Run", "0", "2.00", 1000);
-        WorkoutSession liftsOnly = session(3, LocalDate.of(2026, 10, 3));
-        addSet(liftsOnly, "Bench Press", "185", null, null);
+        addSet(runOnly, "Run", "0", "3218.7", 1000);
         when(friendService.circleIds("alice")).thenReturn(Set.of(1L));
         when(userRepository.findByShareCalendarTrue()).thenReturn(List.of(alice));
         when(workoutSessionRepository.findByUserIdInWithSetsOrderByDateDesc(anyList()))
-                .thenReturn(List.of(mixed, runOnly, liftsOnly));
+                .thenReturn(List.of(mixed, runOnly));
 
         SharedCalendarDTO dto = sharedCalendarService.getCalendar("alice");
 
         assertEquals(
-                List.of(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 3)),
+                List.of(LocalDate.of(2026, 10, 1), LocalDate.of(2026, 10, 2)),
                 dto.getEntries().stream().map(SharedCalendarDTO.Entry::getSessionDate).toList());
-        assertEquals(
-                List.of("Squats"),
-                dto.getEntries().get(0).getSets().stream()
-                        .map(SharedCalendarDTO.Set::getExerciseName)
-                        .toList());
-        assertEquals(1, dto.getEntries().get(1).getSets().size());
+        SharedCalendarDTO.Set run = dto.getEntries().get(0).getSets().get(0);
+        assertEquals("Run", run.getExerciseName());
+        assertEquals(new BigDecimal("4988.9"), run.getDistanceMeters());
+        assertEquals(1600, run.getDurationSeconds());
     }
 
     @Test

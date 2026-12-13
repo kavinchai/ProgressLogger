@@ -22,6 +22,31 @@ public class LeaderboardDTO {
     private List<ActiveUser> mostActive;
     private List<ActivityPoint> activity; // last 30 days, ending today
     private Me me; // null for anonymous viewers
+    private List<ActivityBoard> runBoards; // Mile, 5K, 10K: fastest, from runs that long or longer
+    private ActivityBoard weekDistance; // runs since Monday, whatever the period
+    private List<ActivityBoard> holdBoards; // longest single hold, per timed exercise
+
+    /** A run or hold board. */
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ActivityBoard {
+        private String name; // "Mile", "5K", "10K", "This Week", or the hold's name
+        private List<ActivityEntry> entries; // top 10
+    }
+
+    @Getter
+    @Setter
+    @NoArgsConstructor
+    @AllArgsConstructor
+    public static class ActivityEntry {
+        private int rank;
+        private String username;
+        private BigDecimal value; // seconds on time boards, meters on This Week
+        private BigDecimal addedWeightLbs; // a weighted hold's weight; null otherwise
+        private LocalDate achievedDate; // null on This Week
+    }
 
     @Getter
     @Setter

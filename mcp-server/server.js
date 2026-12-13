@@ -10,7 +10,15 @@ import {
 	restaurantOrDefault,
 } from "./mealSlots.js";
 import { planExerciseNames } from "./nameMatches.js";
-import { exerciseLines, describeSet, text, todayIn } from "./format.js";
+import {
+	exerciseLines,
+	exercisesMissingNumbers,
+	describeSet,
+	prLine,
+	text,
+	todayIn,
+	toSetPayload,
+} from "./format.js";
 
 // ── Config ──────────────────────────────────────────────────────────────────
 
@@ -101,6 +109,51 @@ function withDedup(apiKey, toolName, handler) {
 // one transport per server.
 
 // `tz` is the user's time zone from the connector URL (?tz=), for "today".
+// One set as Claude sends it: a lift's reps and weight, a run's distance and
+// time, or a hold's time and added weight.
+const setSchema = z.object({
+	setNumber: z
+		.number()
+		.int()
+		.positive()
+		.describe("Set number starting from 1"),
+	reps: z
+		.number()
+		.int()
+		.min(0)
+		.optional()
+		.describe("Reps performed (lifts)"),
+	weightLbs: z
+		.number()
+		.min(0)
+		.optional()
+		.describe("Weight in pounds (lifts)"),
+	distance: z
+		.number()
+		.positive()
+		.optional()
+		.describe("Distance (runs, walks, swims, rides)"),
+	distanceUnit: z
+		.enum(["mi", "km", "m", "yd"])
+		.optional()
+		.describe("Unit of distance; defaults to mi"),
+	durationSeconds: z
+		.number()
+		.int()
+		.positive()
+		.optional()
+		.describe("A run's time or a hold's length, in seconds"),
+	addedWeightLbs: z
+		.number()
+		.min(0)
+		.optional()
+		.describe("Weight added to a timed hold (a plate on a plank)"),
+});
+
+function missingNumbersMessage(names) {
+	return `Nothing saved — every set needs reps (lifts), a distance (runs, walks, swims) or a time (holds). Check: ${names.join(", ")}.`;
+}
+
 function createMcpServer(apiKey, tz) {
 	const api = makeApi(apiKey);
 	const todayStr = () => todayIn(tz);
@@ -161,12 +214,14 @@ function createMcpServer(apiKey, tz) {
 
 	mcp.tool(
 		"log_workout",
-		`Log a strength/lifting workout session. Use ONLY for exercises with reps and weight (e.g. Bench Press, Squat, Deadlift).
-Progress Logger only tracks lifts: runs, walks, cardio, sports and timed holds (e.g. planks) can't be logged — tell the user that instead of logging them.
+		`Log a workout session: lifts (reps and weight), runs, walks, swims and rides (distance, and time if given), and timed holds like planks or dead hangs (time, plus addedWeightLbs for a weighted hold).
+Keep numbers out of the name: "I ran 3 miles in 27:44" is exerciseName "Run" with distance 3, distanceUnit "mi", durationSeconds 1664 — never "Run 3 miles".
 Names are matched to the lifts the user already logs: a clear spelling variant is saved under the existing name (e.g. "lat pull down" → "Lat Pulldowns"). If a name is ambiguous, nothing is logged and the result lists the options — ask the user which they meant, then call again with that exact name (or put the name in keepNames if it's a new lift).
 Examples:
   "5x5 bench press at 135 lbs" → exercises: [{ exerciseName: "Bench Press", sets: [{setNumber:1,reps:5,weightLbs:135}, ...] }]
-  "3 sets of 10 squats at 185 lbs" → exercises: [{ exerciseName: "Squat", sets: [{setNumber:1,reps:10,weightLbs:185}, ...] }]`,
+  "3 sets of 10 squats at 185 lbs" → exercises: [{ exerciseName: "Squat", sets: [{setNumber:1,reps:10,weightLbs:185}, ...] }]
+  "ran a 5k in 26:10" → exercises: [{ exerciseName: "Run", sets: [{setNumber:1,distance:5,distanceUnit:"km",durationSeconds:1570}] }]
+  "plank 1 minute with a 25 lb plate" → exercises: [{ exerciseName: "Plank", sets: [{setNumber:1,durationSeconds:60,addedWeightLbs:25}] }]`,
 		{
 			sessionName: z
 				.string()
@@ -184,25 +239,17 @@ Examples:
 						exerciseName: z
 							.string()
 							.describe(
-								'Name of the strength exercise, e.g. "Bench Press", "Squat", "Deadlift"',
+								'Plain name of the exercise, e.g. "Bench Press", "Run", "Plank" — no numbers in it',
 							),
 						sets: z
 							.array(
-								z.object({
-									setNumber: z
-										.number()
-										.int()
-										.positive()
-										.describe("Set number starting from 1"),
-									reps: z.number().int().min(0).describe("Reps performed"),
-									weightLbs: z.number().min(0).describe("Weight in pounds"),
-								}),
+								setSchema,
 							)
 							.describe("Array of sets for this exercise"),
 					}),
 				)
 				.min(1)
-				.describe("Array of strength exercises performed"),
+				.describe("Array of exercises performed"),
 			keepNames: z
 				.array(z.string())
 				.optional()
@@ -215,6 +262,8 @@ Examples:
 			"log_workout",
 			async ({ sessionName, date, exercises, keepNames }) => {
 				const targetDate = date ?? todayStr();
+				const missing = exercisesMissingNumbers(exercises);
+				if (missing.length) return text(missingNumbersMessage(missing));
 
 				// Point each name at the lift the user already logs, or ask first.
 				const typedNames = [...new Set(exercises.map((e) => e.exerciseName))];
@@ -242,11 +291,7 @@ Examples:
 
 				const mappedExercises = exercises.map((e) => ({
 					exerciseName: plan.names[e.exerciseName],
-					sets: e.sets.map((s) => ({
-						setNumber: s.setNumber,
-						reps: s.reps,
-						weightLbs: s.weightLbs,
-					})),
+					sets: e.sets.map(toSetPayload),
 				}));
 
 				const result = await logExercisesToDate(
@@ -255,18 +300,14 @@ Examples:
 					mappedExercises,
 				);
 
-				const summary = mappedExercises
-					.map((e) => {
-						const setsDesc = e.sets.map((s) => describeSet(s)).join(", ");
-						return `• ${e.exerciseName}: ${setsDesc}`;
-					})
-					.join("\n");
+				// As saved: the server names activities plainly ("Running" → "Run").
+				const summary = exerciseLines(result.exerciseSets).join("\n");
 				const renamedNote = plan.renamed.length
 					? `\n(Used existing names: ${plan.renamed.map((r) => `"${r.from}" → ${r.to}`).join(", ")})`
 					: "";
 
 				return text(
-					`Logged workout${sessionName ? ` "${sessionName}"` : ""} on ${result.sessionDate}:\n${summary}${renamedNote}`,
+					`Logged on ${result.sessionDate}. That day's workout${result.sessionName ? ` "${result.sessionName}"` : ""} now has:\n${summary}${renamedNote}`,
 				);
 			},
 		),
@@ -299,7 +340,7 @@ Examples:
 
 	mcp.tool(
 		"edit_workout",
-		"Edit/update an existing workout session — replace its exercises and sets entirely, or rename it. Use get_workout_by_date or get_today_summary first to find the session ID. Preserves the original session date automatically.",
+		"Edit/update an existing workout session — replace its exercises and sets entirely, or rename it. Use get_workout_by_date or get_today_summary first to find the session ID. Preserves the original session date automatically. Send every exercise back with all its numbers, including a run's distance and time or a hold's time and added weight, or they are lost.",
 		{
 			sessionId: z
 				.number()
@@ -315,15 +356,7 @@ Examples:
 						exerciseName: z.string().describe("Name of the exercise"),
 						sets: z
 							.array(
-								z.object({
-									setNumber: z
-										.number()
-										.int()
-										.positive()
-										.describe("Set number starting from 1"),
-									reps: z.number().int().min(0).describe("Number of reps"),
-									weightLbs: z.number().min(0).describe("Weight in pounds"),
-								}),
+								setSchema,
 							)
 							.describe("Array of sets for this exercise"),
 					}),
@@ -333,11 +366,16 @@ Examples:
 				),
 		},
 		async ({ sessionId, sessionName, exercises }) => {
+			const missing = exercisesMissingNumbers(exercises);
+			if (missing.length) return text(missingNumbersMessage(missing));
 			const existing = await api("GET", `/workouts/${sessionId}`);
 			const result = await api("PUT", `/workouts/${sessionId}`, {
 				sessionDate: existing.sessionDate,
 				sessionName: sessionName ?? null,
-				exercises,
+				exercises: exercises.map((e) => ({
+					exerciseName: e.exerciseName,
+					sets: e.sets.map(toSetPayload),
+				})),
 			});
 
 			const lines = exerciseLines(result.exerciseSets);
@@ -773,10 +811,7 @@ Examples:
 			if (!prs.length) {
 				return text("No personal records yet.");
 			}
-			const lines = prs.map(
-				(pr) =>
-					`• ${pr.exerciseName}: ${parseFloat(pr.maxWeightLbs)} lbs × ${pr.setCount} set${pr.setCount === 1 ? "" : "s"} (top set ${pr.maxRepsInSet} reps, ${pr.achievedDate})`,
-			);
+			const lines = prs.map(prLine);
 			return text(`🏆 Personal Records:\n${lines.join("\n")}`);
 		},
 	);
@@ -894,10 +929,13 @@ Examples:
 				);
 			}
 
-			// Strength PRs
-			if (strengthData.length) {
+			// Strength PRs (lifts only; runs and holds are in get_personal_records)
+			const liftProgress = strengthData.filter(
+				(e) => (e.kind ?? "lift") === "lift",
+			);
+			if (liftProgress.length) {
 				parts.push("\n🏆 Strength PRs:");
-				for (const ex of strengthData) {
+				for (const ex of liftProgress) {
 					const maxWeight = Math.max(...ex.data.map((d) => d.maxWeightLbs));
 					parts.push(`   • ${ex.exerciseName}: ${maxWeight} lbs`);
 				}
@@ -953,11 +991,13 @@ Examples:
 		async ({ exerciseName }) => {
 			const allProgress = await api("GET", "/progress/strength");
 
+			// Lifts only: runs and holds are in get_personal_records and get_workouts_by_exercise.
+			const lifts = allProgress.filter((p) => (p.kind ?? "lift") === "lift");
 			const filtered = exerciseName
-				? allProgress.filter((p) =>
+				? lifts.filter((p) =>
 						p.exerciseName.toLowerCase().includes(exerciseName.toLowerCase()),
 					)
-				: allProgress;
+				: lifts;
 
 			if (!filtered.length) {
 				return text(

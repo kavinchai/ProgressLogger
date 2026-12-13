@@ -1,5 +1,21 @@
 import { toDisplay, fromDisplay } from "../hooks/useWeightUnit";
 import { addDays } from "./date";
+import {
+	clock,
+	digitsToSeconds,
+	distanceUnit,
+	exerciseKind,
+	fromMeters,
+	isRun,
+	kindOfSets,
+	paceLabel,
+	secondsToDigits,
+	timeOver,
+	toMeters,
+} from "./activity";
+
+const isActivitySet = (s) =>
+	s.distanceMeters != null || s.durationSeconds != null;
 
 const EXERCISE_NAME_ALIASES = {
 	"lat raises": "Lateral Raises",
@@ -16,6 +32,19 @@ export function groupByExercise(exerciseSets) {
 	const map = {};
 	for (const s of exerciseSets ?? []) {
 		const name = canonicalExerciseName(s.exerciseName);
+		// A run or hold is one group per name: it has no weight to split by.
+		if (isActivitySet(s)) {
+			const key = `${name}__activity`;
+			if (!map[key])
+				map[key] = {
+					name,
+					weight: NaN,
+					kind: s.distanceMeters != null ? "distance" : "time",
+					sets: [],
+				};
+			map[key].sets.push(s);
+			continue;
+		}
 		// Bodyweight sets group by their extra: the total follows body weight.
 		const added = s.addedWeightLbs == null ? 0 : parseFloat(s.addedWeightLbs);
 		const key = s.bodyweight
@@ -83,6 +112,8 @@ function comparePR(a, b) {
  * when it matches or beats the all-time PR from GET /progress/prs.
  */
 export function prGroups(groups, prs) {
+	const activityBadges = activityPRGroups(groups, prs);
+	groups = groups.filter((g) => !g.kind);
 	const allTime = Object.fromEntries(
 		(prs ?? []).map((pr) => [
 			pr.exerciseName,
@@ -100,13 +131,79 @@ export function prGroups(groups, prs) {
 		const t = prTuple(g);
 		if (!best[g.name] || comparePR(t, best[g.name]) > 0) best[g.name] = t;
 	}
-	return new Set(
-		groups.filter(
+	return new Set([
+		...activityBadges,
+		...groups.filter(
 			(g) =>
 				comparePR(prTuple(g), best[g.name]) === 0 &&
 				(!allTime[g.name] || comparePR(best[g.name], allTime[g.name]) >= 0),
 		),
+	]);
+}
+
+const RUN_BESTS = [
+	["mileSeconds", 1609.344],
+	["fiveKSeconds", 5000],
+	["tenKSeconds", 10000],
+];
+
+/** A hold matching its longest ever, or a run matching a best mile, 5K or 10K. */
+function activityPRGroups(groups, prs) {
+	const byName = Object.fromEntries(
+		(prs ?? []).map((p) => [p.exerciseName, p]),
 	);
+	return groups.filter((g) => {
+		const pr = byName[g.name];
+		if (!pr || pr.kind !== g.kind) return false;
+		if (g.kind === "time") {
+			const longest = Math.max(...g.sets.map((s) => s.durationSeconds ?? 0));
+			return longest > 0 && longest >= pr.durationSeconds;
+		}
+		if (!isRun(g.name)) return false;
+		return RUN_BESTS.some(([field, meters]) =>
+			g.sets.some((s) => {
+				const t = timeOver(s.distanceMeters, s.durationSeconds, meters);
+				return t != null && pr[field] != null && t <= pr[field];
+			}),
+		);
+	});
+}
+
+/**
+ * A run or hold's row: a label in front ("+25 lbs" for a weighted hold, the
+ * pace for one timed run) and a pill per set ("1:00", "3 mi · 27:44").
+ */
+export function activityRow(group, unit, toDisplay) {
+	const dUnit = distanceUnit(group.name, unit);
+	if (group.kind === "time") {
+		// One added weight for every hold goes beside them; if it differs, each
+		// hold shows its own.
+		const added = group.sets.map((s) => Number(s.addedWeightLbs) || 0);
+		const same = added.every((a) => a === added[0]);
+		return {
+			label: same && added[0] > 0 ? `+${toDisplay(added[0])} ${unit}` : null,
+			pills: group.sets.map(
+				(s, i) =>
+					clock(s.durationSeconds) +
+					(!same && added[i] > 0 ? ` +${toDisplay(added[i])}` : ""),
+			),
+		};
+	}
+	const [only] = group.sets;
+	return {
+		label:
+			group.sets.length === 1
+				? paceLabel(only.distanceMeters, only.durationSeconds, dUnit)
+				: null,
+		pills: group.sets.map((s) =>
+			[
+				`${fromMeters(s.distanceMeters, dUnit)} ${dUnit}`,
+				s.durationSeconds != null && clock(s.durationSeconds),
+			]
+				.filter(Boolean)
+				.join(" · "),
+		),
+	};
 }
 
 export function weightLabel(group, unit, toDisplay) {
@@ -138,6 +235,38 @@ export function emptyExercise() {
 
 export function exercisesToForm(exercises, unit = "lbs") {
 	return (exercises ?? []).map((ex) => {
+		const kind = kindOfSets(ex.sets);
+		if (kind === "distance" || kind === "time") {
+			const dUnit = distanceUnit(ex.exerciseName, unit);
+			const added = (s) => Number(s.addedWeightLbs) || 0;
+			return {
+				exerciseName: ex.exerciseName,
+				kind,
+				...(kind === "time" && {
+					addedWeight: ex.sets.some((s) => added(s) > 0),
+				}),
+				// `logged`: saved as is, so a blank (no time, no weight) stays blank
+				// instead of taking the set above's.
+				sets: ex.sets.map((s) =>
+					kind === "distance"
+						? {
+								setNumber: s.setNumber,
+								logged: true,
+								distance:
+									s.distanceMeters == null
+										? ""
+										: String(fromMeters(s.distanceMeters, dUnit)),
+								time: secondsToDigits(s.durationSeconds),
+							}
+						: {
+								setNumber: s.setNumber,
+								logged: true,
+								time: secondsToDigits(s.durationSeconds),
+								added: added(s) > 0 ? String(toDisplay(added(s), unit)) : "",
+							},
+				),
+			};
+		}
 		const bodyweight = (ex.sets ?? []).some((s) => s.bodyweight);
 		return {
 			exerciseName: ex.exerciseName,
@@ -165,6 +294,14 @@ const typed = (v) => v != null && v !== "";
 function lastWasBodyweight(lastSets) {
 	const bw = lastSets.filter((s) => s.bodyweight).length;
 	return bw * 2 > lastSets.length;
+}
+
+/** A hold's Added Weight switch: as chosen, else on when last time had weight. */
+export function hasAddedWeight(exercise, lastSets = []) {
+	return (
+		exercise.addedWeight ??
+		lastSets.some((s) => (Number(s.addedWeightLbs) || 0) > 0)
+	);
 }
 
 /** Bodyweight unless chosen otherwise; until chosen, follows last time. */
@@ -227,7 +364,18 @@ export function sevenDayAverage(weights, today) {
 }
 
 /** A saved set as form strings in the shown unit. */
-function lastAsGhost(set, unit) {
+function lastAsGhost(set, unit, dUnit) {
+	if (isActivitySet(set)) {
+		const added = Number(set.addedWeightLbs) || 0;
+		return {
+			time: secondsToDigits(set.durationSeconds),
+			distance:
+				set.distanceMeters == null
+					? ""
+					: String(fromMeters(set.distanceMeters, dUnit)),
+			added: added > 0 ? String(toDisplay(added, unit)) : "",
+		};
+	}
 	return {
 		weightLbs: String(toDisplay(Number(set.weightLbs), unit)),
 		reps: String(set.reps),
@@ -238,6 +386,13 @@ function lastAsGhost(set, unit) {
 	};
 }
 
+/** The boxes each kind of exercise has. */
+const KIND_FIELDS = {
+	lift: ["weightLbs", "reps", "added"],
+	time: ["time", "added"],
+	distance: ["distance", "time"],
+};
+
 /**
  * The rows shown for one exercise: as many as were typed or done last time.
  * Each row has the set (a blank one past what was typed), its grey `ghost`
@@ -245,6 +400,8 @@ function lastAsGhost(set, unit) {
  * `value` it saves as (typed numbers, else the ghost) and whether it's ticked.
  */
 export function setRows(exercise, lastSets = [], unit = "lbs") {
+	const dUnit = distanceUnit(exercise.exerciseName, unit);
+	const fields = KIND_FIELDS[exerciseKind(exercise, lastSets)];
 	const count = Math.max(exercise.sets.length, lastSets.length);
 	const rows = [];
 	for (let i = 0; i < count; i++) {
@@ -253,22 +410,22 @@ export function setRows(exercise, lastSets = [], unit = "lbs") {
 			reps: "",
 			weightLbs: "",
 		};
-		const ghost = lastSets[i]
-			? lastAsGhost(lastSets[i], unit)
-			: (rows[i - 1]?.value ?? null);
+		const ghost = set.logged
+			? null
+			: lastSets[i]
+				? lastAsGhost(lastSets[i], unit, dUnit)
+				: (rows[i - 1]?.value ?? null);
 		const pick = (field) =>
 			typed(set[field]) ? set[field] : (ghost?.[field] ?? "");
 		rows.push({
 			set,
 			ghost,
-			value: {
-				weightLbs: pick("weightLbs"),
-				reps: pick("reps"),
-				added: pick("added"),
-			},
+			value: Object.fromEntries(fields.map((f) => [f, pick(f)])),
 			ticked:
 				set.done ??
-				(typed(set.reps) || typed(set.weightLbs) || typed(set.added)),
+				["reps", "weightLbs", "added", "time", "distance"].some((f) =>
+					typed(set[f]),
+				),
 			removed: Boolean(set.removed),
 		});
 	}
@@ -292,27 +449,45 @@ export function exercisesToPayload(
 		.map((ex) => {
 			const name = ex.exerciseName.trim();
 			const last = lastSetsFor(name) ?? [];
-			const bodyweight = isBodyweightExercise(ex, last);
-			const sets = setRows(ex, last, unit)
-				.filter((row) => row.ticked && !row.removed)
-				.map((row, i) => {
-					const reps = parseInt(row.value.reps) || 0;
-					if (!bodyweight) {
-						return {
-							setNumber: i + 1,
-							reps,
-							weightLbs: fromDisplay(row.value.weightLbs, unit) || 0,
-						};
+			const kind = exerciseKind(ex, last);
+			const ticked = setRows(ex, last, unit).filter(
+				(row) => row.ticked && !row.removed,
+			);
+			if (kind === "time" || kind === "distance") {
+				const dUnit = distanceUnit(name, unit);
+				const addedOn = hasAddedWeight(ex, last);
+				const sets = ticked.map((row, i) => {
+					const set = { setNumber: i + 1, reps: 0, weightLbs: 0 };
+					if (kind === "distance")
+						set.distanceMeters = toMeters(row.value.distance, dUnit);
+					set.durationSeconds = digitsToSeconds(row.value.time);
+					if (kind === "time") {
+						const added = fromDisplay(row.value.added, unit) || 0;
+						set.addedWeightLbs = addedOn && added > 0 ? added : null;
 					}
-					const added = fromDisplay(row.value.added, unit) || 0;
+					return set;
+				});
+				return { exerciseName: name, sets };
+			}
+			const bodyweight = isBodyweightExercise(ex, last);
+			const sets = ticked.map((row, i) => {
+				const reps = parseInt(row.value.reps) || 0;
+				if (!bodyweight) {
 					return {
 						setNumber: i + 1,
 						reps,
-						weightLbs: round1((bodyWeightLbs ?? 0) + added),
-						bodyweight: true,
-						addedWeightLbs: added > 0 ? added : null,
+						weightLbs: fromDisplay(row.value.weightLbs, unit) || 0,
 					};
-				});
+				}
+				const added = fromDisplay(row.value.added, unit) || 0;
+				return {
+					setNumber: i + 1,
+					reps,
+					weightLbs: round1((bodyWeightLbs ?? 0) + added),
+					bodyweight: true,
+					addedWeightLbs: added > 0 ? added : null,
+				};
+			});
 			return { exerciseName: name, sets };
 		})
 		.filter((ex) => ex.sets.length > 0);

@@ -90,4 +90,22 @@ public class WorkoutLiftingTest extends BaseTest {
         today.waitForExercise("Squat");
         today.waitForExerciseDetail("Squat", "225 lbs");
     }
+
+    @Test(priority = 5)
+    public void addRunAndSeeItAfterReload() {
+        step("add Run: 3 mi in 27:44");
+        today.clickAddWorkout();
+        workout.waitUntilVisible();
+        workout.enterExerciseName(0, "Run");
+        workout.enterDistance(0, 0, "3");
+        workout.enterTime(0, 0, "2744");
+        workout.save();
+
+        step("Run shows its distance and time, and is still there after a reload");
+        waitForModalClosed();
+        today.waitForExerciseDetail("Run", "3 mi · 27:44");
+        page.reload();
+        waitForPageLoad();
+        today.waitForExerciseDetail("Run", "3 mi · 27:44");
+    }
 }

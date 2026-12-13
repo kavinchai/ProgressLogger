@@ -15,6 +15,25 @@
 	text-align: center;
 }
 
+/* A hold without added weight has one box; a run, two; a weighted hold, two. */
+.st--time:not(.st--added) .st-head,
+.st--time:not(.st--added) .st-row {
+	grid-template-columns: 30px 1fr 96px 34px;
+}
+
+.st--distance .st-head,
+.st--distance .st-row,
+.st--added .st-head,
+.st--added .st-row {
+	grid-template-columns: 30px 1fr 64px 72px 34px;
+}
+
+/* What the exercise logs: Weight × Reps · Time · Distance. */
+/* Inset like the rows below, so its edges line up with the set numbers and ✓. */
+.st-kind {
+	margin: 2px 16px 8px;
+}
+
 .st-head {
 	font-size: 12px;
 	font-weight: var(--fw-medium);
@@ -109,9 +128,9 @@
 	font-weight: var(--fw-normal);
 }
 
-/* While typing, the hint goes, so the cursor isn't drawn over it. */
+/* A grey number tapped to type over stays faintly as a hint until you type. */
 .st-row .st-cell:focus::placeholder {
-	color: transparent;
+	opacity: 0.35;
 }
 
 .st-bw {

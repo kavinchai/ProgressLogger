@@ -45,7 +45,9 @@ public class LeaderboardService {
         List<User> sharers = userRepository.findByIdInAndShareDataTrue(circle);
         boolean viewerShares = sharers.stream().anyMatch(u -> u.getUsername().equals(viewer));
         if (sharers.isEmpty()) {
-            return new LeaderboardDTO(0, 0, 0, 0, List.of(), List.of(), List.of(), notSharing());
+            return new LeaderboardDTO(
+                    0, 0, 0, 0, List.of(), List.of(), List.of(), notSharing(), List.of(), null,
+                    List.of());
         }
 
         Map<Long, String> userIdToName =
@@ -78,7 +80,10 @@ public class LeaderboardService {
                 exercises,
                 buildMostActive(periodSets, userIdToName),
                 buildActivity(sets, today),
-                me);
+                me,
+                buildRunBoards(periodSets, userIdToName),
+                buildWeekDistance(sets, today, userIdToName),
+                buildHoldBoards(periodSets, userIdToName));
     }
 
     private static LeaderboardDTO.Me notSharing() {
@@ -288,6 +293,120 @@ public class LeaderboardService {
                             setsPerDay.getOrDefault(d, 0)));
         }
         return points;
+    }
+
+    private static final List<Map.Entry<String, Double>> RUN_DISTANCES =
+            List.of(
+                    Map.entry("Mile", ActivityBests.MILE_METERS),
+                    Map.entry("5K", ActivityBests.FIVE_K_METERS),
+                    Map.entry("10K", ActivityBests.TEN_K_METERS));
+
+    private static List<ExerciseSet> runs(List<ExerciseSet> sets) {
+        return sets.stream()
+                .filter(s -> s.getDistanceMeters() != null)
+                .filter(s -> ActivityNames.isRun(s.getExerciseName()))
+                .toList();
+    }
+
+    /** Each runner's fastest Mile, 5K and 10K, from runs at least that long at their pace. */
+    private List<LeaderboardDTO.ActivityBoard> buildRunBoards(
+            List<ExerciseSet> periodSets, Map<Long, String> userIdToName) {
+        Map<Long, List<ExerciseSet>> byUser =
+                runs(periodSets).stream()
+                        .collect(Collectors.groupingBy(s -> s.getSession().getUser().getId()));
+        List<LeaderboardDTO.ActivityBoard> boards = new ArrayList<>();
+        for (Map.Entry<String, Double> distance : RUN_DISTANCES) {
+            double meters = distance.getValue();
+            List<LeaderboardDTO.ActivityEntry> entries = new ArrayList<>();
+            for (Map.Entry<Long, List<ExerciseSet>> e : byUser.entrySet()) {
+                ExerciseSet best = ActivityBests.fastestOver(e.getValue(), meters);
+                if (best == null) continue;
+                entries.add(
+                        new LeaderboardDTO.ActivityEntry(
+                                0,
+                                userIdToName.get(e.getKey()),
+                                BigDecimal.valueOf(ActivityBests.timeOver(best, meters)),
+                                null,
+                                date(best)));
+            }
+            entries.sort(
+                    Comparator.comparing(LeaderboardDTO.ActivityEntry::getValue)
+                            .thenComparing(LeaderboardDTO.ActivityEntry::getAchievedDate));
+            if (!entries.isEmpty()) boards.add(activityBoard(distance.getKey(), entries));
+        }
+        return boards;
+    }
+
+    /** Each runner's distance since Monday, most first. */
+    private LeaderboardDTO.ActivityBoard buildWeekDistance(
+            List<ExerciseSet> sets, LocalDate today, Map<Long, String> userIdToName) {
+        LocalDate monday = today.with(java.time.DayOfWeek.MONDAY);
+        Map<Long, BigDecimal> meters = new HashMap<>();
+        for (ExerciseSet s : runs(sets)) {
+            if (date(s).isBefore(monday) || date(s).isAfter(today)) continue;
+            meters.merge(s.getSession().getUser().getId(), s.getDistanceMeters(), BigDecimal::add);
+        }
+        List<LeaderboardDTO.ActivityEntry> entries = new ArrayList<>();
+        meters.forEach(
+                (uid, m) ->
+                        entries.add(
+                                new LeaderboardDTO.ActivityEntry(
+                                        0, userIdToName.get(uid), m, null, null)));
+        entries.sort(
+                Comparator.comparing(
+                                LeaderboardDTO.ActivityEntry::getValue, Comparator.reverseOrder())
+                        .thenComparing(LeaderboardDTO.ActivityEntry::getUsername));
+        return activityBoard("This Week", entries);
+    }
+
+    /** Longest single hold per person, for each timed exercise two or more people log. */
+    private List<LeaderboardDTO.ActivityBoard> buildHoldBoards(
+            List<ExerciseSet> periodSets, Map<Long, String> userIdToName) {
+        Map<String, List<ExerciseSet>> byName =
+                periodSets.stream()
+                        .filter(s -> s.getDistanceMeters() == null && s.getDurationSeconds() != null)
+                        .collect(Collectors.groupingBy(ExerciseSet::getExerciseName));
+        List<LeaderboardDTO.ActivityBoard> boards = new ArrayList<>();
+        for (Map.Entry<String, List<ExerciseSet>> e : byName.entrySet()) {
+            Map<Long, List<ExerciseSet>> byUser =
+                    e.getValue().stream()
+                            .collect(Collectors.groupingBy(s -> s.getSession().getUser().getId()));
+            if (byUser.size() < 2) continue;
+            List<ExerciseSet> best =
+                    byUser.values().stream()
+                            .map(ActivityBests::longestHold)
+                            .sorted(ActivityBests.LONGEST_FIRST)
+                            .toList();
+            boards.add(
+                    activityBoard(
+                            e.getKey(),
+                            best.stream()
+                                    .map(
+                                            s ->
+                                                    new LeaderboardDTO.ActivityEntry(
+                                                            0,
+                                                            userIdToName.get(
+                                                                    s.getSession()
+                                                                            .getUser()
+                                                                            .getId()),
+                                                            BigDecimal.valueOf(
+                                                                    s.getDurationSeconds()),
+                                                            s.getAddedWeightLbs(),
+                                                            date(s)))
+                                    .collect(Collectors.toList())));
+        }
+        boards.sort(
+                Comparator.comparingInt((LeaderboardDTO.ActivityBoard b) -> -b.getEntries().size())
+                        .thenComparing(LeaderboardDTO.ActivityBoard::getName));
+        return boards;
+    }
+
+    /** Ranks the sorted entries from 1 and keeps the top 10. */
+    private static LeaderboardDTO.ActivityBoard activityBoard(
+            String name, List<LeaderboardDTO.ActivityEntry> sorted) {
+        for (int i = 0; i < sorted.size(); i++) sorted.get(i).setRank(i + 1);
+        return new LeaderboardDTO.ActivityBoard(
+                name, new ArrayList<>(sorted.subList(0, Math.min(TOP_N_PER_EXERCISE, sorted.size()))));
     }
 
     /** Ranks a bodyweight set: more reps first, then earliest date. */

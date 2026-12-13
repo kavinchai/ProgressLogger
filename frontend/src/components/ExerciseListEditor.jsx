@@ -8,6 +8,15 @@ import {
 	usageLabel,
 } from "../utils/exerciseMatches";
 import SetTable from "./SetTable";
+import useWeightUnit from "../hooks/useWeightUnit";
+import {
+	clock,
+	distanceUnit,
+	fromMeters,
+	kindOfSets,
+	secondsToDigits,
+	splitActivityName,
+} from "../utils/activity";
 
 const FEATURED = new Set(
 	(featuredConfig.strength ?? []).map((n) => n.toLowerCase()),
@@ -40,12 +49,14 @@ function useNameMatches(exercises) {
 
 /**
  * The exercises being logged. `lastSetsFor(name)` gives last time's sets for an
- * exercise; `bodyWeight` is the weigh-in for `date` (or null).
+ * exercise; `sessionsWith(name)` how many of your workouts have it; `bodyWeight`
+ * is the weigh-in for `date` (or null).
  */
 export default function ExerciseListEditor({
 	exercises,
 	onChange,
 	lastSetsFor = () => [],
+	sessionsWith = () => 0,
 	bodyWeight = null,
 	date,
 	onWeightLogged,
@@ -78,6 +89,10 @@ export default function ExerciseListEditor({
 			.slice(0, 8);
 		return { same, maybe, also };
 	}
+
+	/** "Used 31 times", with what a run or hold logs in front. */
+	const usageFor = (match) =>
+		usageLabel(match, kindOfSets(lastSetsFor(match.name)) ?? "lift");
 
 	function flatSuggestions(value) {
 		const { same, maybe, also } = getFilteredSuggestions(value);
@@ -157,12 +172,25 @@ export default function ExerciseListEditor({
 									{suggestionFor === exerciseIndex && (
 										<SuggestionList
 											{...getFilteredSuggestions(ex.exerciseName)}
+											usageFor={usageFor}
+											sessionsWith={sessionsWith}
 											highlightedIdx={highlightedIdx}
 											onPick={(name) => selectSuggestion(exerciseIndex, name)}
 										/>
 									)}
 								</div>
 							</div>
+
+							{left[exerciseIndex] && suggestionFor !== exerciseIndex && (
+								<ActivityCheck
+									name={ex.exerciseName}
+									onUse={(split) =>
+										updateExercise(exerciseIndex, (prev) =>
+											fromSplit(prev, split),
+										)
+									}
+								/>
+							)}
 
 							{left[exerciseIndex] && suggestionFor !== exerciseIndex && (
 								<NameCheck
@@ -189,20 +217,33 @@ export default function ExerciseListEditor({
 	);
 }
 
-function SuggestionList({ same, maybe, also, highlightedIdx, onPick }) {
+function SuggestionList({
+	same,
+	maybe,
+	also,
+	highlightedIdx,
+	onPick,
+	usageFor,
+	sessionsWith,
+}) {
 	if (same.length + maybe.length + also.length === 0) return null;
 	const matched = (m) => (
 		<>
 			{FEATURED.has(m.name.toLowerCase()) && (
 				<span className="wbm-suggestion-tag">Featured</span>
 			)}
-			<span className="wbm-suggestion-usage">{usageLabel(m)}</span>
+			<span className="wbm-suggestion-usage">{usageFor(m)}</span>
 		</>
 	);
+	// Your own names: how often you've logged each.
+	const yours = (name) => {
+		const yourSessions = sessionsWith(name);
+		return yourSessions > 0 ? matched({ name, yourSessions }) : null;
+	};
 	const sections = [
 		["Same lift?", same.map((m) => [m.name, matched(m)])],
 		["Maybe", maybe.map((m) => [m.name, matched(m)])],
-		["Also used", also.map((name) => [name, null])],
+		["Also used", also.map((name) => [name, yours(name)])],
 	].filter(([, items]) => items.length > 0);
 	const showHeadings = same.length + maybe.length > 0;
 	let index = 0;
@@ -235,6 +276,61 @@ function SuggestionList({ same, maybe, also, highlightedIdx, onPick }) {
 				}),
 			])}
 		</ul>
+	);
+}
+
+/** The exercise as `split` says: its plain name, kind, and the numbers in set 1. */
+function fromSplit(exercise, split) {
+	const kind = split.distanceMeters != null ? "distance" : "time";
+	return {
+		...exercise,
+		exerciseName: split.name,
+		kind,
+		sets: [
+			{
+				setNumber: 1,
+				time: secondsToDigits(split.durationSeconds),
+				...(kind === "distance" && { distance: String(split.distance) }),
+				done: true,
+			},
+		],
+	};
+}
+
+/**
+ * A name typed with numbers in it ("Run 3 miles 27:44"): offers to log it as
+ * Run with 3 mi and 27:44 in its set, so every run stays one exercise.
+ */
+function ActivityCheck({ name, onUse }) {
+	const { unit } = useWeightUnit();
+	const found = splitActivityName(name);
+	if (!found) return null;
+	const dUnit = distanceUnit(found.name, unit);
+	const distance =
+		found.distanceMeters == null
+			? null
+			: fromMeters(found.distanceMeters, dUnit);
+	const details = [
+		distance != null && `${distance} ${dUnit}`,
+		found.durationSeconds != null && clock(found.durationSeconds),
+	]
+		.filter(Boolean)
+		.join(" · ");
+	return (
+		<div className="wbm-did" role="status">
+			<span>
+				Log this as <b>{found.name}</b>: {details}?
+			</span>
+			<div className="wbm-did-actions">
+				<button
+					type="button"
+					className="btn btn-sm btn-primary"
+					onClick={() => onUse({ ...found, distance })}
+				>
+					Log as {found.name}
+				</button>
+			</div>
+		</div>
 	);
 }
 

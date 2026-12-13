@@ -33,6 +33,36 @@ describe("ExerciseRow weight label", () => {
 	});
 });
 
+describe("ExerciseRow runs and holds", () => {
+	it("shows a hold's added weight, then each set's time", () => {
+		render(
+			<ExerciseRow
+				name="Plank"
+				kind="time"
+				sets={[
+					{ id: 1, durationSeconds: 60, addedWeightLbs: 25 },
+					{ id: 2, durationSeconds: 50, addedWeightLbs: 25 },
+				]}
+			/>,
+		);
+		expect(screen.getByText("+25 lbs")).toBeInTheDocument();
+		expect(screen.getByText("1:00")).toBeInTheDocument();
+		expect(screen.getByText("0:50")).toBeInTheDocument();
+	});
+
+	it("shows a run's distance and time, with its pace", () => {
+		render(
+			<ExerciseRow
+				name="Run"
+				kind="distance"
+				sets={[{ id: 1, distanceMeters: 4828, durationSeconds: 1664 }]}
+			/>,
+		);
+		expect(screen.getByText("9:15/mi")).toBeInTheDocument();
+		expect(screen.getByText("3 mi · 27:44")).toBeInTheDocument();
+	});
+});
+
 describe("ExerciseRow layout", () => {
 	it("puts the weight in front of the set pills, so a long name can't split it", () => {
 		const { container } = render(

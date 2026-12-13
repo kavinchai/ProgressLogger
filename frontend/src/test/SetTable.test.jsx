@@ -260,13 +260,35 @@ describe("SetTable — editing and deleting last time's sets", () => {
 			"aria-pressed",
 			"false",
 		);
-		await userEvent.type(weight, "{backspace}0");
+		await userEvent.type(weight, "180");
 		expect(weight).toHaveValue(180);
 		expect(latest.sets[0]).toMatchObject({
 			weightLbs: "180",
 			reps: "5",
 			done: true,
 		});
+	});
+
+	it("tapping a grey number empties the box, keeping it as a hint; tapping away brings it back", async () => {
+		render(<Harness initial={blank()} lastSets={LAST} />);
+		const reps = screen.getByLabelText("Set 2 reps");
+		await userEvent.click(reps);
+		expect(reps).toHaveValue(null);
+		expect(reps).toHaveAttribute("placeholder", "4");
+		await userEvent.click(screen.getByLabelText("Set 1 weight"));
+		expect(reps).toHaveValue(4);
+		expect(screen.getByRole("button", { name: "Log set 2" })).toHaveAttribute(
+			"aria-pressed",
+			"false",
+		);
+	});
+
+	it("tapping a number you already logged keeps it", async () => {
+		render(<Harness initial={blank()} lastSets={LAST} />);
+		await userEvent.click(screen.getByRole("button", { name: "Log set 1" }));
+		const weight = screen.getByLabelText("Set 1 weight");
+		await userEvent.click(weight);
+		expect(weight).toHaveValue(185);
 	});
 
 	it("+ Set's new row holds the numbers of the row above", async () => {
@@ -353,5 +375,76 @@ describe("SetTable — body weight switch, ticks and the × fixes", () => {
 		await userEvent.type(screen.getByLabelText("Set 1 reps"), "8");
 		expect(tick).toHaveAttribute("aria-pressed", "true");
 		expect(tick).not.toHaveAttribute("aria-disabled", "true");
+	});
+});
+
+describe("SetTable — runs and timed holds", () => {
+	const plank = () => ({ exerciseName: "Plank", sets: [{ setNumber: 1 }] });
+
+	it("a hold logs time, typed like a timer, and typing ticks the set", async () => {
+		render(<Harness initial={plank()} />);
+		expect(screen.getByRole("button", { name: "Time" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
+		const time = screen.getByLabelText("Set 1 time");
+		await userEvent.type(time, "130");
+		expect(time).toHaveValue("1:30");
+		expect(latest.sets[0]).toMatchObject({ time: "130", done: true });
+	});
+
+	it("the Added Weight switch adds a weight box to each set", async () => {
+		render(<Harness initial={plank()} />);
+		expect(
+			screen.queryByLabelText("Set 1 added weight"),
+		).not.toBeInTheDocument();
+		await userEvent.click(screen.getByRole("switch", { name: "Added Weight" }));
+		await userEvent.type(screen.getByLabelText("Set 1 added weight"), "25");
+		expect(latest).toMatchObject({ addedWeight: true });
+		expect(latest.sets[0]).toMatchObject({ added: "25" });
+	});
+
+	it("shows last time's hold and its weight, and keeps the weight when a new time is typed", async () => {
+		render(
+			<Harness
+				initial={plank()}
+				lastSets={[{ setNumber: 1, durationSeconds: 60, addedWeightLbs: 25 }]}
+			/>,
+		);
+		expect(screen.getByText("1:00 +25")).toBeInTheDocument();
+		expect(screen.getByLabelText("Set 1 time")).toHaveValue("1:00");
+		expect(screen.getByLabelText("Set 1 added weight")).toHaveValue(25);
+		await userEvent.type(screen.getByLabelText("Set 1 time"), "45");
+		expect(latest.sets[0]).toMatchObject({
+			time: "45",
+			added: "25",
+			done: true,
+		});
+	});
+
+	it("a run logs distance and time", async () => {
+		render(
+			<Harness initial={{ exerciseName: "Run", sets: [{ setNumber: 1 }] }} />,
+		);
+		await userEvent.type(screen.getByLabelText("Set 1 distance"), "3");
+		await userEvent.type(screen.getByLabelText("Set 1 time"), "2744");
+		expect(latest.sets[0]).toMatchObject({
+			distance: "3",
+			time: "2744",
+			done: true,
+		});
+	});
+
+	it("the Logs control switches a name it guessed wrong", async () => {
+		render(
+			<Harness
+				initial={{ exerciseName: "Core Circuit", sets: [{ setNumber: 1 }] }}
+			/>,
+		);
+		expect(screen.getByLabelText("Set 1 reps")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Time" }));
+		expect(latest.kind).toBe("time");
+		expect(screen.getByLabelText("Set 1 time")).toBeInTheDocument();
+		expect(screen.queryByLabelText("Set 1 reps")).not.toBeInTheDocument();
 	});
 });

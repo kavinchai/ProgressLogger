@@ -71,6 +71,12 @@ export default function WorkoutBuilderModal({
 	const bodyWeight = bodyWeightOn(weights, date);
 	const lastSetsFor = (name) =>
 		lastTimeSets(workouts, name, date, existingSession?.id);
+	const sessionsWith = (name) => {
+		const key = liftKey(name);
+		return (Array.isArray(workouts) ? workouts : []).filter((w) =>
+			(w.exerciseSets ?? []).some((s) => liftKey(s.exerciseName) === key),
+		).length;
+	};
 
 	async function submit(e) {
 		e.preventDefault();
@@ -192,6 +198,7 @@ export default function WorkoutBuilderModal({
 					exercises={exercises}
 					onChange={setExercises}
 					lastSetsFor={lastSetsFor}
+					sessionsWith={sessionsWith}
 					bodyWeight={bodyWeight}
 					date={date}
 					onWeightLogged={refetchWeights}

@@ -146,6 +146,31 @@ class WorkoutServiceTest {
         assertEquals(8, dto.getExerciseSets().get(0).getReps());
     }
 
+    @Test
+    void upsertExercise_withTheNumbersInTheName_replacesThatActivitysSets() {
+        WorkoutSession session = sessionWithId(8L, LocalDate.of(2026, 3, 1));
+        ExerciseSet oldRun = new ExerciseSet();
+        oldRun.setExerciseName("Run");
+        oldRun.setSetNumber(1);
+        oldRun.setDistanceMeters(new BigDecimal("1609.3"));
+        session.getExerciseSets().add(oldRun);
+
+        when(workoutSessionRepository.findById(8L)).thenReturn(Optional.of(session));
+        when(workoutSessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        ExerciseRequest.SetRequest sr = new ExerciseRequest.SetRequest();
+        sr.setSetNumber(1);
+        ExerciseRequest req = new ExerciseRequest();
+        req.setExerciseName("Run 3 miles 27:44");
+        req.setSets(List.of(sr));
+
+        WorkoutSessionDTO dto = workoutService.upsertExercise(8L, 1L, req);
+
+        assertEquals(1, dto.getExerciseSets().size());
+        assertEquals("Run", dto.getExerciseSets().get(0).getExerciseName());
+        assertEquals(new BigDecimal("4828.0"), dto.getExerciseSets().get(0).getDistanceMeters());
+    }
+
     // ── updateSession ────────────────────────────────────────────────────────
 
     @Test
@@ -330,57 +355,26 @@ class WorkoutServiceTest {
 
     // ── helpers ───────────────────────────────────────────────────────────────
 
-    // ── lifts only: older cardio rows are never returned ─────────────────────
+    // ── runs, walks and timed holds ──────────────────────────────────────────
 
     @Test
-    void getWorkoutSessions_leavesOutCardioSetsAndCardioOnlySessions() {
+    void getWorkoutSessions_returnsRunsAndHoldsWithTheirDistanceAndTime() {
         WorkoutSession mixed = sessionWithId(20L, LocalDate.of(2026, 4, 1));
         mixed.getExerciseSets().add(set(mixed, "Bench Press", 5, "185", null, null));
-        mixed.getExerciseSets().add(set(mixed, "Run", 0, "0", "3.10", 1600));
-        WorkoutSession runOnly = sessionWithId(21L, LocalDate.of(2026, 4, 2));
-        runOnly.getExerciseSets().add(set(runOnly, "Run", 0, "0", "2.00", 1000));
-        WorkoutSession timedOnly = sessionWithId(22L, LocalDate.of(2026, 4, 3));
-        timedOnly.getExerciseSets().add(set(timedOnly, "Plank", 0, "0", null, 60));
-        WorkoutSession empty = sessionWithId(23L, LocalDate.of(2026, 4, 4));
+        mixed.getExerciseSets().add(set(mixed, "Run", 0, "0", "4828.0", 1664));
+        WorkoutSession plankOnly = sessionWithId(22L, LocalDate.of(2026, 4, 3));
+        plankOnly.getExerciseSets().add(set(plankOnly, "Plank", 0, "0", null, 60));
         when(workoutSessionRepository.findByUserIdWithSetsOrderByDateAsc(1L))
-                .thenReturn(List.of(mixed, runOnly, timedOnly, empty));
+                .thenReturn(List.of(mixed, plankOnly));
 
         List<WorkoutSessionDTO> result = workoutService.getWorkoutSessions(1L, null);
 
-        assertEquals(List.of(20L, 23L), result.stream().map(WorkoutSessionDTO::getId).toList());
-        assertEquals(
-                List.of("Bench Press"),
-                result.get(0).getExerciseSets().stream()
-                        .map(WorkoutSessionDTO.SetDTO::getExerciseName)
-                        .toList());
-    }
-
-    @Test
-    void getWorkoutSession_leavesOutCardioSets() {
-        WorkoutSession mixed = sessionWithId(30L, LocalDate.of(2026, 4, 1));
-        mixed.getExerciseSets().add(set(mixed, "Squats", 5, "225", null, null));
-        mixed.getExerciseSets().add(set(mixed, "Incline Walk", 0, "0", null, 900));
-        when(workoutSessionRepository.findById(30L)).thenReturn(Optional.of(mixed));
-
-        WorkoutSessionDTO dto = workoutService.getWorkoutSession(30L, 1L);
-
-        assertEquals(1, dto.getExerciseSets().size());
-        assertEquals("Squats", dto.getExerciseSets().get(0).getExerciseName());
-    }
-
-    @Test
-    void getWorkoutSessions_forADate_alsoLeavesOutCardioOnlySessions() {
-        LocalDate day = LocalDate.of(2026, 4, 5);
-        WorkoutSession lift = sessionWithId(40L, day);
-        lift.getExerciseSets().add(set(lift, "Bench Press", 5, "185", null, null));
-        WorkoutSession run = sessionWithId(41L, day);
-        run.getExerciseSets().add(set(run, "Run", 0, "0", "3.00", 1500));
-        when(workoutSessionRepository.findByUserIdAndSessionDate(1L, day))
-                .thenReturn(List.of(lift, run));
-
-        List<WorkoutSessionDTO> result = workoutService.getWorkoutSessions(1L, day);
-
-        assertEquals(List.of(40L), result.stream().map(WorkoutSessionDTO::getId).toList());
+        assertEquals(List.of(20L, 22L), result.stream().map(WorkoutSessionDTO::getId).toList());
+        WorkoutSessionDTO.SetDTO run = result.get(0).getExerciseSets().get(1);
+        assertEquals("Run", run.getExerciseName());
+        assertEquals(new BigDecimal("4828.0"), run.getDistanceMeters());
+        assertEquals(1664, run.getDurationSeconds());
+        assertEquals(60, result.get(1).getExerciseSets().get(0).getDurationSeconds());
     }
 
     @Test
@@ -399,25 +393,56 @@ class WorkoutServiceTest {
     }
 
     @Test
-    void getWorkoutsByExercise_forACardioName_returnsNothing() {
-        WorkoutSession run = sessionWithId(50L, LocalDate.of(2026, 4, 6));
-        ExerciseSet runSet = set(run, "Run", 0, "0", "3.00", 1500);
-        run.getExerciseSets().add(runSet);
-        when(exerciseSetRepository.findByUserIdAndExerciseNameOrderByDate(1L, "Run"))
-                .thenReturn(List.of(runSet));
+    void save_takesTheNumbersOutOfATypedRunName() {
+        ExerciseRequest.SetRequest sr = new ExerciseRequest.SetRequest();
+        sr.setSetNumber(1);
+        sr.setReps(0);
+        sr.setWeightLbs(BigDecimal.ZERO);
+        WorkoutSessionDTO dto = saveOne("Run 3 miles 27:44", sr);
 
-        assertTrue(workoutService.getWorkoutsByExercise(1L, "Run").isEmpty());
+        WorkoutSessionDTO.SetDTO run = dto.getExerciseSets().get(0);
+        assertEquals("Run", run.getExerciseName());
+        assertEquals(new BigDecimal("4828.0"), run.getDistanceMeters());
+        assertEquals(1664, run.getDurationSeconds());
+    }
+
+    @Test
+    void save_keepsAWeightedPlanksTimeAndAddedWeight() {
+        ExerciseRequest.SetRequest sr = new ExerciseRequest.SetRequest();
+        sr.setSetNumber(1);
+        sr.setReps(0);
+        sr.setWeightLbs(BigDecimal.ZERO);
+        sr.setDurationSeconds(50);
+        sr.setAddedWeightLbs(new BigDecimal("25"));
+        WorkoutSessionDTO dto = saveOne("Plank", sr);
+
+        WorkoutSessionDTO.SetDTO plank = dto.getExerciseSets().get(0);
+        assertEquals(50, plank.getDurationSeconds());
+        assertEquals(new BigDecimal("25"), plank.getAddedWeightLbs());
+        assertNull(plank.getDistanceMeters());
+        assertFalse(plank.isBodyweight());
+    }
+
+    private WorkoutSessionDTO saveOne(String name, ExerciseRequest.SetRequest sr) {
+        ExerciseRequest ex = new ExerciseRequest();
+        ex.setExerciseName(name);
+        ex.setSets(List.of(sr));
+        WorkoutSessionRequest req = new WorkoutSessionRequest();
+        req.setSessionDate(LocalDate.of(2026, 4, 7));
+        req.setExercises(List.of(ex));
+        when(workoutSessionRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        return workoutService.save(user, req);
     }
 
     private static ExerciseSet set(
-            WorkoutSession s, String name, int reps, String weight, String miles, Integer seconds) {
+            WorkoutSession s, String name, int reps, String weight, String meters, Integer seconds) {
         ExerciseSet e = new ExerciseSet();
         e.setSession(s);
         e.setExerciseName(name);
         e.setSetNumber(1);
         e.setReps(reps);
         e.setWeightLbs(new BigDecimal(weight));
-        e.setDistanceMiles(miles == null ? null : new BigDecimal(miles));
+        e.setDistanceMeters(meters == null ? null : new BigDecimal(meters));
         e.setDurationSeconds(seconds);
         return e;
     }

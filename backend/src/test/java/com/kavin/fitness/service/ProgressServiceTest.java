@@ -12,6 +12,8 @@ import com.kavin.fitness.repository.ExerciseSetRepository;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -148,20 +150,31 @@ class ProgressServiceTest {
     }
 
     @Test
-    void getStrengthProgress_excludesCardioAndTimedExercises() {
+    void getStrengthProgress_includesHoldsAndRunsWithTheirKind() {
         WorkoutSession session = session(LocalDate.of(2026, 4, 1));
-        ExerciseSet runSet =
-                cardioSet(session, "Running", 1, "3.0", 1800); // cardio: has distanceMiles
-        ExerciseSet yogaSet = timedSet(session, "Yoga", 1, 3600); // timed: has durationSeconds only
-        ExerciseSet benchSet = exerciseSet(session, "Bench Press", 1, 5, "135");
-
+        ExerciseSet heavy = timedSet(session, "Plank", 2, 45);
+        heavy.setAddedWeightLbs(new BigDecimal("25"));
         when(exerciseSetRepository.findByUserIdIn(List.of(1L)))
-                .thenReturn(List.of(benchSet, runSet, yogaSet));
+                .thenReturn(
+                        List.of(
+                                exerciseSet(session, "Bench Press", 1, 5, "135"),
+                                timedSet(session, "Plank", 1, 60),
+                                heavy,
+                                cardioSet(session, "Run", 1, "4828.0", 1664)));
 
-        List<StrengthProgressDTO> result = progressService.getStrengthProgress(1L);
+        Map<String, StrengthProgressDTO> byName =
+                progressService.getStrengthProgress(1L).stream()
+                        .collect(Collectors.toMap(StrengthProgressDTO::getExerciseName, p -> p));
 
-        assertEquals(1, result.size());
-        assertEquals("Bench Press", result.get(0).getExerciseName());
+        assertEquals("lift", byName.get("Bench Press").getKind());
+        StrengthProgressDTO plank = byName.get("Plank");
+        assertEquals("time", plank.getKind());
+        assertEquals(60, plank.getData().get(0).getDurationSeconds());
+        assertEquals(2, plank.getData().get(0).getSetCount());
+        StrengthProgressDTO run = byName.get("Run");
+        assertEquals("distance", run.getKind());
+        assertEquals(new BigDecimal("4828.0"), run.getData().get(0).getDistanceMeters());
+        assertEquals(1664, run.getData().get(0).getDurationSeconds());
     }
 
     @Test
@@ -191,13 +204,13 @@ class ProgressServiceTest {
                         List.of(
                                 exerciseSet(session, "Curls", 1, 10, "30"),
                                 exerciseSet(session, "Squats", 1, 5, "225"),
-                                cardioSet(session, "Running", 1, "3.0", 1800)));
+                                cardioSet(session, "Running", 1, "4828.0", 1800)));
 
         List<StrengthProgressDTO> result = progressService.getStrengthProgress(1L);
 
-        // Key lifts (Squats) still come first; cardio is still left out.
+        // Key lifts (Squats) still come first.
         assertEquals(
-                List.of("Squats", "Curls"),
+                List.of("Squats", "Curls", "Running"),
                 result.stream().map(StrengthProgressDTO::getExerciseName).toList());
         verify(exerciseSetRepository, times(1)).findByUserIdIn(List.of(1L));
         verify(exerciseSetRepository, never())
@@ -365,20 +378,37 @@ class ProgressServiceTest {
     }
 
     @Test
-    void getPRs_excludesCardioAndTimedExercises() {
-        WorkoutSession session = session(LocalDate.of(2026, 4, 1));
-
+    void getPRs_keepsLiftPRsApartAndAddsLongestHoldsAndRunBests() {
+        WorkoutSession day1 = session(LocalDate.of(2026, 4, 1));
+        WorkoutSession day2 = session(LocalDate.of(2026, 4, 8));
         when(exerciseSetRepository.findByUserIdIn(List.of(1L)))
                 .thenReturn(
                         List.of(
-                                exerciseSet(session, "Bench Press", 1, 5, "135"),
-                                cardioSet(session, "Running", 1, "3.0", 1800),
-                                timedSet(session, "Yoga", 1, 3600)));
+                                exerciseSet(day1, "Bench Press", 1, 5, "135"),
+                                timedSet(day1, "Plank", 1, 60),
+                                timedSet(day2, "Plank", 1, 75),
+                                // 5 km at 5:00/km: an 8:03 mile, a 25:00 5K, no 10K
+                                cardioSet(day1, "Run", 1, "5000.0", 1500),
+                                // just over a mile in 7:00
+                                cardioSet(day2, "Run", 1, "1610.0", 420),
+                                // walks aren't on the run boards and get no PR
+                                cardioSet(day2, "Walk", 1, "3000.0", 1800)));
 
         List<PREntryDTO> result = progressService.getPRs(1L);
 
-        assertEquals(1, result.size());
-        assertEquals("Bench Press", result.get(0).getExerciseName());
+        assertEquals(
+                List.of("Bench Press", "Plank", "Run"),
+                result.stream().map(PREntryDTO::getExerciseName).toList());
+        assertEquals("lift", result.get(0).getKind());
+        PREntryDTO plank = result.get(1);
+        assertEquals("time", plank.getKind());
+        assertEquals(75, plank.getDurationSeconds());
+        assertEquals(LocalDate.of(2026, 4, 8), plank.getAchievedDate());
+        PREntryDTO run = result.get(2);
+        assertEquals("distance", run.getKind());
+        assertEquals(420, run.getMileSeconds());
+        assertEquals(1500, run.getFiveKSeconds());
+        assertNull(run.getTenKSeconds());
     }
 
     @Test
@@ -390,7 +420,7 @@ class ProgressServiceTest {
                         List.of(
                                 exerciseSet(session, "Squat", 1, 5, "225"),
                                 exerciseSet(session, "Bench Press", 1, 5, "135"),
-                                cardioSet(session, "Running", 1, "3.0", 1800)));
+                                cardioSet(session, "Walk", 1, "4828.0", 1800)));
 
         List<PREntryDTO> result = progressService.getPRs(1L);
 
@@ -413,7 +443,7 @@ class ProgressServiceTest {
         es.setReps(0);
         es.setWeightLbs(BigDecimal.ZERO);
         es.setCompleted(true);
-        es.setDistanceMiles(new BigDecimal(distance));
+        es.setDistanceMeters(new BigDecimal(distance));
         es.setDurationSeconds(duration);
         return es;
     }

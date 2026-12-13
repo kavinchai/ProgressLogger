@@ -411,7 +411,7 @@ describe("WorkoutBuilderModal — name matching", () => {
 		expect(within(list).getByText("Same lift?")).toBeInTheDocument();
 		const option = within(list).getAllByRole("option")[0];
 		expect(option).toHaveTextContent("Lat Pulldowns");
-		expect(option).toHaveTextContent(/you · 31 sessions/);
+		expect(option).toHaveTextContent(/Used 31 times/);
 	});
 
 	it("asks Did you mean…? after leaving the field, and Use swaps the name", async () => {
@@ -611,5 +611,82 @@ describe("WorkoutBuilderModal — haptics", () => {
 		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
 		await screen.findByText("Nope");
 		expect(tapSuccess).not.toHaveBeenCalled();
+	});
+});
+
+describe("WorkoutBuilderModal — runs and timed holds", () => {
+	it("offers to log a name typed with numbers as Run, moving them into the set", async () => {
+		api.post.mockResolvedValue({ data: {} });
+		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
+		const input = screen.getByPlaceholderText(/exercise name/i);
+		await userEvent.type(input, "Run 3 miles 27:44");
+		await userEvent.tab();
+
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Log as Run" }),
+		);
+		expect(input).toHaveValue("Run");
+		expect(screen.getByLabelText("Set 1 distance")).toHaveValue(3);
+		expect(screen.getByLabelText("Set 1 time")).toHaveValue("27:44");
+
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
+		await waitFor(() =>
+			expect(api.post).toHaveBeenCalledWith(
+				"/workouts",
+				expect.objectContaining({
+					exercises: [
+						{
+							exerciseName: "Run",
+							sets: [
+								{
+									setNumber: 1,
+									reps: 0,
+									weightLbs: 0,
+									distanceMeters: 4828,
+									durationSeconds: 1664,
+								},
+							],
+						},
+					],
+				}),
+			),
+		);
+	});
+
+	it("suggestions say how often you've logged a name and what it logs", async () => {
+		api.get.mockImplementation((url) => {
+			if (url === "/workouts/exercise-names")
+				return Promise.resolve({ data: ["Run", "Rows"] });
+			if (url === "/workouts")
+				return Promise.resolve({
+					data: [1, 2].map((id) => ({
+						id,
+						sessionDate: `2026-12-0${id}`,
+						exerciseSets: [
+							{
+								exerciseName: "Run",
+								setNumber: 1,
+								reps: 0,
+								weightLbs: 0,
+								distanceMeters: 4828,
+								durationSeconds: 1664,
+							},
+							{ exerciseName: "Rows", setNumber: 1, reps: 8, weightLbs: 95 },
+						],
+					})),
+				});
+			return Promise.resolve({ data: [] });
+		});
+		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
+		await waitFor(() => expect(api.get).toHaveBeenCalledWith("/workouts"));
+		await userEvent.type(screen.getByPlaceholderText(/exercise name/i), "R");
+
+		const list = await screen.findByRole("listbox", {
+			name: /exercise suggestions/i,
+		});
+		const [run, rows] = within(list).getAllByRole("option");
+		expect(run).toHaveTextContent(/Distance · Used 2 times/);
+		expect(rows).toHaveTextContent(/Used 2 times/);
+		expect(rows).not.toHaveTextContent(/Distance|Time/);
 	});
 });

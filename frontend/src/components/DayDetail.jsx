@@ -299,6 +299,7 @@ export default function DayDetail({
 										sets={g.sets}
 										bodyweight={g.bodyweight}
 										addedWeightLbs={g.addedWeightLbs}
+										kind={g.kind}
 										isPR={badged.has(g)}
 									/>
 								</SwipeRow>

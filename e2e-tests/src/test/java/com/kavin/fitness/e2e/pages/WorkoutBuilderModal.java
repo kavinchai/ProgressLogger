@@ -54,16 +54,26 @@ public class WorkoutBuilderModal {
     }
 
     public void enterWeight(int exerciseIdx, int setIdx, String weight) {
-        retype(setRow(exerciseIdx, setIdx).locator("input[aria-label$=' weight']"), weight);
+        retype(setRow(exerciseIdx, setIdx).locator("input[aria-label$=' weight']:not([aria-label$=' added weight'])"), weight);
     }
 
     public void enterReps(int exerciseIdx, int setIdx, String reps) {
         retype(setRow(exerciseIdx, setIdx).locator("input[aria-label$=' reps']"), reps);
     }
 
+    /** A run's distance, in the unit shown (mi or km). */
+    public void enterDistance(int exerciseIdx, int setIdx, String distance) {
+        retype(setRow(exerciseIdx, setIdx).locator("input[aria-label$=' distance']"), distance);
+    }
+
+    /** A run's or hold's time as digits, filled in like a timer: "2744" is 27:44. */
+    public void enterTime(int exerciseIdx, int setIdx, String digits) {
+        retype(setRow(exerciseIdx, setIdx).locator("input[aria-label$=' time']"), digits);
+    }
+
     /**
-     * Boxes start with last time's number, and filling in the same number
-     * changes nothing (so nothing ticks). Clear first, as a person would.
+     * Tapping a grey box (last time's number) empties it, but a box already
+     * filled in keeps its number, so clear it first, as a person would.
      */
     static void retype(Locator input, String value) {
         input.fill("");

@@ -592,3 +592,72 @@ describe("Strength page — wording", () => {
 		expect(screen.queryByText(/lifts shown/i)).toBeNull();
 	});
 });
+
+describe("Strength page — runs and timed holds", () => {
+	const DATA = [
+		...STRENGTH_DATA,
+		{
+			exerciseName: "Run",
+			kind: "distance",
+			data: [
+				{
+					sessionDate: "2026-04-14",
+					distanceMeters: 4828,
+					durationSeconds: 1664,
+					setCount: 1,
+				},
+				{
+					sessionDate: "2026-04-01",
+					distanceMeters: 3218.7,
+					durationSeconds: 1200,
+					setCount: 1,
+				},
+			],
+		},
+		{
+			exerciseName: "Plank",
+			kind: "time",
+			data: [
+				{
+					sessionDate: "2026-04-12",
+					durationSeconds: 75,
+					addedWeightLbs: 25,
+					setCount: 2,
+				},
+				{ sessionDate: "2026-04-02", durationSeconds: 60, setCount: 3 },
+			],
+		},
+	];
+
+	it("shows runs and holds by default, beside the featured lifts", async () => {
+		await renderLoaded(DATA);
+		expect(cardNames()).toEqual(
+			expect.arrayContaining(["Bench Press", "Run", "Plank"]),
+		);
+	});
+
+	it("a run shows its distance and a hold its longest time, with their own changes", async () => {
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(["Run", "Plank"]));
+		await renderLoaded(DATA);
+		expect(screen.getByRole("button", { name: "Run" })).toHaveTextContent(
+			"3 mi",
+		);
+		expect(screen.getByRole("button", { name: "Run" })).toHaveTextContent("+1");
+		expect(screen.getByRole("button", { name: "Plank" })).toHaveTextContent(
+			"1:15",
+		);
+		expect(screen.getByRole("button", { name: "Plank" })).toHaveTextContent(
+			"+0:15",
+		);
+
+		await openLift("Run");
+		expect(
+			within(screen.getByTestId("stat-current-max")).getByText(/3/),
+		).toHaveTextContent("3 mi");
+		expect(sessionRows()[0]).toHaveTextContent("3 mi · 27:44");
+
+		await userEvent.click(screen.getByRole("button", { name: /Progress/ }));
+		await openLift("Plank");
+		expect(sessionRows()[0]).toHaveTextContent("1:15 +25 lbs · 2 sets");
+	});
+});

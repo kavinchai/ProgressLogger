@@ -97,23 +97,28 @@
 	right: 0;
 	z-index: 100;
 	margin: 0;
-	padding: 4px;
+	padding: 0;
 	list-style: none;
 	background: var(--bg-card);
 	border: 1px solid var(--border);
-	border-radius: var(--radius-md);
+	border-radius: 12px;
 	box-shadow: var(--shadow-lg);
-	max-height: 200px;
+	max-height: 264px;
 	overflow-y: auto;
 }
 
+/* Card rows, like an iOS list: name on the left, how often on the right. */
 .wbm-suggestion {
-	padding: 8px 10px;
-	font-size: var(--fs-sm);
+	min-height: 48px;
+	padding: 0 14px;
+	font-size: 16px;
 	color: var(--fg);
 	cursor: pointer;
-	border-radius: var(--radius-sm);
 	transition: background var(--transition-fast);
+}
+
+.wbm-suggestion + .wbm-suggestion {
+	border-top: 0.5px solid var(--border);
 }
 
 .wbm-suggestion:hover,
@@ -144,7 +149,7 @@
 }
 
 .wbm-suggestion-head {
-	padding: 6px 10px 2px;
+	padding: 10px 14px 4px;
 	font-size: 10px;
 	font-weight: var(--fw-bold);
 	text-transform: uppercase;
@@ -166,7 +171,7 @@
 }
 
 .wbm-suggestion-usage {
-	font-size: var(--fs-xs);
+	font-size: 14px;
 	color: var(--muted);
 	white-space: nowrap;
 }

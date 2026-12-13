@@ -18,6 +18,7 @@ import FriendsView from "../components/friends/FriendsView";
 import FriendSheet from "../components/friends/FriendSheet";
 import FriendsPrompt from "../components/friends/FriendsPrompt";
 import { loadChosen, saveChosen } from "../utils/chosenLifts";
+import { clock, distanceUnit, fromMeters } from "../utils/activity";
 import "./Community.css";
 import "../components/friends/Friends.css";
 import { readString, writeString } from "../utils/storage";
@@ -105,6 +106,17 @@ function Move({ change }) {
 }
 
 // ── Board ───────────────────────────────────────────────────────────────────
+
+const BOARD_KINDS = [
+	{ value: "lifts", label: "Lifts" },
+	{ value: "runs", label: "Runs" },
+	{ value: "holds", label: "Holds" },
+];
+
+const RUNS_FOOTNOTE =
+	"A best time can come from any longer run, at its pace. This week's distance resets Monday.";
+const HOLDS_FOOTNOTE =
+	"Longest single hold wins. Added weight is shown but doesn't change the order.";
 
 const FOOTNOTE =
 	"Heaviest set wins, then reps. Arrows show the change since last week.";
@@ -302,6 +314,83 @@ function BoardCard({
 				)}
 			</div>
 			{current && <p className="lb-foot">{FOOTNOTE}</p>}
+		</section>
+	);
+}
+
+/** Runs or holds boards: a chip per board, then everyone's best on it. */
+function ActivityBoardCard({
+	label,
+	boards,
+	me,
+	period,
+	onPeriod,
+	format,
+	countLabel,
+	emptyText,
+	foot,
+}) {
+	const [picked, setPicked] = useState(null);
+	const current = boards.find((b) => b.name === picked) ?? boards[0];
+	return (
+		<section className="lb-board" aria-label="Leaderboard">
+			{boards.length > 1 && (
+				<div className="lb-chips" role="group" aria-label={label}>
+					{boards.map((b) => (
+						<button
+							key={b.name}
+							type="button"
+							aria-pressed={b === current}
+							className={"lb-chip" + (b === current ? " on" : "")}
+							onClick={() => setPicked(b.name)}
+						>
+							{b.name}
+						</button>
+					))}
+				</div>
+			)}
+			<div className="lb-board-card">
+				<div className="lb-board-head lb-board-head--steady">
+					<span className="lb-board-count">
+						{current ? countLabel(current) : ""}
+					</span>
+					{/* This week's distance is always this week. */}
+					{!current?.week && (
+						<SegmentedControl
+							label="Period"
+							options={PERIOD_OPTIONS}
+							value={period}
+							onChange={onPeriod}
+							className="lb-period"
+						/>
+					)}
+				</div>
+				{current ? (
+					<ol className="lb-list" aria-label={`${current.name} leaderboard`}>
+						{current.entries.map((e) => (
+							<li
+								key={e.username}
+								className={"lb-row" + (e.username === me ? " lb-row-me" : "")}
+							>
+								<span className="lb-row-rank">
+									<Rank n={e.rank} />
+								</span>
+								<Avatar username={e.username} />
+								<span className="lb-row-who">
+									<span className="lb-row-name">
+										<span className="lb-name">{e.username}</span>
+										{e.username === me && <YouTag />}
+									</span>
+								</span>
+								<span className="lb-row-set">{format(e, current)}</span>
+							</li>
+						))}
+					</ol>
+				) : (
+					<p className="lb-empty">{emptyText}</p>
+				)}
+			</div>
+			{current && <p className="lb-foot">{foot}</p>}
 		</section>
 	);
 }
@@ -616,6 +705,7 @@ function SignedInCommunity() {
 
 	const [view, setView] = useState("calendar");
 	const [period, setPeriod] = useState("month");
+	const [boardKind, setBoardKind] = useState("lifts");
 	const [lift, setLift] = useState(null);
 	const [choosing, setChoosing] = useState(false);
 	// "notifications" | "add" | null, and the friend whose sheet is open.
@@ -661,6 +751,71 @@ function SignedInCommunity() {
 			setLabel={setLabel}
 		/>
 	);
+
+	// Runs: best Mile/5K/10K times, then this week's distance (miles or km).
+	const dUnit = distanceUnit("Run", unit);
+	const week = data?.weekDistance;
+	const runBoards = [
+		...(data?.runBoards ?? []),
+		...(week?.entries?.length
+			? [
+					{
+						...week,
+						name: `${dUnit === "km" ? "Km" : "Miles"} This Week`,
+						week: true,
+					},
+				]
+			: []),
+	];
+	const runValue = (e, b) =>
+		b.week ? `${fromMeters(e.value, dUnit)} ${dUnit}` : clock(Number(e.value));
+	const holdValue = (e) => {
+		const added = Number(e.addedWeightLbs) || 0;
+		return `${clock(Number(e.value))}${added > 0 ? ` +${toDisplay(added)} ${unit}` : ""}`;
+	};
+	const kindSwitch = (
+		<SegmentedControl
+			label="Board"
+			options={BOARD_KINDS}
+			value={boardKind}
+			onChange={setBoardKind}
+			className="lb-kind"
+		/>
+	);
+	const activityBoard =
+		boardKind === "runs" ? (
+			<ActivityBoardCard
+				key="runs"
+				label="Run board"
+				boards={runBoards}
+				me={username}
+				period={period}
+				onPeriod={setPeriod}
+				format={runValue}
+				countLabel={(b) => {
+					const n = b.entries.length;
+					return `${n} ${n === 1 ? "runner" : "runners"} · ${b.week ? "this week" : "best time"}`;
+				}}
+				emptyText="No runs logged yet. Log a run to start the boards."
+				foot={RUNS_FOOTNOTE}
+			/>
+		) : (
+			<ActivityBoardCard
+				key="holds"
+				label="Hold board"
+				boards={data?.holdBoards ?? []}
+				me={username}
+				period={period}
+				onPeriod={setPeriod}
+				format={holdValue}
+				countLabel={(b) => {
+					const n = b.entries.length;
+					return `${n} ${n === 1 ? "lifter" : "lifters"} · longest hold`;
+				}}
+				emptyText="A hold gets a board once two or more friends log it."
+				foot={HOLDS_FOOTNOTE}
+			/>
+		);
 
 	const content = statusMessage(data, error);
 	const prompt = noFriends && (
@@ -718,7 +873,8 @@ function SignedInCommunity() {
 					{me && <StandingNotice me={me} chosen={chosen} />}
 					<div className="lb-grid">
 						<div className="lb-main">
-							{board}
+							{kindSwitch}
+							{boardKind === "lifts" ? board : activityBoard}
 							{prompt}
 						</div>
 						<aside className="lb-side">

@@ -44,15 +44,15 @@ public class ExerciseSet {
     @Column(name = "added_weight_lbs", precision = 6, scale = 1)
     private BigDecimal addedWeightLbs;
 
-    // The app only logs lifts now. Older rows may still hold a distance or a
-    // duration (runs, walks, timed holds); they are kept in the database but
-    // left out of everything the API returns — see isCardio().
+    // Runs, walks and swims have a distance (and usually a time); timed holds
+    // (planks, dead hangs) a time, plus addedWeightLbs on a weighted hold. Their
+    // reps and weightLbs are 0. Lift totals, PRs and boards leave them out — see isCardio().
 
-    /** Cardio: distance in miles (nullable — only set on older cardio rows). */
-    @Column(name = "distance_miles", precision = 6, scale = 2)
-    private BigDecimal distanceMiles;
+    /** Distance in meters; null for lifts and timed holds. */
+    @Column(name = "distance_meters", precision = 9, scale = 1)
+    private BigDecimal distanceMeters;
 
-    /** Cardio: duration in seconds (nullable — only set on older cardio / timed rows). */
+    /** Time in seconds: a run's time or a hold's length; null for lifts. */
     @Column(name = "duration_seconds")
     private Integer durationSeconds;
 
@@ -65,8 +65,8 @@ public class ExerciseSet {
         return bodyweightSets * 2 > sets.size();
     }
 
-    /** True for an older run / walk / timed row, which the app no longer shows. */
+    /** True for a run, walk, swim or timed hold: anything that isn't a lift. */
     public boolean isCardio() {
-        return distanceMiles != null || durationSeconds != null;
+        return distanceMeters != null || durationSeconds != null;
     }
 }

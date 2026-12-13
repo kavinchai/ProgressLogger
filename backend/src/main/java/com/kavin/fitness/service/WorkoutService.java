@@ -10,6 +10,7 @@ import com.kavin.fitness.model.WorkoutSession;
 import com.kavin.fitness.repository.ExerciseSetRepository;
 import com.kavin.fitness.repository.WorkoutSessionRepository;
 import jakarta.persistence.EntityNotFoundException;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -38,7 +39,6 @@ public class WorkoutService {
                         ? workoutSessionRepository.findByUserIdAndSessionDate(userId, date)
                         : workoutSessionRepository.findByUserIdWithSetsOrderByDateAsc(userId);
         return sessions.stream()
-                .filter(WorkoutService::hasLiftsOrIsEmpty)
                 .map(this::toDTO)
                 .collect(Collectors.toList());
     }
@@ -56,7 +56,6 @@ public class WorkoutService {
                 .stream()
                 .map(ExerciseSet::getSession)
                 .distinct()
-                .filter(WorkoutService::hasLiftsOrIsEmpty)
                 .map(this::toDTO)
                 .collect(Collectors.toList());
     }
@@ -105,13 +104,10 @@ public class WorkoutService {
     public WorkoutSessionDTO upsertExercise(Long sessionId, Long userId, ExerciseRequest request) {
         WorkoutSession session = resolveSession(sessionId, userId);
 
-        // remove old sets for this exercise name
+        // remove old sets for this exercise name ("Run 3 miles" replaces Run's sets)
+        String name = ActivityNames.savedName(request.getExerciseName());
         session.getExerciseSets()
-                .removeIf(
-                        exerciseSet ->
-                                exerciseSet
-                                        .getExerciseName()
-                                        .equalsIgnoreCase(request.getExerciseName()));
+                .removeIf(exerciseSet -> exerciseSet.getExerciseName().equalsIgnoreCase(name));
 
         addSetsForExercise(session, request);
         session = workoutSessionRepository.save(session);
@@ -186,25 +182,38 @@ public class WorkoutService {
         return name;
     }
 
-    /** A session that only ever held (older) cardio rows has nothing to show. */
-    private static boolean hasLiftsOrIsEmpty(WorkoutSession session) {
-        List<ExerciseSet> sets = session.getExerciseSets();
-        return sets.isEmpty() || sets.stream().anyMatch(s -> !s.isCardio());
-    }
-
     private void addSetsForExercise(WorkoutSession session, ExerciseRequest exerciseRequest) {
-        String canonical =
-                resolveCanonicalName(session.getUser().getId(), exerciseRequest.getExerciseName());
+        // "Run 3 miles 27:44" is saved as Run, with 3 miles and 27:44 on its sets.
+        ActivityNames.Split split = ActivityNames.split(exerciseRequest.getExerciseName());
+        String typed = ActivityNames.savedName(exerciseRequest.getExerciseName());
+        String canonical = resolveCanonicalName(session.getUser().getId(), typed);
         for (ExerciseRequest.SetRequest setRequest : exerciseRequest.getSets()) {
             ExerciseSet exerciseSet = new ExerciseSet();
             exerciseSet.setSession(session);
             exerciseSet.setExerciseName(canonical);
             exerciseSet.setSetNumber(setRequest.getSetNumber());
-            exerciseSet.setReps(setRequest.getReps());
-            exerciseSet.setWeightLbs(setRequest.getWeightLbs());
-            boolean bodyweight = Boolean.TRUE.equals(setRequest.getBodyweight());
-            exerciseSet.setBodyweight(bodyweight);
-            exerciseSet.setAddedWeightLbs(bodyweight ? setRequest.getAddedWeightLbs() : null);
+            BigDecimal meters = setRequest.getDistanceMeters();
+            Integer seconds = setRequest.getDurationSeconds();
+            if (split != null && meters == null && seconds == null) {
+                meters = split.distanceMeters();
+                seconds = split.durationSeconds();
+            }
+            if (meters != null || seconds != null) {
+                // A run, walk, swim or hold: no reps; a hold may carry added weight.
+                BigDecimal added = meters == null ? setRequest.getAddedWeightLbs() : null;
+                exerciseSet.setReps(0);
+                exerciseSet.setWeightLbs(added != null ? added : BigDecimal.ZERO);
+                exerciseSet.setBodyweight(false);
+                exerciseSet.setAddedWeightLbs(added);
+                exerciseSet.setDistanceMeters(meters);
+                exerciseSet.setDurationSeconds(seconds);
+            } else {
+                exerciseSet.setReps(setRequest.getReps());
+                exerciseSet.setWeightLbs(setRequest.getWeightLbs());
+                boolean bodyweight = Boolean.TRUE.equals(setRequest.getBodyweight());
+                exerciseSet.setBodyweight(bodyweight);
+                exerciseSet.setAddedWeightLbs(bodyweight ? setRequest.getAddedWeightLbs() : null);
+            }
             session.getExerciseSets().add(exerciseSet);
         }
     }
@@ -248,7 +257,6 @@ public class WorkoutService {
             Long sessionId, String exerciseName, List<ExerciseSet> sets) {
         List<ExerciseRequest.SetRequest> setRequests =
                 sets.stream()
-                        .filter(s -> !s.isCardio())
                         .sorted((a, b) -> Integer.compare(a.getSetNumber(), b.getSetNumber()))
                         .map(this::toSetRequest)
                         .toList();
@@ -259,7 +267,6 @@ public class WorkoutService {
         java.util.LinkedHashMap<String, List<ExerciseRequest.SetRequest>> grouped =
                 new java.util.LinkedHashMap<>();
         for (ExerciseSet set : sets) {
-            if (set.isCardio()) continue;
             grouped.computeIfAbsent(set.getExerciseName(), k -> new ArrayList<>())
                     .add(toSetRequest(set));
         }
@@ -281,13 +288,14 @@ public class WorkoutService {
         sr.setWeightLbs(set.getWeightLbs());
         sr.setBodyweight(set.isBodyweight());
         sr.setAddedWeightLbs(set.getAddedWeightLbs());
+        sr.setDistanceMeters(set.getDistanceMeters());
+        sr.setDurationSeconds(set.getDurationSeconds());
         return sr;
     }
 
     private WorkoutSessionDTO toDTO(WorkoutSession session) {
         List<WorkoutSessionDTO.SetDTO> sets =
                 session.getExerciseSets().stream()
-                        .filter(exerciseSet -> !exerciseSet.isCardio())
                         .map(
                                 exerciseSet ->
                                         new WorkoutSessionDTO.SetDTO(
@@ -298,7 +306,9 @@ public class WorkoutService {
                                                 exerciseSet.getWeightLbs(),
                                                 exerciseSet.getCompleted(),
                                                 exerciseSet.isBodyweight(),
-                                                exerciseSet.getAddedWeightLbs()))
+                                                exerciseSet.getAddedWeightLbs(),
+                                                exerciseSet.getDistanceMeters(),
+                                                exerciseSet.getDurationSeconds()))
                         .collect(Collectors.toList());
         return new WorkoutSessionDTO(
                 session.getId(), session.getSessionDate(), session.getSessionName(), sets);

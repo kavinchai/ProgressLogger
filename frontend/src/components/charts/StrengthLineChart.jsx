@@ -16,6 +16,8 @@ export default function StrengthLineChart({
 	xTicks,
 	dateLabel,
 	unit,
+	// Optional: how a value reads, e.g. a hold's seconds as "1:15".
+	valueLabel,
 }) {
 	return (
 		<ResponsiveContainer width="100%" height={240}>
@@ -55,7 +57,7 @@ export default function StrengthLineChart({
 					}}
 					axisLine={false}
 					tickLine={false}
-					tickFormatter={(v) => v}
+					tickFormatter={valueLabel ?? ((v) => v)}
 					width={48}
 				/>
 				<Tooltip
@@ -66,7 +68,9 @@ export default function StrengthLineChart({
 									{payload[0].payload.label}
 								</div>
 								<div className="chart-tooltip-value">
-									{payload[0].value} {unit}
+									{valueLabel
+										? valueLabel(payload[0].value)
+										: `${payload[0].value} ${unit}`}
 									{payload[0].payload.isPR && (
 										<span className="chart-pr-tag"> PR</span>
 									)}

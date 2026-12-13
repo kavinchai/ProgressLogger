@@ -39,8 +39,16 @@ public class ExerciseRequest {
         /** A bodyweight set; missing means a regular lift. */
         private Boolean bodyweight;
 
-        /** Extra weight on a bodyweight set; null when there is none. */
+        /** Extra weight on a bodyweight set or a timed hold; null when there is none. */
         @DecimalMin("0.0")
         private BigDecimal addedWeightLbs;
+
+        /** A run, walk or swim's distance; null for lifts and holds. */
+        @DecimalMin("0.0")
+        private BigDecimal distanceMeters;
+
+        /** A run's time or a hold's length; null for lifts. */
+        @Min(0)
+        private Integer durationSeconds;
     }
 }

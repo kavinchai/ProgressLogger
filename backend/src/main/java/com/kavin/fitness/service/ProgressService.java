@@ -54,7 +54,11 @@ public class ProgressService {
         for (String name : ordered) {
             List<ExerciseSet> sets = setsByName.getOrDefault(name, List.of());
             if (sets.isEmpty()) continue;
-            if (sets.stream().anyMatch(ExerciseSet::isCardio)) continue;
+            String kind = ActivityBests.kind(sets);
+            if (!kind.equals("lift")) {
+                result.add(new StrengthProgressDTO(name, activityData(sets, kind), false, kind));
+                continue;
+            }
 
             boolean bodyweight = ExerciseSet.mostlyBodyweight(sets);
             Map<LocalDate, List<ExerciseSet>> byDate =
@@ -82,7 +86,7 @@ public class ProgressService {
             }
             sessionDataList.sort(bodyweight ? bestByReps() : bestByWeight());
 
-            result.add(new StrengthProgressDTO(name, sessionDataList, bodyweight));
+            result.add(new StrengthProgressDTO(name, sessionDataList, bodyweight, "lift"));
         }
         return result;
     }
@@ -97,7 +101,62 @@ public class ProgressService {
                         .collect(Collectors.joining("/"));
         int maxReps = group.stream().mapToInt(ExerciseSet::getReps).max().orElse(0);
         return new StrengthProgressDTO.SessionData(
-                date, maxWeight, group.size(), repScheme, maxReps);
+                date, maxWeight, group.size(), repScheme, maxReps, null, null, null);
+    }
+
+    /**
+     * One entry per day, best first: a hold's longest (and the weight on it); a run, walk or
+     * swim's total distance and time.
+     */
+    private static List<StrengthProgressDTO.SessionData> activityData(
+            List<ExerciseSet> sets, String kind) {
+        Map<LocalDate, List<ExerciseSet>> byDate =
+                sets.stream()
+                        .collect(
+                                Collectors.groupingBy(
+                                        set -> set.getSession().getSessionDate(),
+                                        TreeMap::new,
+                                        Collectors.toList()));
+        List<StrengthProgressDTO.SessionData> data = new ArrayList<>();
+        for (Map.Entry<LocalDate, List<ExerciseSet>> day : byDate.entrySet()) {
+            List<ExerciseSet> group = day.getValue();
+            String scheme =
+                    group.stream()
+                            .map(s -> String.valueOf(s.getDurationSeconds()))
+                            .collect(Collectors.joining("/"));
+            if (kind.equals("time")) {
+                ExerciseSet longest = ActivityBests.longestHold(group);
+                data.add(
+                        new StrengthProgressDTO.SessionData(
+                                day.getKey(), BigDecimal.ZERO, group.size(), scheme, 0,
+                                null, longest.getDurationSeconds(), longest.getAddedWeightLbs()));
+            } else {
+                BigDecimal meters =
+                        group.stream()
+                                .map(ExerciseSet::getDistanceMeters)
+                                .filter(Objects::nonNull)
+                                .reduce(BigDecimal.ZERO, BigDecimal::add);
+                boolean timed = group.stream().allMatch(s -> s.getDurationSeconds() != null);
+                Integer seconds =
+                        timed
+                                ? group.stream().mapToInt(ExerciseSet::getDurationSeconds).sum()
+                                : null;
+                data.add(
+                        new StrengthProgressDTO.SessionData(
+                                day.getKey(), BigDecimal.ZERO, group.size(), scheme, 0,
+                                meters, seconds, null));
+            }
+        }
+        Comparator<StrengthProgressDTO.SessionData> best =
+                kind.equals("time")
+                        ? Comparator.comparing(
+                                StrengthProgressDTO.SessionData::getDurationSeconds,
+                                Comparator.reverseOrder())
+                        : Comparator.comparing(
+                                StrengthProgressDTO.SessionData::getDistanceMeters,
+                                Comparator.reverseOrder());
+        data.sort(best.thenComparing(StrengthProgressDTO.SessionData::getSessionDate));
+        return data;
     }
 
     private static int repTotal(StrengthProgressDTO.SessionData sd) {
@@ -131,8 +190,13 @@ public class ProgressService {
         for (var nameEntry : setsByName.entrySet()) {
             String name = nameEntry.getKey();
             List<ExerciseSet> sets = nameEntry.getValue();
-            // Skip older cardio/timed rows — PRs only apply to lifts
-            if (sets.stream().anyMatch(ExerciseSet::isCardio)) continue;
+            // Runs and holds have their own bests; walks and swims have none.
+            String kind = ActivityBests.kind(sets);
+            if (!kind.equals("lift")) {
+                PREntryDTO best = ActivityBests.pr(name, sets, kind);
+                if (best != null) result.add(best);
+                continue;
+            }
 
             boolean bodyweight = ExerciseSet.mostlyBodyweight(sets);
             // Group by (date, weight). Each group is one "candidate": (weight, setCount,

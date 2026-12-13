@@ -290,12 +290,17 @@ class LeaderboardServiceTest {
     }
 
     @Test
-    void cardioSets_areLeftOffTheBoards() {
+    void runsAndHolds_stayOffTheLiftBoards() {
         User a = user(1, "alice", true);
         ExerciseSet run = lift(a, TODAY, "Running", "0", 1);
-        run.setDistanceMiles(new BigDecimal("3.1"));
+        run.setDistanceMeters(new BigDecimal("4988.9"));
         run.setDurationSeconds(1500);
-        givenSharers(List.of(a), List.of(run, lift(a, TODAY, "Bench Press", "135", 5)));
+        // A weighted plank is saved with its added weight as the weight and 0 reps.
+        ExerciseSet plank = lift(a, TODAY, "Plank", "25", 0);
+        plank.setDurationSeconds(60);
+        plank.setAddedWeightLbs(new BigDecimal("25"));
+        givenSharers(
+                List.of(a), List.of(run, plank, lift(a, TODAY, "Bench Press", "135", 5)));
 
         LeaderboardDTO dto = leaderboardService.getLeaderboard("month", VIEWER, TODAY);
 
@@ -304,6 +309,92 @@ class LeaderboardServiceTest {
                 dto.getExercises().stream()
                         .map(LeaderboardDTO.ExerciseLeaderboard::getExerciseName)
                         .toList());
+    }
+
+    // ── runs and holds ───────────────────────────────────────────────────────
+
+    private ExerciseSet run(User u, LocalDate date, String name, String meters, Integer seconds) {
+        ExerciseSet s = lift(u, date, name, "0", 0);
+        s.setDistanceMeters(new BigDecimal(meters));
+        s.setDurationSeconds(seconds);
+        return s;
+    }
+
+    private ExerciseSet hold(User u, String name, int seconds, String addedLbs) {
+        ExerciseSet s = lift(u, TODAY, name, "0", 0);
+        s.setDurationSeconds(seconds);
+        if (addedLbs != null) s.setAddedWeightLbs(new BigDecimal(addedLbs));
+        return s;
+    }
+
+    private static List<String> names(LeaderboardDTO.ActivityBoard board) {
+        return board.getEntries().stream().map(LeaderboardDTO.ActivityEntry::getUsername).toList();
+    }
+
+    @Test
+    void runBoards_rankTheFastestMileAnd5K_fromRunsAtLeastThatLong() {
+        User a = user(1, "alice", true);
+        User b = user(2, "bob", true);
+        User c = user(3, "carol", true);
+        givenSharers(
+                List.of(a, b, c),
+                List.of(
+                        run(a, TODAY, "Run", "5000.0", 1500), // 8:03 mile, 25:00 5K
+                        run(b, TODAY, "Run", "1610.0", 400), // 6:40 mile
+                        run(c, TODAY, "Walk", "10000.0", 3000))); // walks don't count
+
+        List<LeaderboardDTO.ActivityBoard> boards =
+                leaderboardService.getLeaderboard("month", VIEWER, TODAY).getRunBoards();
+
+        assertEquals(
+                List.of("Mile", "5K"),
+                boards.stream().map(LeaderboardDTO.ActivityBoard::getName).toList());
+        assertEquals(List.of("bob", "alice"), names(boards.get(0)));
+        assertEquals(new BigDecimal("400"), boards.get(0).getEntries().get(0).getValue());
+        assertEquals(new BigDecimal("483"), boards.get(0).getEntries().get(1).getValue());
+        assertEquals(List.of("alice"), names(boards.get(1)));
+    }
+
+    @Test
+    void weekDistance_addsUpRunsSinceMonday_whateverThePeriod() {
+        User a = user(1, "alice", true);
+        User b = user(2, "bob", true);
+        givenSharers(
+                List.of(a, b),
+                List.of(
+                        run(a, LocalDate.of(2026, 10, 26), "Run", "5000.0", 1500), // Monday
+                        run(a, LocalDate.of(2026, 10, 25), "Run", "3000.0", 900), // last week
+                        run(b, TODAY, "Run", "2000.0", null))); // no time still counts
+
+        LeaderboardDTO.ActivityBoard week =
+                leaderboardService.getLeaderboard("all", VIEWER, TODAY).getWeekDistance();
+
+        assertEquals(List.of("alice", "bob"), names(week));
+        assertEquals(new BigDecimal("5000.0"), week.getEntries().get(0).getValue());
+    }
+
+    @Test
+    void holdBoards_rankTheLongestHold_showingAddedWeight_onlyWhenTwoPeopleLogIt() {
+        User a = user(1, "alice", true);
+        User b = user(2, "bob", true);
+        givenSharers(
+                List.of(a, b),
+                List.of(
+                        hold(a, "Plank", 60, "25"),
+                        hold(a, "Plank", 40, null),
+                        hold(b, "Plank", 90, null),
+                        hold(a, "Dead Hang", 30, null)));
+
+        List<LeaderboardDTO.ActivityBoard> boards =
+                leaderboardService.getLeaderboard("month", VIEWER, TODAY).getHoldBoards();
+
+        assertEquals(
+                List.of("Plank"),
+                boards.stream().map(LeaderboardDTO.ActivityBoard::getName).toList());
+        assertEquals(List.of("bob", "alice"), names(boards.get(0)));
+        LeaderboardDTO.ActivityEntry alice = boards.get(0).getEntries().get(1);
+        assertEquals(new BigDecimal("60"), alice.getValue());
+        assertEquals(new BigDecimal("25"), alice.getAddedWeightLbs());
     }
 
     @Test

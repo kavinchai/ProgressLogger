@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	activityRow,
 	groupByExercise,
 	exerciseSummary,
 	canonicalExerciseName,
@@ -193,6 +194,30 @@ describe("exerciseSummary", () => {
 	});
 });
 
+describe("activityRow", () => {
+	const plank = (...sets) => ({ name: "Plank", kind: "time", sets });
+	it("shows a weight all the holds share beside them, and a weight only some had on each hold", () => {
+		const same = activityRow(
+			plank(
+				{ durationSeconds: 90, addedWeightLbs: 25 },
+				{ durationSeconds: 60, addedWeightLbs: 25 },
+			),
+			"lbs",
+			(n) => n,
+		);
+		expect(same).toEqual({ label: "+25 lbs", pills: ["1:30", "1:00"] });
+		const mixed = activityRow(
+			plank(
+				{ durationSeconds: 90, addedWeightLbs: 25 },
+				{ durationSeconds: 60 },
+			),
+			"lbs",
+			(n) => n,
+		);
+		expect(mixed).toEqual({ label: null, pills: ["1:30 +25", "1:00"] });
+	});
+});
+
 describe("prGroups", () => {
 	const group = (name, weight, reps, extra = {}) => ({
 		name,
@@ -214,6 +239,31 @@ describe("prGroups", () => {
 			},
 		];
 		expect(prGroups([heavy, light], prs)).toEqual(new Set([heavy]));
+	});
+
+	it("badges a hold at its longest ever and a run at a best mile, not a slower one", () => {
+		const plank = {
+			name: "Plank",
+			kind: "time",
+			sets: [{ durationSeconds: 75 }, { durationSeconds: 50 }],
+		};
+		const run = {
+			name: "Run",
+			kind: "distance",
+			sets: [{ distanceMeters: 1610, durationSeconds: 420 }],
+		};
+		const walk = {
+			name: "Walk",
+			kind: "distance",
+			sets: [{ distanceMeters: 5000, durationSeconds: 3000 }],
+		};
+		const prs = [
+			{ exerciseName: "Plank", kind: "time", durationSeconds: 75 },
+			{ exerciseName: "Run", kind: "distance", mileSeconds: 420 },
+		];
+		expect(prGroups([plank, run, walk], prs)).toEqual(new Set([plank, run]));
+		const slower = [{ ...prs[1], mileSeconds: 400 }];
+		expect(prGroups([run], slower)).toEqual(new Set());
 	});
 
 	it("gives no badge when the all-time PR is better", () => {

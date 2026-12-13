@@ -1008,3 +1008,69 @@ describe("Community — bodyweight boards rank by reps", () => {
 		expect(bar.style.width).toBe("56%");
 	});
 });
+
+describe("Community — runs and holds boards", () => {
+	const act = (rank, username, value, extra = {}) => ({
+		rank,
+		username,
+		value,
+		addedWeightLbs: null,
+		achievedDate: "2026-10-20",
+		...extra,
+	});
+	const RUNS = {
+		...DATA,
+		me: ME,
+		runBoards: [
+			{ name: "Mile", entries: [act(1, "bob", 400), act(2, "kavin", 483)] },
+			{ name: "5K", entries: [act(1, "kavin", 1500)] },
+		],
+		weekDistance: {
+			name: "This Week",
+			entries: [act(1, "kavin", 8046.7, { achievedDate: null })],
+		},
+		holdBoards: [
+			{
+				name: "Plank",
+				entries: [
+					act(1, "bob", 90),
+					act(2, "kavin", 60, { addedWeightLbs: 25 }),
+				],
+			},
+		],
+	};
+
+	it("Runs shows best times and miles this week; Holds the longest holds with their weight", async () => {
+		const user = userEvent.setup();
+		mockApiGet.mockResolvedValue({ data: RUNS });
+		signIn();
+		renderCommunity();
+		await showLeaderboard();
+
+		const kind = await screen.findByRole("group", { name: "Board" });
+		await user.click(within(kind).getByRole("button", { name: "Runs" }));
+		const mile = await screen.findByRole("list", { name: "Mile leaderboard" });
+		expect(within(mile).getAllByRole("listitem")[0]).toHaveTextContent("bob");
+		expect(within(mile).getAllByRole("listitem")[0]).toHaveTextContent("6:40");
+		expect(within(mile).getAllByRole("listitem")[1]).toHaveTextContent("8:03");
+
+		const boards = screen.getByRole("group", { name: "Run board" });
+		await user.click(
+			within(boards).getByRole("button", { name: "Miles This Week" }),
+		);
+		const week = screen.getByRole("list", {
+			name: "Miles This Week leaderboard",
+		});
+		expect(week).toHaveTextContent("5 mi");
+		// Always this week, so no This Month / All Time switch.
+		expect(
+			screen.queryByRole("group", { name: "Period" }),
+		).not.toBeInTheDocument();
+
+		await user.click(within(kind).getByRole("button", { name: "Holds" }));
+		const plank = screen.getByRole("list", { name: "Plank leaderboard" });
+		const rows = within(plank).getAllByRole("listitem");
+		expect(rows[0]).toHaveTextContent("1:30");
+		expect(rows[1]).toHaveTextContent("1:00 +25 lbs");
+	});
+});

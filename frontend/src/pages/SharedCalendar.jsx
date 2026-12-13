@@ -9,7 +9,7 @@ import useAuthStore from "../store/authStore";
 import useSwipe from "../hooks/useSwipe";
 import useWeightUnit from "../hooks/useWeightUnit";
 import { localDateStr } from "../utils/date";
-import { groupByExercise, weightLabel } from "../utils/workout";
+import { activityRow, groupByExercise, weightLabel } from "../utils/workout";
 import "../components/ExerciseRow.css";
 import "./SharedCalendar.css";
 
@@ -93,28 +93,30 @@ function WorkoutDetails({ sets }) {
 	}
 	return (
 		<ul className="sc-detail-list">
-			{groups.map((g) => (
-				<li
-					key={`${g.name}-${g.weight}-${g.addedWeightLbs}`}
-					className="sc-detail-exercise"
-				>
-					<span className="sc-detail-head">
-						<span className="sc-detail-name">{g.name}</span>
-						{(g.bodyweight || g.weight > 0) && (
-							<span className="sc-detail-weight">
-								{weightLabel(g, unit, toDisplay)}
-							</span>
-						)}
-					</span>
-					<span className="set-pills">
-						{g.sets.map((s, i) => (
-							<span key={i} className="set-pill" data-testid="set-pill">
-								{s.reps ?? "—"}
-							</span>
-						))}
-					</span>
-				</li>
-			))}
+			{groups.map((g) => {
+				const activity = g.kind ? activityRow(g, unit, toDisplay) : null;
+				const label = activity
+					? activity.label
+					: (g.bodyweight || g.weight > 0) && weightLabel(g, unit, toDisplay);
+				return (
+					<li
+						key={`${g.name}-${g.weight}-${g.addedWeightLbs}`}
+						className="sc-detail-exercise"
+					>
+						<span className="sc-detail-head">
+							<span className="sc-detail-name">{g.name}</span>
+							{label && <span className="sc-detail-weight">{label}</span>}
+						</span>
+						<span className="set-pills">
+							{g.sets.map((s, i) => (
+								<span key={i} className="set-pill" data-testid="set-pill">
+									{activity ? activity.pills[i] : (s.reps ?? "—")}
+								</span>
+							))}
+						</span>
+					</li>
+				);
+			})}
 		</ul>
 	);
 }

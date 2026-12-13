@@ -59,9 +59,14 @@ export function suggestionFor(name, matches) {
 	return isKept(name) ? null : top;
 }
 
-/** "you · 31 sessions", or "2 lifters" for a name only others use. */
-export function usageLabel(match) {
+const KIND_PREFIX = { time: "Time · ", distance: "Distance · " };
+
+/**
+ * "Used 31 times" (with "Time · " or "Distance · " in front for a hold or a
+ * run), or "2 lifters" for a name only others use.
+ */
+export function usageLabel(match, kind = "lift") {
 	if (match.yourSessions > 0)
-		return `you · ${match.yourSessions} session${match.yourSessions === 1 ? "" : "s"}`;
+		return `${KIND_PREFIX[kind] ?? ""}Used ${match.yourSessions} time${match.yourSessions === 1 ? "" : "s"}`;
 	return `${match.lifters} lifter${match.lifters === 1 ? "" : "s"}`;
 }
