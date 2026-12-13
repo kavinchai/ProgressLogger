@@ -19,11 +19,27 @@
 	background: var(--bg-card);
 }
 
+/* A tinted band across the top of the card: what it logs, the name, a pencil. */
 .wbm-exercise-header {
 	display: flex;
-	gap: 8px;
+	gap: 10px;
 	align-items: center;
-	margin-bottom: 4px;
+	margin: -4px -14px 8px;
+	padding: 2px 14px;
+	background: var(--accent-soft);
+	border-radius: var(--radius-group) var(--radius-group) 0 0;
+	cursor: text;
+}
+
+.wbm-kind-icon,
+.wbm-name-pencil {
+	flex: none;
+	color: var(--accent);
+}
+
+/* While you type, the pencil has done its job. */
+.wbm-exercise-header:focus-within .wbm-name-pencil {
+	opacity: 0;
 }
 
 .wbm-exercise-block .wbm-exercise-name,

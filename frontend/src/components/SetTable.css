@@ -15,23 +15,40 @@
 	text-align: center;
 }
 
-/* A hold without added weight has one box; a run, two; a weighted hold, two. */
+/* No set-number column for runs and holds. A hold without added weight has
+   one box; a run, two; a weighted hold, two. */
 .st--time:not(.st--added) .st-head,
 .st--time:not(.st--added) .st-row {
-	grid-template-columns: 30px 1fr 96px 34px;
+	grid-template-columns: 1fr 96px 34px;
 }
 
 .st--distance .st-head,
 .st--distance .st-row,
 .st--added .st-head,
 .st--added .st-row {
-	grid-template-columns: 30px 1fr 64px 72px 34px;
+	grid-template-columns: 1fr 72px 80px 34px;
 }
 
-/* What the exercise logs: Weight × Reps · Time · Distance. */
+/* What the exercise logs: Weights · Timer · Distance, each with its units underneath. */
 /* Inset like the rows below, so its edges line up with the set numbers and ✓. */
 .st-kind {
 	margin: 2px 16px 8px;
+}
+
+.st-kind button {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 1px;
+	padding: 5px 4px;
+	line-height: 1.2;
+}
+
+.st-kind-unit {
+	font-size: 11px;
+	font-weight: var(--fw-normal);
+	color: var(--muted);
 }
 
 .st-head {

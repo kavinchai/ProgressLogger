@@ -383,7 +383,7 @@ describe("SetTable — runs and timed holds", () => {
 
 	it("a hold logs time, typed like a timer, and typing ticks the set", async () => {
 		render(<Harness initial={plank()} />);
-		expect(screen.getByRole("button", { name: "Time" })).toHaveAttribute(
+		expect(screen.getByRole("button", { name: "Timer" })).toHaveAttribute(
 			"aria-pressed",
 			"true",
 		);
@@ -422,10 +422,11 @@ describe("SetTable — runs and timed holds", () => {
 		});
 	});
 
-	it("a run logs distance and time", async () => {
+	it("a run logs distance and time, with no set-number column", async () => {
 		render(
 			<Harness initial={{ exerciseName: "Run", sets: [{ setNumber: 1 }] }} />,
 		);
+		expect(screen.queryByText("Set")).not.toBeInTheDocument();
 		await userEvent.type(screen.getByLabelText("Set 1 distance"), "3");
 		await userEvent.type(screen.getByLabelText("Set 1 time"), "2744");
 		expect(latest.sets[0]).toMatchObject({
@@ -442,9 +443,31 @@ describe("SetTable — runs and timed holds", () => {
 			/>,
 		);
 		expect(screen.getByLabelText("Set 1 reps")).toBeInTheDocument();
-		await userEvent.click(screen.getByRole("button", { name: "Time" }));
+		await userEvent.click(screen.getByRole("button", { name: "Timer" }));
 		expect(latest.kind).toBe("time");
 		expect(screen.getByLabelText("Set 1 time")).toBeInTheDocument();
 		expect(screen.queryByLabelText("Set 1 reps")).not.toBeInTheDocument();
+	});
+
+	it("each choice says what it logs, in your units", () => {
+		useUnitStore.setState({ unit: "kg" });
+		render(<Harness initial={plank()} />);
+		const logs = screen.getByRole("group", { name: "Logs" });
+		expect(logs).toHaveTextContent("Weights" + "kg × reps");
+		expect(logs).toHaveTextContent("Timer" + "m:ss");
+		expect(logs).toHaveTextContent("Distance" + "km + time");
+	});
+
+	it("a hold adds another round, and a run another lap", async () => {
+		render(<Harness initial={plank()} />);
+		await userEvent.click(screen.getByRole("button", { name: "+ Round" }));
+		expect(screen.getByLabelText("Set 2 time")).toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole("button", { name: "Distance" }));
+		await userEvent.click(screen.getByRole("button", { name: "+ Lap" }));
+		expect(screen.getByLabelText("Set 2 distance")).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "+ Set" }),
+		).not.toBeInTheDocument();
 	});
 });

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import api from "../api";
 import SwipeRow from "./SwipeRow";
@@ -45,6 +45,18 @@ function lastActivityLabel(set, toDisplay, dUnit) {
 	}
 	const added = Number(set.addedWeightLbs) || 0;
 	return `${clock(set.durationSeconds)}${added > 0 ? ` +${toDisplay(added)}` : ""}`;
+}
+
+/** What "+" adds below each kind's sets. */
+const ADD_LABEL = { lift: "+ Set", time: "+ Round", distance: "+ Lap" };
+
+/** The Body Weight / Added Weight row's height (.st-bw-row's min-height). */
+const SWITCH_ROW_PX = 46;
+
+/** Keeps `sheet` at least `px` tall, never past its own max height. */
+function holdHeight(sheet, px) {
+	const held = parseFloat(sheet.style.minHeight.replace("min(", "")) || 0;
+	sheet.style.minHeight = `min(${Math.max(px, held)}px, 90vh)`;
 }
 
 /** The box that makes a set count: reps, a hold's time or a distance. */
@@ -156,8 +168,29 @@ export default function SetTable({
 		};
 	}
 
-	/** Picking what the exercise logs starts its sets over. */
+	const tableRef = useRef(null);
+	const sheet = () => tableRef.current?.closest(".modal-box");
+
+	// A run has no Body Weight or Added Weight row: its sheet keeps that row's
+	// space, so it's no shorter than a lift's or a hold's.
+	useLayoutEffect(() => {
+		const box = sheet();
+		if (kind !== "distance" || !box) return;
+		const held = box.style.minHeight;
+		box.style.minHeight = "";
+		const natural = box.offsetHeight;
+		box.style.minHeight = held;
+		holdHeight(box, natural + SWITCH_ROW_PX);
+	}, [kind]);
+
+	/**
+	 * Picking what the exercise logs starts its sets over. The sheet keeps its
+	 * height, so it doesn't jump as the rows under the sets change.
+	 */
 	function setKind(next) {
+		const box = sheet();
+		// Layout height, so a sheet still sliding in isn't measured mid-animation.
+		if (box) holdHeight(box, box.offsetHeight);
 		onChange((prev) => ({ ...prev, kind: next, sets: [blankSet(1)] }));
 	}
 
@@ -179,16 +212,31 @@ export default function SetTable({
 	}
 
 	return (
-		<div className={`st st--${kind}${addedOn ? " st--added" : ""}`}>
+		<div
+			ref={tableRef}
+			className={`st st--${kind}${addedOn ? " st--added" : ""}`}
+		>
 			<SegmentedControl
 				label="Logs"
-				options={KINDS}
+				options={KINDS.map((k) => ({
+					value: k.value,
+					label: (
+						<>
+							<span className="st-kind-name">{k.label}</span>
+							<span className="st-kind-unit" aria-hidden="true">
+								{{ lift: `${unit} × reps`, time: "m:ss" }[k.value] ??
+									`${dUnit} + time`}
+							</span>
+						</>
+					),
+				}))}
 				value={kind}
 				onChange={setKind}
 				className="st-kind"
 			/>
 			<div className="st-head" aria-hidden="true">
-				<span>Set</span>
+				{/* Runs and holds are rarely more than one or two sets: no number column. */}
+				{kind === "lift" && <span>Set</span>}
 				<span>Last time</span>
 				{kind === "lift" && (
 					<>
@@ -230,7 +278,7 @@ export default function SetTable({
 							className="st-swipe"
 						>
 							<div className={"st-row" + (row.ticked ? " st-row--done" : "")}>
-								<span className="st-num">{n}</span>
+								{kind === "lift" && <span className="st-num">{n}</span>}
 								<span className="st-last">
 									{kind === "lift"
 										? lastLabel(lastSets[i], toDisplay)
@@ -357,7 +405,7 @@ export default function SetTable({
 				/>
 			)}
 			<button type="button" className="btn btn-sm wbm-add-set" onClick={addSet}>
-				+ Set
+				{ADD_LABEL[kind]}
 			</button>
 		</div>
 	);

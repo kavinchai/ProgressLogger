@@ -61,6 +61,28 @@ public class WorkoutBuilderModal {
         retype(setRow(exerciseIdx, setIdx).locator("input[aria-label$=' reps']"), reps);
     }
 
+    /** Picks what an exercise logs: "Weights", "Timer" or "Distance". */
+    public void chooseLogs(int exerciseIdx, String kind) {
+        page.locator(".wbm-exercise-block").nth(exerciseIdx)
+                .locator("[aria-label='Logs']")
+                .getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName(kind).setExact(true))
+                .click();
+    }
+
+    /** The sheet's height in CSS pixels, once it has stopped moving. */
+    public double sheetHeight() {
+        Locator sheet = page.locator(".modal-box").first();
+        double[] last = {-1};
+        page.waitForCondition(() -> {
+            double now = sheet.boundingBox().height;
+            boolean still = Math.abs(now - last[0]) < 0.5;
+            last[0] = now;
+            if (!still) page.waitForTimeout(150);
+            return still;
+        });
+        return last[0];
+    }
+
     /** A run's distance, in the unit shown (mi or km). */
     public void enterDistance(int exerciseIdx, int setIdx, String distance) {
         retype(setRow(exerciseIdx, setIdx).locator("input[aria-label$=' distance']"), distance);

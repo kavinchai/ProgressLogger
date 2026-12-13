@@ -3,8 +3,8 @@
 
 /** "lift" (weight × reps), "time" (a hold) or "distance" (a run, walk, swim). */
 export const KINDS = [
-	{ value: "lift", label: "Weight × Reps" },
-	{ value: "time", label: "Time" },
+	{ value: "lift", label: "Weights" },
+	{ value: "time", label: "Timer" },
 	{ value: "distance", label: "Distance" },
 ];
 

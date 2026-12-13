@@ -52,6 +52,13 @@ describe("WorkoutBuilderModal — exercise management", () => {
 		expect(placeholders[1].value).toBe("");
 	});
 
+	it("tapping the exercise's header, pencil included, edits its name", async () => {
+		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
+		const name = screen.getByLabelText("Exercise name");
+		await userEvent.click(name.closest(".wbm-exercise-header"));
+		expect(name).toHaveFocus();
+	});
+
 	it("[+ set] adds a second set row to an exercise", async () => {
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
 
@@ -429,6 +436,21 @@ describe("WorkoutBuilderModal — name matching", () => {
 		expect(
 			await screen.findByText(/matches your existing lift/i),
 		).toBeInTheDocument();
+	});
+
+	it("a run you've logged before isn't called a lift", async () => {
+		MATCHES.Run = {
+			exact: { name: "Run", yourSessions: 5, lifters: 1 },
+			same: [],
+			possible: [],
+		};
+		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
+		await userEvent.type(screen.getByPlaceholderText(/exercise name/i), "Run");
+		await userEvent.tab();
+		expect(
+			await screen.findByText(/matches your existing exercise/i),
+		).toBeInTheDocument();
+		expect(screen.queryByText(/existing lift/i)).not.toBeInTheDocument();
 	});
 
 	it("Keep saves the typed name and doesn't ask about it again", async () => {

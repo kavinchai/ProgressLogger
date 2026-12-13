@@ -1,4 +1,5 @@
 import { useState, useEffect, useReducer } from "react";
+import { Dumbbell, Pencil, Route, Timer } from "lucide-react";
 import useFetch from "../hooks/useFetch";
 import featuredConfig from "../config/featuredExercises.json";
 import {
@@ -12,6 +13,7 @@ import useWeightUnit from "../hooks/useWeightUnit";
 import {
 	clock,
 	distanceUnit,
+	exerciseKind,
 	fromMeters,
 	kindOfSets,
 	secondsToDigits,
@@ -22,6 +24,7 @@ const FEATURED = new Set(
 	(featuredConfig.strength ?? []).map((n) => n.toLowerCase()),
 );
 const MATCH_DELAY_MS = 250;
+const KIND_ICON = { lift: Dumbbell, time: Timer, distance: Route };
 
 /** Existing-lift matches for each typed name, looked up shortly after typing stops. */
 function useNameMatches(exercises) {
@@ -146,71 +149,93 @@ export default function ExerciseListEditor({
 		<>
 			{exercises.length > 0 && (
 				<div className="wbm-exercises">
-					{exercises.map((ex, exerciseIndex) => (
-						<div key={exerciseIndex} className="wbm-exercise-block">
-							<div className="wbm-exercise-header">
-								<div className="wbm-name-wrapper">
-									<input
-										className="modal-input wbm-exercise-name"
-										type="text"
-										placeholder="Exercise name"
-										aria-label="Exercise name"
-										value={ex.exerciseName}
-										onChange={(e) => {
-											updateExerciseName(exerciseIndex, e.target.value);
-											setSuggestionFor(exerciseIndex);
-											setHighlightedIdx(-1);
-										}}
-										onFocus={() => setSuggestionFor(exerciseIndex)}
-										onBlur={() => {
-											setLeft((prev) => ({ ...prev, [exerciseIndex]: true }));
-											setTimeout(() => setSuggestionFor(null), 150);
-										}}
-										onKeyDown={(e) => handleNameKeyDown(e, exerciseIndex)}
-										autoComplete="off"
+					{exercises.map((ex, exerciseIndex) => {
+						const kind = exerciseKind(ex, lastSetsFor(ex.exerciseName));
+						const KindIcon = KIND_ICON[kind];
+						return (
+							<div key={exerciseIndex} className="wbm-exercise-block">
+								{/* Tapping anywhere on the band (icon, pencil) edits the name. */}
+								<div
+									className="wbm-exercise-header"
+									onClick={(e) => {
+										if (!e.target.closest(".wbm-suggestions"))
+											e.currentTarget.querySelector("input")?.focus();
+									}}
+								>
+									<KindIcon
+										className="wbm-kind-icon"
+										size={18}
+										aria-hidden="true"
 									/>
-									{suggestionFor === exerciseIndex && (
-										<SuggestionList
-											{...getFilteredSuggestions(ex.exerciseName)}
-											usageFor={usageFor}
-											sessionsWith={sessionsWith}
-											highlightedIdx={highlightedIdx}
-											onPick={(name) => selectSuggestion(exerciseIndex, name)}
+									<div className="wbm-name-wrapper">
+										<input
+											className="modal-input wbm-exercise-name"
+											type="text"
+											placeholder="Exercise name"
+											aria-label="Exercise name"
+											value={ex.exerciseName}
+											onChange={(e) => {
+												updateExerciseName(exerciseIndex, e.target.value);
+												setSuggestionFor(exerciseIndex);
+												setHighlightedIdx(-1);
+											}}
+											onFocus={() => setSuggestionFor(exerciseIndex)}
+											onBlur={() => {
+												setLeft((prev) => ({ ...prev, [exerciseIndex]: true }));
+												setTimeout(() => setSuggestionFor(null), 150);
+											}}
+											onKeyDown={(e) => handleNameKeyDown(e, exerciseIndex)}
+											autoComplete="off"
 										/>
-									)}
+										{suggestionFor === exerciseIndex && (
+											<SuggestionList
+												{...getFilteredSuggestions(ex.exerciseName)}
+												usageFor={usageFor}
+												sessionsWith={sessionsWith}
+												highlightedIdx={highlightedIdx}
+												onPick={(name) => selectSuggestion(exerciseIndex, name)}
+											/>
+										)}
+									</div>
+									<Pencil
+										className="wbm-name-pencil"
+										size={16}
+										aria-hidden="true"
+									/>
 								</div>
+
+								{left[exerciseIndex] && suggestionFor !== exerciseIndex && (
+									<ActivityCheck
+										name={ex.exerciseName}
+										onUse={(split) =>
+											updateExercise(exerciseIndex, (prev) =>
+												fromSplit(prev, split),
+											)
+										}
+									/>
+								)}
+
+								{left[exerciseIndex] && suggestionFor !== exerciseIndex && (
+									<NameCheck
+										name={ex.exerciseName}
+										kind={kind}
+										matches={matchesFor(ex.exerciseName)}
+										onUse={(name) => updateExerciseName(exerciseIndex, name)}
+										onKeep={() => keepTyped(exerciseIndex)}
+									/>
+								)}
+
+								<SetTable
+									exercise={ex}
+									onChange={(update) => updateExercise(exerciseIndex, update)}
+									lastSets={lastSetsFor(ex.exerciseName)}
+									bodyWeight={bodyWeight}
+									date={date}
+									onWeightLogged={onWeightLogged}
+								/>
 							</div>
-
-							{left[exerciseIndex] && suggestionFor !== exerciseIndex && (
-								<ActivityCheck
-									name={ex.exerciseName}
-									onUse={(split) =>
-										updateExercise(exerciseIndex, (prev) =>
-											fromSplit(prev, split),
-										)
-									}
-								/>
-							)}
-
-							{left[exerciseIndex] && suggestionFor !== exerciseIndex && (
-								<NameCheck
-									name={ex.exerciseName}
-									matches={matchesFor(ex.exerciseName)}
-									onUse={(name) => updateExerciseName(exerciseIndex, name)}
-									onKeep={() => keepTyped(exerciseIndex)}
-								/>
-							)}
-
-							<SetTable
-								exercise={ex}
-								onChange={(update) => updateExercise(exerciseIndex, update)}
-								lastSets={lastSetsFor(ex.exerciseName)}
-								bodyWeight={bodyWeight}
-								date={date}
-								onWeightLogged={onWeightLogged}
-							/>
-						</div>
-					))}
+						);
+					})}
 				</div>
 			)}
 		</>
@@ -335,7 +360,7 @@ function ActivityCheck({ name, onUse }) {
 }
 
 /** After leaving the name field: "Did you mean …?" or a ✓ for an existing lift. */
-function NameCheck({ name, matches, onUse, onKeep }) {
+function NameCheck({ name, kind, matches, onUse, onKeep }) {
 	const suggestion = closeSuggestion(name, matches);
 	if (suggestion) {
 		return (
@@ -368,7 +393,11 @@ function NameCheck({ name, matches, onUse, onKeep }) {
 		);
 	}
 	if (matches?.exact?.yourSessions > 0 && matches.exact.name === name.trim()) {
-		return <span className="wbm-name-ok">✓ Matches your existing lift</span>;
+		return (
+			<span className="wbm-name-ok">
+				✓ Matches your existing {kind === "lift" ? "lift" : "exercise"}
+			</span>
+		);
 	}
 	return null;
 }

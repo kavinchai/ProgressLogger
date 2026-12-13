@@ -7,6 +7,8 @@ import com.kavin.fitness.e2e.support.BaseTest;
 import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
+import static org.testng.Assert.assertEquals;
+
 public class WorkoutLiftingTest extends BaseTest {
     private TodayPage today;
     private WorkoutBuilderModal workout;
@@ -92,6 +94,40 @@ public class WorkoutLiftingTest extends BaseTest {
     }
 
     @Test(priority = 5)
+    public void switchingWhatAnExerciseLogsKeepsTheSheetHeight() {
+        // No name, so no name check can pop up and change the height mid-test.
+        step("open workout builder: a blank exercise logs weights");
+        today.clickAddWorkout();
+        workout.waitUntilVisible();
+        double before = workout.sheetHeight();
+
+        try {
+            step("switch to Distance, then Timer: the sheet doesn't change height");
+            workout.chooseLogs(0, "Distance");
+            assertEquals(workout.sheetHeight(), before, 1.0);
+            workout.chooseLogs(0, "Timer");
+            assertEquals(workout.sheetHeight(), before, 1.0);
+        } finally {
+            page.keyboard().press("Escape");
+            waitForModalClosed();
+        }
+
+        // A run has no Body Weight row, so its sheet saves that space instead of
+        // shrinking. The name stays focused, so no name check shows up.
+        step("type a run's name into a fresh sheet: it doesn't shrink");
+        today.clickAddWorkout();
+        workout.waitUntilVisible();
+        double blank = workout.sheetHeight();
+        try {
+            workout.enterExerciseName(0, "Pool Swim");
+            assertEquals(workout.sheetHeight(), blank, 1.0);
+        } finally {
+            page.keyboard().press("Escape");
+            waitForModalClosed();
+        }
+    }
+
+    @Test(priority = 6)
     public void addRunAndSeeItAfterReload() {
         step("add Run: 3 mi in 27:44");
         today.clickAddWorkout();
