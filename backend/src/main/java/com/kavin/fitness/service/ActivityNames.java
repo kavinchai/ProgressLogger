@@ -11,8 +11,8 @@ import java.util.stream.Collectors;
 
 /**
  * Runs, walks, swims and timed holds are logged under a plain name ("Run", "Plank") with the
- * distance and time in their own columns. A name typed with the numbers in it ("Run 3 miles
- * 27:44") would make every run a new exercise, so {@link #split} takes them out. The app's
+ * distance and time in their own columns. A name typed with the numbers in it ("Run 3 miles 27:44")
+ * would make every run a new exercise, so {@link #split} takes them out. The app's
  * utils/activity.js does the same before saving; keep the two in step.
  */
 public final class ActivityNames {
@@ -83,9 +83,24 @@ public final class ActivityNames {
      */
     private static final Set<String> EXTRAS =
             Set.of(
-                    "treadmill", "trail", "easy", "long", "tempo", "outdoor", "indoor", "pool",
-                    "hill", "incline", "dead", "wall", "hollow", "side", "forearm", "jump",
-                    "front", "-");
+                    "treadmill",
+                    "trail",
+                    "easy",
+                    "long",
+                    "tempo",
+                    "outdoor",
+                    "indoor",
+                    "pool",
+                    "hill",
+                    "incline",
+                    "dead",
+                    "wall",
+                    "hollow",
+                    "side",
+                    "forearm",
+                    "jump",
+                    "front",
+                    "-");
 
     private static final Set<String> FILLER = Set.of("in", "for", "of", "at", ",");
 
@@ -116,7 +131,10 @@ public final class ActivityNames {
         if (c.find()) {
             int a = Integer.parseInt(c.group(1));
             int b = Integer.parseInt(c.group(2));
-            seconds = c.group(3) == null ? a * 60 + b : a * 3600 + b * 60 + Integer.parseInt(c.group(3));
+            seconds =
+                    c.group(3) == null
+                            ? a * 60 + b
+                            : a * 3600 + b * 60 + Integer.parseInt(c.group(3));
             rest = cut(rest, c);
         }
         Matcher t;
@@ -141,9 +159,9 @@ public final class ActivityNames {
     }
 
     /**
-     * The name an activity is saved under, so every run lands on one exercise: "Running" and
-     * "ran" → "Run", "Treadmill Running" → "Treadmill Run". The numbers come out too ("Run 3
-     * miles" → "Run"). Anything that isn't an activity is returned as typed.
+     * The name an activity is saved under, so every run lands on one exercise: "Running" and "ran"
+     * → "Run", "Treadmill Running" → "Treadmill Run". The numbers come out too ("Run 3 miles" →
+     * "Run"). Anything that isn't an activity is returned as typed.
      */
     public static String savedName(String typed) {
         Split split = split(typed);
@@ -185,7 +203,12 @@ public final class ActivityNames {
                 Arrays.stream(rest.split("\\s+"))
                         .filter(w -> !w.isEmpty() && !FILLER.contains(w.toLowerCase()))
                         .map(w -> VERB_FORMS.getOrDefault(w.toLowerCase(), w))
-                        .map(w -> w.isEmpty() ? w : Character.toUpperCase(w.charAt(0)) + w.substring(1))
+                        .map(
+                                w ->
+                                        w.isEmpty()
+                                                ? w
+                                                : Character.toUpperCase(w.charAt(0))
+                                                        + w.substring(1))
                         .collect(Collectors.joining(" "));
         // A dash or comma left dangling at the end ("Run -") goes too.
         return name.replaceAll("[\\s,\\-]+$", "").trim();

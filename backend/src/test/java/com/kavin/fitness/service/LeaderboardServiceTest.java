@@ -299,8 +299,7 @@ class LeaderboardServiceTest {
         ExerciseSet plank = lift(a, TODAY, "Plank", "25", 0);
         plank.setDurationSeconds(60);
         plank.setAddedWeightLbs(new BigDecimal("25"));
-        givenSharers(
-                List.of(a), List.of(run, plank, lift(a, TODAY, "Bench Press", "135", 5)));
+        givenSharers(List.of(a), List.of(run, plank, lift(a, TODAY, "Bench Press", "135", 5)));
 
         LeaderboardDTO dto = leaderboardService.getLeaderboard("month", VIEWER, TODAY);
 

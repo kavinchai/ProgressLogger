@@ -105,8 +105,8 @@ public class ProgressService {
     }
 
     /**
-     * One entry per day, best first: a hold's longest (and the weight on it); a run, walk or
-     * swim's total distance and time.
+     * One entry per day, best first: a hold's longest (and the weight on it); a run, walk or swim's
+     * total distance and time.
      */
     private static List<StrengthProgressDTO.SessionData> activityData(
             List<ExerciseSet> sets, String kind) {
@@ -128,8 +128,14 @@ public class ProgressService {
                 ExerciseSet longest = ActivityBests.longestHold(group);
                 data.add(
                         new StrengthProgressDTO.SessionData(
-                                day.getKey(), BigDecimal.ZERO, group.size(), scheme, 0,
-                                null, longest.getDurationSeconds(), longest.getAddedWeightLbs()));
+                                day.getKey(),
+                                BigDecimal.ZERO,
+                                group.size(),
+                                scheme,
+                                0,
+                                null,
+                                longest.getDurationSeconds(),
+                                longest.getAddedWeightLbs()));
             } else {
                 BigDecimal meters =
                         group.stream()
@@ -143,8 +149,14 @@ public class ProgressService {
                                 : null;
                 data.add(
                         new StrengthProgressDTO.SessionData(
-                                day.getKey(), BigDecimal.ZERO, group.size(), scheme, 0,
-                                meters, seconds, null));
+                                day.getKey(),
+                                BigDecimal.ZERO,
+                                group.size(),
+                                scheme,
+                                0,
+                                meters,
+                                seconds,
+                                null));
             }
         }
         Comparator<StrengthProgressDTO.SessionData> best =

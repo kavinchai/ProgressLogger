@@ -10,9 +10,9 @@ import org.flywaydb.core.api.migration.Context;
 
 /**
  * Older runs were sometimes logged as a lift with the numbers in the name ("Run 3 miles 27:44").
- * Each becomes Run with its distance and time in their own columns, like a run logged today; a
- * hold ("Plank 60s") keeps its weight as added weight, and an older "Running" run becomes "Run".
- * Lifts are left alone.
+ * Each becomes Run with its distance and time in their own columns, like a run logged today; a hold
+ * ("Plank 60s") keeps its weight as added weight, and an older "Running" run becomes "Run". Lifts
+ * are left alone.
  */
 public class V27__Split_activity_names extends BaseJavaMigration {
 

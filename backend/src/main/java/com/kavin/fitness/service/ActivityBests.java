@@ -20,7 +20,10 @@ public final class ActivityBests {
         long distance = sets.stream().filter(s -> s.getDistanceMeters() != null).count();
         long timed =
                 sets.stream()
-                        .filter(s -> s.getDistanceMeters() == null && s.getDurationSeconds() != null)
+                        .filter(
+                                s ->
+                                        s.getDistanceMeters() == null
+                                                && s.getDurationSeconds() != null)
                         .count();
         if (distance * 2 > sets.size()) return "distance";
         if (timed * 2 > sets.size()) return "time";
@@ -41,8 +44,8 @@ public final class ActivityBests {
     }
 
     /**
-     * A run's time over `meters`, at its average pace; null if the run was shorter or untimed. A
-     * 5 km run at 5:00/km counts as a 25:00 5K and a 8:03 mile.
+     * A run's time over `meters`, at its average pace; null if the run was shorter or untimed. A 5
+     * km run at 5:00/km counts as a 25:00 5K and a 8:03 mile.
      */
     public static Integer timeOver(ExerciseSet run, double meters) {
         if (run.getDistanceMeters() == null || run.getDurationSeconds() == null) return null;
@@ -63,8 +66,7 @@ public final class ActivityBests {
 
     /** A hold's longest, or a run's best mile / 5K / 10K; null for walks, swims and the like. */
     static PREntryDTO pr(String name, List<ExerciseSet> sets, String kind) {
-        PREntryDTO pr =
-                new PREntryDTO(name, java.math.BigDecimal.ZERO, 0, 0, null, false);
+        PREntryDTO pr = new PREntryDTO(name, java.math.BigDecimal.ZERO, 0, 0, null, false);
         pr.setKind(kind);
         if (kind.equals("time")) {
             ExerciseSet longest = longestHold(sets);

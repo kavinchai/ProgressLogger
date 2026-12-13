@@ -38,9 +38,7 @@ public class WorkoutService {
                 date != null
                         ? workoutSessionRepository.findByUserIdAndSessionDate(userId, date)
                         : workoutSessionRepository.findByUserIdWithSetsOrderByDateAsc(userId);
-        return sessions.stream()
-                .map(this::toDTO)
-                .collect(Collectors.toList());
+        return sessions.stream().map(this::toDTO).collect(Collectors.toList());
     }
 
     @Transactional(readOnly = true)

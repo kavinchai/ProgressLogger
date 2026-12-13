@@ -435,7 +435,12 @@ class WorkoutServiceTest {
     }
 
     private static ExerciseSet set(
-            WorkoutSession s, String name, int reps, String weight, String meters, Integer seconds) {
+            WorkoutSession s,
+            String name,
+            int reps,
+            String weight,
+            String meters,
+            Integer seconds) {
         ExerciseSet e = new ExerciseSet();
         e.setSession(s);
         e.setExerciseName(name);

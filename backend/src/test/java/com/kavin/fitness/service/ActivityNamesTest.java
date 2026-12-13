@@ -7,8 +7,7 @@ import org.junit.jupiter.api.Test;
 
 class ActivityNamesTest {
 
-    private static void assertSplit(
-            String typed, String name, String meters, Integer seconds) {
+    private static void assertSplit(String typed, String name, String meters, Integer seconds) {
         ActivityNames.Split split = ActivityNames.split(typed);
         assertNotNull(split, typed);
         assertEquals(name, split.name(), typed);

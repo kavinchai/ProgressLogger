@@ -20,7 +20,9 @@ public class StrengthProgressDTO {
     /** Ranked by reps rather than weight (pull-ups, dips): most of its sets are bodyweight. */
     private boolean bodyweight;
 
-    /** "lift", "time" (a hold: one entry per day, its longest) or "distance" (a run, walk, swim). */
+    /**
+     * "lift", "time" (a hold: one entry per day, its longest) or "distance" (a run, walk, swim).
+     */
     private String kind;
 
     @Getter

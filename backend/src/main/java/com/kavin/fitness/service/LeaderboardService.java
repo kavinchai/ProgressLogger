@@ -46,7 +46,16 @@ public class LeaderboardService {
         boolean viewerShares = sharers.stream().anyMatch(u -> u.getUsername().equals(viewer));
         if (sharers.isEmpty()) {
             return new LeaderboardDTO(
-                    0, 0, 0, 0, List.of(), List.of(), List.of(), notSharing(), List.of(), null,
+                    0,
+                    0,
+                    0,
+                    0,
+                    List.of(),
+                    List.of(),
+                    List.of(),
+                    notSharing(),
+                    List.of(),
+                    null,
                     List.of());
         }
 
@@ -364,7 +373,10 @@ public class LeaderboardService {
             List<ExerciseSet> periodSets, Map<Long, String> userIdToName) {
         Map<String, List<ExerciseSet>> byName =
                 periodSets.stream()
-                        .filter(s -> s.getDistanceMeters() == null && s.getDurationSeconds() != null)
+                        .filter(
+                                s ->
+                                        s.getDistanceMeters() == null
+                                                && s.getDurationSeconds() != null)
                         .collect(Collectors.groupingBy(ExerciseSet::getExerciseName));
         List<LeaderboardDTO.ActivityBoard> boards = new ArrayList<>();
         for (Map.Entry<String, List<ExerciseSet>> e : byName.entrySet()) {
@@ -406,7 +418,8 @@ public class LeaderboardService {
             String name, List<LeaderboardDTO.ActivityEntry> sorted) {
         for (int i = 0; i < sorted.size(); i++) sorted.get(i).setRank(i + 1);
         return new LeaderboardDTO.ActivityBoard(
-                name, new ArrayList<>(sorted.subList(0, Math.min(TOP_N_PER_EXERCISE, sorted.size()))));
+                name,
+                new ArrayList<>(sorted.subList(0, Math.min(TOP_N_PER_EXERCISE, sorted.size()))));
     }
 
     /** Ranks a bodyweight set: more reps first, then earliest date. */
