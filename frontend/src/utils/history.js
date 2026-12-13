@@ -57,8 +57,22 @@ export function monthWeeks(ym) {
 	return weeks;
 }
 
+// Ring and bar measures, outermost ring first.
+export const GOAL_METRICS = ["calories", "protein", "steps"];
+
 // How far round a goal ring is: 0–1, or null with nothing logged or no goal.
 export function ringProgress(value, goal) {
 	if (value == null || !goal) return null;
 	return Math.min(1, Math.max(0, value / goal));
+}
+
+// A day's goal for a ring: rest days use the rest-day calorie goal.
+export function dayGoal(key, row, goals) {
+	if (key === "calories") {
+		return row.nutritionEntry?.dayType === "rest"
+			? goals.calorieTargetRest
+			: goals.calorieTargetTraining;
+	}
+	if (key === "protein") return goals.proteinTarget;
+	return goals.stepsTarget ?? 10000;
 }

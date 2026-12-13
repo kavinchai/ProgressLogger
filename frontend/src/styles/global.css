@@ -409,3 +409,11 @@ a:hover {
 		stroke 200ms ease,
 		box-shadow 200ms ease !important;
 }
+
+/* "‹ Swipe for earlier days": shown until the first swipe. */
+.swipe-hint {
+	margin: 0 0 var(--space-sm);
+	text-align: center;
+	font-size: var(--fs-sm);
+	color: var(--muted);
+}

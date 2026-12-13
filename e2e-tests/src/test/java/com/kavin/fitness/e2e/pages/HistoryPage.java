@@ -9,8 +9,8 @@ import com.microsoft.playwright.options.WaitForSelectorState;
 
 /**
  * The History calendar: chips pick what shows on each date, one round button
- * folds Month into Week, swiping moves a month (or week), and the card below
- * opens the selected day in a sheet.
+ * folds Month into Week, swiping moves a month (or week), and tapping a day
+ * (or the card below) opens it in a sheet.
  */
 public class HistoryPage {
     private final Page page;
@@ -131,6 +131,7 @@ public class HistoryPage {
         return awaitVisible(MONTH_DAYS);
     }
 
+    /** Taps a day: it's selected and opens in a sheet. */
     public void clickCalendarDay(String isoDate) {
         day(isoDate).click();
     }

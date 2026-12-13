@@ -13,9 +13,9 @@ import java.util.Locale;
 
 /**
  * The History calendar at phone width (390×844): the titles fit on one line,
- * the week chart can be swiped and tapped, the card opens the selected day in
- * a bottom sheet (dragged down to close), and the month fits on screen with
- * no scrolling.
+ * the week chart can be swiped and tapped, tapping a day opens it in a bottom
+ * sheet (dragged down to close), and the month fits on screen with no
+ * scrolling.
  */
 public class HistoryMobileTest extends BaseTest {
     private HistoryPage history;
@@ -84,6 +84,7 @@ public class HistoryMobileTest extends BaseTest {
         LocalDate now = LocalDate.now();
         LocalDate other = now.getDayOfMonth() > 1 ? now.minusDays(1) : now;
         history.clickCalendarDay(other.toString());
+        history.closeDaySheet();
 
         step("the month and year still fit on one line");
         if (!history.isTitleUntruncated()) {
@@ -108,7 +109,7 @@ public class HistoryMobileTest extends BaseTest {
     }
 
     @Test(priority = 3)
-    public void cardOpensDayInBottomSheet() {
+    public void dayOpensInBottomSheet() {
         String sheet = dayLabel(LocalDate.now());
 
         step("open /history/total at phone width and turn on Steps");
@@ -116,9 +117,9 @@ public class HistoryMobileTest extends BaseTest {
         history.toggleChip("Steps");
         history.waitForRing(todayDate, "steps");
 
-        step("tap today, then the card: it opens in a bottom sheet");
+        step("tap today: it opens in a bottom sheet");
         history.clickCalendarDay(todayDate);
-        history.openDaySheet(sheet);
+        history.waitForDaySheet(sheet);
         if (!history.daySheetContains(sheet, "180 lbs")) {
             throw new AssertionError("Expected today's sheet to show the seeded 180 lbs weight");
         }
@@ -136,7 +137,7 @@ public class HistoryMobileTest extends BaseTest {
         step("open today's day sheet from /history/total at phone width");
         history.openTotal(baseUrl);
         history.clickCalendarDay(todayDate);
-        history.openDaySheet(sheet);
+        history.waitForDaySheet(sheet);
 
         step("a short drag springs back and the sheet stays open");
         history.dragDaySheetDown(40);

@@ -5,25 +5,33 @@
 	width: 100%;
 	max-width: 640px;
 	margin-inline: auto;
+	--hcal-row: 60px;
+}
+/* Ring colours, shared with Today's week strip. */
+.hcal-page,
+.week-strip {
 	--c-calories: #1d9e75;
 	--c-protein: #7f77dd;
 	--c-workout: #534ab7;
 	--c-weight: #8e8e93;
 	--c-steps: #d85a30;
-	--hcal-row: 60px;
 }
 /* Phones: the six calendar rows share whatever height the screen has left
    after the title, chips, day card and tab bar (409px of page plus the
    status bar and home indicator), so a month always fits without
    scrolling, between 52px and 64px a row. */
+/* The swipe hint under the calendar takes a line until the first swipe. */
+.hcal-page.has-swipe-hint {
+	--hcal-hint: 26px;
+}
 @media (max-width: 640px) {
 	.hcal-page {
 		--hcal-row: clamp(
 			52px,
 			calc(
 				(
-						100dvh - 409px - env(safe-area-inset-top, 0px) -
-							env(safe-area-inset-bottom, 0px)
+						100dvh - 409px - var(--hcal-hint, 0px) -
+							env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)
 					) / 6
 			),
 			64px

@@ -146,7 +146,7 @@ public class HistoryPageTest extends BaseTest {
         step("open /history/weekly and today's day sheet");
         history.openWeekly(baseUrl);
         history.clickCalendarDay(todayDate);
-        history.openDaySheet(sheet);
+        history.waitForDaySheet(sheet);
         if (!history.daySheetContains(sheet, "History E2E Bench")) {
             throw new AssertionError("Expected today's sheet to show the seeded workout");
         }
@@ -190,9 +190,8 @@ public class HistoryPageTest extends BaseTest {
     public void cardOpensTheEditableDay() {
         String sheet = dayLabel(LocalDate.now());
 
-        step("tap today, then the card: the day opens in a sheet");
+        step("tap the card: today opens in a sheet");
         history.openTotal(baseUrl);
-        history.clickCalendarDay(todayDate);
         history.openDaySheet(sheet);
         if (!history.daySheetContains(sheet, "History E2E Bench")) {
             throw new AssertionError("Expected the sheet to show the seeded 'History E2E Bench'");

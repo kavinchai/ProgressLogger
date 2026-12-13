@@ -196,9 +196,14 @@ describe("History — month view", () => {
 		);
 	});
 
-	it("tapping a day shows it in the card, and Today goes back", async () => {
+	it("tapping a day opens it in a sheet and the card, and Today goes back", async () => {
 		renderHistory();
 		await userEvent.click(day("2026-04-10"));
+		const sheet = screen.getByRole("dialog", { name: "Fri, Apr 10" });
+		expect(within(sheet).getByTestId("day-detail")).toHaveTextContent(
+			"DayDetail for 2026-04-10",
+		);
+		await userEvent.keyboard("{Escape}");
 		expect(day("2026-04-10")).toHaveAttribute("aria-pressed", "true");
 		expect(within(card()).getByText("Fri, Apr 10")).toBeInTheDocument();
 		expect(within(card()).getByText("2,600")).toBeInTheDocument();
@@ -257,6 +262,7 @@ describe("History — week view", () => {
 	it("shows a bar per chosen measure and a workout badge", async () => {
 		renderHistory();
 		await userEvent.click(day("2026-04-10"));
+		await userEvent.keyboard("{Escape}");
 		await userEvent.click(screen.getByRole("button", { name: "Show week" }));
 		const col = within(
 			screen.getByRole("group", { name: "Week chart" }),
@@ -294,6 +300,7 @@ describe("History — day card and sheet", () => {
 	it("the card opens the editable day in a sheet", async () => {
 		renderHistory();
 		await userEvent.click(day("2026-04-10"));
+		await userEvent.keyboard("{Escape}");
 		await userEvent.click(within(card()).getByRole("button"));
 		const sheet = screen.getByRole("dialog");
 		expect(within(sheet).getByTestId("day-detail")).toHaveTextContent(
@@ -304,9 +311,37 @@ describe("History — day card and sheet", () => {
 	it("a day with nothing logged can still be opened to add things", async () => {
 		renderHistory();
 		await userEvent.click(day("2026-04-14"));
+		await userEvent.keyboard("{Escape}");
 		expect(within(card()).getByText(/nothing logged/i)).toBeInTheDocument();
 		await userEvent.click(within(card()).getByRole("button"));
 		expect(screen.getByTestId("day-detail")).toHaveTextContent("2026-04-14");
+	});
+});
+
+describe("History — swipe hint", () => {
+	const hint = () => document.querySelector(".swipe-hint");
+
+	it("hints at the swipe until the first one, then never again", () => {
+		const { unmount } = renderHistory();
+		expect(hint()).toHaveTextContent("Swipe for earlier months");
+		act(() => swipe.current.onRight());
+		expect(hint()).toBeNull();
+		unmount();
+		renderHistory();
+		expect(hint()).toBeNull();
+	});
+
+	it("says weeks in Week view, and both ways once you've gone back", async () => {
+		renderHistory("/history/weekly");
+		expect(hint()).toHaveTextContent("Swipe for earlier weeks");
+		// A day in this week: nothing later yet.
+		await userEvent.click(day("2026-04-13"));
+		await userEvent.keyboard("{Escape}");
+		expect(hint()).toHaveTextContent("Swipe for earlier weeks");
+		await userEvent.click(screen.getByRole("button", { name: "Show month" }));
+		await userEvent.click(day("2026-03-31"));
+		await userEvent.keyboard("{Escape}");
+		expect(hint()).toHaveTextContent("Swipe to change months");
 	});
 });
 
@@ -376,6 +411,7 @@ describe("History — card title, Workout tile and empty values", () => {
 		renderHistory();
 		expect(within(card()).getByText("Today · Wed, Apr 15")).toBeInTheDocument();
 		await userEvent.click(day("2026-04-14"));
+		await userEvent.keyboard("{Escape}");
 		expect(
 			within(card()).getByText("Yesterday · Tue, Apr 14"),
 		).toBeInTheDocument();

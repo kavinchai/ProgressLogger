@@ -1,0 +1,71 @@
+/* Today's week: a ring per day (ring styles live in History.css). */
+.week-strip {
+	display: grid;
+	grid-template-columns: repeat(7, minmax(0, 1fr));
+	margin-bottom: var(--space-sm);
+	padding: 8px 4px 10px;
+	border-radius: var(--radius-group);
+	background: var(--bg-card);
+}
+.week-strip-day {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+.week-strip-day:disabled {
+	cursor: default;
+}
+.week-strip-dow {
+	font-size: 11px;
+	font-weight: var(--fw-semibold);
+	color: var(--muted);
+}
+.week-strip-face {
+	position: relative;
+	display: block;
+	width: 40px;
+	height: 40px;
+}
+.week-strip-num {
+	position: absolute;
+	inset: 0;
+	margin: auto;
+	width: 26px;
+	height: 26px;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-size: 13px;
+	font-weight: var(--fw-medium);
+	color: var(--fg);
+	transition: color 220ms ease;
+}
+.week-strip-day:disabled .week-strip-num {
+	color: var(--text-subtle);
+}
+.week-strip-day.is-today .week-strip-num {
+	color: var(--accent);
+	font-weight: var(--fw-bold);
+}
+/* The day shown: a soft disc behind its rings, like History's month view. */
+.week-strip-face::before {
+	content: "";
+	position: absolute;
+	inset: -1px;
+	border-radius: 50%;
+	transition: background 200ms ease;
+}
+.week-strip-day.is-picked .week-strip-face::before {
+	background: var(--hover-bg);
+}
+.week-strip-day.is-picked .week-strip-num {
+	font-weight: var(--fw-bold);
+}

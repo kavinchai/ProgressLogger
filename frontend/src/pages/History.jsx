@@ -10,6 +10,9 @@ import useUserProfile from "../hooks/useUserProfile";
 import useWeightUnit from "../hooks/useWeightUnit";
 import useSwipe from "../hooks/useSwipe";
 import DayDetail from "../components/DayDetail";
+import DayRings from "../components/DayRings";
+import SwipeHint from "../components/SwipeHint";
+import useSwipeHint from "../hooks/useSwipeHint";
 import Modal from "../components/Modal";
 import { PageHeader } from "../components/ios/Ios";
 import {
@@ -19,7 +22,7 @@ import {
 	shortDate,
 } from "../utils/date";
 import { buildDayRows } from "../utils/stats";
-import { calendarWeeks, ringProgress } from "../utils/history";
+import { calendarWeeks, dayGoal, GOAL_METRICS } from "../utils/history";
 import "./History.css";
 import { readJSON, readString, writeJSON, writeString } from "../utils/storage";
 
@@ -37,7 +40,6 @@ const MONTHS = [
 	"November",
 	"December",
 ];
-const STEPS_GOAL = 10000;
 const CHIPS = [
 	{ key: "calories", label: "Calories" },
 	{ key: "protein", label: "Protein" },
@@ -45,9 +47,6 @@ const CHIPS = [
 	{ key: "weight", label: "Weight" },
 	{ key: "steps", label: "Steps" },
 ];
-// Ring and bar measures, outermost ring first.
-const GOAL_METRICS = ["calories", "protein", "steps"];
-const RADII = [20, 15.5, 11];
 const DEFAULT_SHOW = { calories: true, protein: true, workout: true };
 const VIEW_KEY = "history-view";
 const SHOW_KEY = "history-show";
@@ -139,15 +138,7 @@ export default function History() {
 	const byDate = new Map(rows.map((r) => [r.date, r]));
 	const rowFor = (date) => byDate.get(date) ?? { date };
 
-	const goalFor = (key, row) => {
-		if (key === "calories") {
-			return row.nutritionEntry?.dayType === "rest"
-				? goals.calorieTargetRest
-				: goals.calorieTargetTraining;
-		}
-		if (key === "protein") return goals.proteinTarget;
-		return goals.stepsTarget ?? STEPS_GOAL;
-	};
+	const goalFor = (key, row) => dayGoal(key, row, goals);
 	const goalKeys = GOAL_METRICS.filter((k) => show[k]);
 
 	// ── Calendar ────────────────────────────────────────────────────────────
@@ -184,9 +175,17 @@ export default function History() {
 		setMonth(date.slice(0, 7));
 	}
 
+	const [hintShown, hideHint] = useSwipeHint("hint.swipeHistory");
 	const swipe = useSwipe({
-		onLeft: () => canNext && step(1),
-		onRight: () => step(-1),
+		onLeft: () => {
+			if (!canNext) return;
+			hideHint();
+			step(1);
+		},
+		onRight: () => {
+			hideHint();
+			step(-1);
+		},
 		canLeft: canNext,
 	});
 
@@ -207,7 +206,13 @@ export default function History() {
 	);
 
 	return (
-		<div className={"page hcal-page" + (week ? " is-week" : "")}>
+		<div
+			className={
+				"page hcal-page" +
+				(week ? " is-week" : "") +
+				(hintShown ? " has-swipe-hint" : "")
+			}
+		>
 			<PageHeader
 				title={title}
 				titleClassName="hcal-title"
@@ -310,44 +315,17 @@ export default function History() {
 										aria-pressed={date === selected}
 										aria-current={date === today ? "date" : undefined}
 										disabled={future}
-										onClick={() => pick(date)}
+										onClick={() => {
+											pick(date);
+											setSheetOpen(true);
+										}}
 									>
 										<span className="hcal-day-face">
-											<svg
-												viewBox="0 0 44 44"
-												className="hcal-rings"
-												aria-hidden="true"
-											>
-												{!future &&
-													goalKeys.map((k, j) => {
-														const r = RADII[j];
-														const p = ringProgress(row[k], goalFor(k, row));
-														const c = 2 * Math.PI * r;
-														return (
-															<g key={k} className={`hcal-ring--${k}`}>
-																<circle
-																	className="hcal-track"
-																	cx="22"
-																	cy="22"
-																	r={r}
-																/>
-																{p > 0 && (
-																	<circle
-																		className="hcal-fill"
-																		data-ring={k}
-																		data-progress={String(
-																			Math.round(p * 100) / 100,
-																		)}
-																		cx="22"
-																		cy="22"
-																		r={r}
-																		strokeDasharray={`${(c * p).toFixed(1)} ${c.toFixed(1)}`}
-																	/>
-																)}
-															</g>
-														);
-													})}
-											</svg>
+											<DayRings
+												metrics={future ? [] : goalKeys}
+												row={row}
+												goalFor={goalFor}
+											/>
 											<span className="hcal-num">{Number(date.slice(8))}</span>
 										</span>
 										<span className="hcal-meta" aria-hidden="true">
@@ -418,6 +396,9 @@ export default function History() {
 					</div>
 				</div>
 			</div>
+			{hintShown && (
+				<SwipeHint unit={week ? "weeks" : "months"} both={canNext} />
+			)}
 
 			<section className="hcal-card-wrap" aria-label="Selected day">
 				<button

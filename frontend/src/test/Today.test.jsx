@@ -1342,4 +1342,66 @@ describe("Today — earlier days", () => {
 			}),
 		);
 	});
+
+	// ── Week strip and swipe hint ───────────────────────────────────────────
+	const strip = () => screen.getByRole("group", { name: "Week" });
+	const hint = () => document.querySelector(".swipe-hint");
+
+	it("shows this week under the date; tapping a day opens it", async () => {
+		setup();
+		render(<Today />);
+		const days = within(strip()).getAllByRole("button");
+		// Fri Apr 10: the week runs Sun Apr 5 to Sat Apr 11.
+		expect(days.map((d) => d.getAttribute("aria-label"))).toEqual([
+			"Sun, Apr 5",
+			"Mon, Apr 6",
+			"Tue, Apr 7",
+			"Wed, Apr 8",
+			"Thu, Apr 9",
+			"Fri, Apr 10",
+			"Sat, Apr 11",
+		]);
+		expect(days[5]).toHaveAttribute("aria-pressed", "true");
+		expect(days[6]).toBeDisabled();
+
+		await userEvent.click(days[2]);
+		expect(
+			screen.getByRole("heading", { name: "Tue, Apr 7" }),
+		).toBeInTheDocument();
+		expect(days[2]).toHaveAttribute("aria-pressed", "true");
+	});
+
+	it("swiping the week strip moves a week at a time", async () => {
+		setup();
+		render(<Today />);
+		const area = strip();
+		fireEvent.touchStart(area, { touches: [{ clientX: 100, clientY: 100 }] });
+		fireEvent.touchMove(area, { touches: [{ clientX: 300, clientY: 102 }] });
+		fireEvent.touchEnd(area, {
+			changedTouches: [{ clientX: 300, clientY: 102 }],
+		});
+		expect(
+			await screen.findByRole("heading", { name: "Fri, Apr 3" }),
+		).toBeInTheDocument();
+		expect(
+			within(strip()).getByRole("button", { name: "Sun, Mar 29" }),
+		).toBeInTheDocument();
+	});
+
+	it("hints at the swipe until the first one", async () => {
+		localStorage.clear();
+		setup();
+		render(<Today />);
+		expect(hint()).toHaveTextContent("Swipe for earlier days");
+
+		// Back on an earlier day there are days both ways.
+		await userEvent.click(
+			within(strip()).getByRole("button", { name: "Wed, Apr 8" }),
+		);
+		expect(hint()).toHaveTextContent("Swipe to change days");
+
+		await swipeDay("right");
+		await screen.findByRole("heading", { name: "Tue, Apr 7" });
+		expect(hint()).toBeNull();
+	});
 });

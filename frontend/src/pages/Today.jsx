@@ -11,6 +11,9 @@ import useUserProfile from "../hooks/useUserProfile";
 import usePRs from "../hooks/usePRs";
 import DailyProgressBar from "../components/DailyProgressBar";
 import DayDetail from "../components/DayDetail";
+import WeekStrip from "../components/WeekStrip";
+import SwipeHint from "../components/SwipeHint";
+import useSwipeHint from "../hooks/useSwipeHint";
 import { useToast } from "../components/Toast";
 import { errorMessage } from "../utils/errors";
 import { mergeWorkoutSessions } from "../utils/stats";
@@ -27,11 +30,29 @@ export default function Today() {
 	// Swipe right for earlier days; 0 is today, never later.
 	const [daysBack, setDaysBack] = useState(0);
 	const date = daysBack === 0 ? TODAY : addDays(TODAY, -daysBack);
+	const [hintShown, hideHint] = useSwipeHint("hint.swipeToday");
 	const swipe = useSwipe({
-		onRight: () => setDaysBack((d) => d + 1),
-		onLeft: () => setDaysBack((d) => Math.max(0, d - 1)),
+		onRight: () => {
+			hideHint();
+			setDaysBack((d) => d + 1);
+		},
+		onLeft: () => {
+			hideHint();
+			setDaysBack((d) => Math.max(0, d - 1));
+		},
 		canLeft: daysBack > 0,
 	});
+	// A day picked in the week strip, as days before today.
+	const pickDay = (day) =>
+		setDaysBack(
+			Math.max(
+				0,
+				Math.round(
+					(new Date(`${TODAY}T12:00:00`) - new Date(`${day}T12:00:00`)) /
+						86400000,
+				),
+			),
+		);
 	// Tapping the Today tab while on this page jumps back to today.
 	useEffect(() => {
 		const backToToday = (e) => e.detail === "/today" && setDaysBack(0);
@@ -183,6 +204,17 @@ export default function Today() {
 					</button>
 				}
 			/>
+
+			<WeekStrip
+				date={date}
+				today={TODAY}
+				nutrition={nutritionData}
+				steps={stepData}
+				goals={goals}
+				onPick={pickDay}
+				onSwipe={hideHint}
+			/>
+			{hintShown && <SwipeHint unit="days" both={daysBack > 0} />}
 
 			<div className="today-day ios-swipe" {...swipe}>
 				<DailyProgressBar

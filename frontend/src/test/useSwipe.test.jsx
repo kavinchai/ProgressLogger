@@ -189,6 +189,13 @@ describe("useSwipe — mouse, keyboard and trackpad on the website", () => {
 		expect(onRight).toHaveBeenCalledTimes(1);
 	});
 
+	it("keys: false leaves the arrow keys to another pager", () => {
+		const onLeft = vi.fn();
+		render(<PagerWithButton onLeft={onLeft} keys={false} />);
+		key("ArrowRight");
+		expect(onLeft).not.toHaveBeenCalled();
+	});
+
 	it("arrow keys stop at the edge", () => {
 		const onLeft = vi.fn();
 		render(<PagerWithButton onLeft={onLeft} canLeft={false} />);

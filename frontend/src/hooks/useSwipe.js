@@ -35,18 +35,19 @@ const TYPING = "input, textarea, select, [contenteditable='true']";
  * finger's speed.
  *
  * On the website the same page also moves with a mouse drag, the ← → keys
- * and a sideways trackpad swipe.
+ * (unless `keys` is false) and a sideways trackpad swipe.
  */
 export default function useSwipe({
 	onLeft,
 	onRight,
 	canLeft = true,
 	canRight = true,
+	keys = true,
 }) {
 	const start = useRef(null);
 	const el = useRef(null);
 	const latest = useRef();
-	latest.current = { onLeft, onRight, canLeft, canRight };
+	latest.current = { onLeft, onRight, canLeft, canRight, keys };
 
 	function slide(node, x, ms, easing) {
 		node.style.transition =
@@ -87,6 +88,7 @@ export default function useSwipe({
 	useEffect(() => {
 		if (inApp()) return;
 		function onKey(e) {
+			if (!latest.current.keys) return;
 			if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
 			if (
 				e.defaultPrevented ||
