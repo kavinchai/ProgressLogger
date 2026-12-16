@@ -8,6 +8,7 @@
 	background: var(--bg-card);
 }
 .week-strip-day {
+	position: relative;
 	display: flex;
 	flex-direction: column;
 	align-items: center;
@@ -24,6 +25,7 @@
 	cursor: default;
 }
 .week-strip-dow {
+	position: relative;
 	font-size: 11px;
 	font-weight: var(--fw-semibold);
 	color: var(--muted);
@@ -55,17 +57,19 @@
 	color: var(--accent);
 	font-weight: var(--fw-bold);
 }
-/* The day shown: a soft disc behind its rings, like History's month view. */
-.week-strip-face::before {
+/* The day shown: a tinted column behind its letter and rings. */
+.week-strip-day::before {
 	content: "";
 	position: absolute;
-	inset: -1px;
-	border-radius: 50%;
+	inset: -4px 2px -6px;
+	border-radius: 14px;
 	transition: background 200ms ease;
 }
-.week-strip-day.is-picked .week-strip-face::before {
-	background: var(--hover-bg);
+.week-strip-day.is-picked::before {
+	background: color-mix(in srgb, var(--accent) 14%, transparent);
 }
+.week-strip-day.is-picked .week-strip-dow,
 .week-strip-day.is-picked .week-strip-num {
+	color: var(--accent);
 	font-weight: var(--fw-bold);
 }
