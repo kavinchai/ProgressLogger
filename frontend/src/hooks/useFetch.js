@@ -2,14 +2,18 @@ import { useState, useEffect, useCallback } from "react";
 import api from "../api";
 import useAuthStore from "../store/authStore";
 import useNetworkStore from "../store/networkStore";
+import useOutboxStore, { finishChange } from "../store/outboxStore";
 import { isNetworkError } from "../utils/errors";
 import { clearSavedData, loadSaved, save } from "../utils/offlineCache";
+import { applyChange, dataFor, withChanges } from "../utils/pendingChanges";
 
 // One cache shared by every useFetch caller, keyed by endpoint. A page shows
 // cached data instantly and revalidates in the background (data can change
 // outside the app, e.g. via the MCP server), so switching pages doesn't
 // re-download everything before rendering. Cleared on logout / user change.
 // Each endpoint is also saved on the phone, so the app opens offline.
+// The cache holds the server's data; changes still waiting to upload are added
+// on the way to the screen (see `shown`).
 const cache = new Map(); // endpoint -> data
 const inflight = new Map(); // endpoint -> promise
 const latestRequest = new Map(); // endpoint -> request id (newest wins)
@@ -23,6 +27,23 @@ export function clearFetchCache() {
 }
 
 const currentUser = () => useAuthStore.getState().username;
+
+const shown = (endpoint) =>
+	withChanges(endpoint, cache.get(endpoint), useOutboxStore.getState().changes);
+
+// Something was saved offline, undone or uploaded: show it everywhere.
+useOutboxStore.subscribe((state, prev) => {
+	if (state.changes === prev.changes) return;
+	for (const endpoint of cache.keys()) {
+		notify(endpoint, { data: shown(endpoint) });
+	}
+});
+
+// Waited for before loading anything: the upload of offline changes.
+let before = null;
+export function loadAfter(fn) {
+	before = fn;
+}
 
 useAuthStore.subscribe((state, prev) => {
 	if (!state.authenticated || state.username !== prev.username) {
@@ -44,13 +65,16 @@ function revalidate(endpoint, { force = false } = {}) {
 	if (!force && inflight.has(endpoint)) return inflight.get(endpoint);
 	const id = ++requestId;
 	latestRequest.set(endpoint, id);
-	const promise = api
-		.get(endpoint)
+	const uploading = before?.();
+	const request = uploading
+		? uploading.then(() => api.get(endpoint))
+		: api.get(endpoint);
+	const promise = request
 		.then((res) => {
 			if (latestRequest.get(endpoint) !== id) return;
 			cache.set(endpoint, res.data);
 			save(currentUser(), endpoint, res.data);
-			notify(endpoint, { data: res.data, loading: false, error: null });
+			notify(endpoint, { data: shown(endpoint), loading: false, error: null });
 		})
 		.catch((err) => {
 			if (latestRequest.get(endpoint) !== id) return;
@@ -83,10 +107,38 @@ export function setCached(endpoint, data) {
 	notify(endpoint, { data, loading: false, error: null });
 }
 
+/** Makes an uploaded change part of the server's data; `saved` is its answer. */
+export function saveUploaded(change, saved) {
+	const endpoint = dataFor(change.method, change.url);
+	const data = cache.get(endpoint) ?? loadSaved(currentUser(), endpoint);
+	const realId = addedId(change, saved);
+	if (Array.isArray(data)) {
+		const next = applyChange(data, { ...change, tempId: realId });
+		cache.set(endpoint, next);
+		save(currentUser(), endpoint, next);
+	}
+	finishChange(change, realId);
+}
+
+// A new meal comes back inside its day: the newest one that matches.
+function addedId({ method, url, body }, saved) {
+	if (method !== "post") return null;
+	if (!url.endsWith("/meals")) return saved?.id;
+	const ids = (saved?.meals ?? [])
+		.filter(
+			(m) =>
+				(m.mealName ?? null) === (body.mealName ?? null) &&
+				(m.mealLabel ?? null) === (body.mealLabel ?? null) &&
+				m.calories === body.calories,
+		)
+		.map((m) => m.id);
+	return ids.length > 0 ? Math.max(...ids) : null;
+}
+
 /** Reloads every endpoint a screen is currently showing (pull to refresh). */
 export function refreshAll() {
-	const shown = [...listeners].filter(([, fns]) => fns.size > 0);
-	return Promise.all(shown.map(([endpoint]) => refreshEndpoint(endpoint)));
+	const onScreen = [...listeners].filter(([, fns]) => fns.size > 0);
+	return Promise.all(onScreen.map(([endpoint]) => refreshEndpoint(endpoint)));
 }
 
 // Every endpoint the signed-in screens load.
@@ -120,7 +172,7 @@ function initialState(endpoint) {
 		if (saved !== undefined) cache.set(endpoint, saved);
 	}
 	return cache.has(endpoint)
-		? { data: cache.get(endpoint), loading: false, error: null }
+		? { data: shown(endpoint), loading: false, error: null }
 		: { data: [], loading: true, error: null };
 }
 

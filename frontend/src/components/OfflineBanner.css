@@ -10,3 +10,9 @@
 	color: var(--muted);
 	font-size: var(--fs-sm);
 }
+.offline-banner svg {
+	flex-shrink: 0;
+}
+.offline-banner .btn {
+	margin-left: auto;
+}

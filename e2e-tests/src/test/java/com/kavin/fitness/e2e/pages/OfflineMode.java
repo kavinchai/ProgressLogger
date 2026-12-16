@@ -12,7 +12,7 @@ import java.util.function.Predicate;
 /**
  * Cuts the app off from the server (every /api request fails, as with no
  * signal) while the page itself still loads, like the iOS app whose screens
- * are bundled. Also the offline banner and the save error a sheet shows.
+ * are bundled. Also the offline banner.
  */
 public class OfflineMode {
     private final Page page;
@@ -43,12 +43,5 @@ public class OfflineMode {
 
     public void waitForNoBanner() {
         banner().waitFor(new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
-    }
-
-    /** Presses Save on the open sheet and waits for its error message; the sheet stays open. */
-    public void pressSaveExpectingError(String message) {
-        page.locator(".modal-box .modal-header-save").click();
-        page.locator(".modal-box .modal-error").filter(
-                new Locator.FilterOptions().setHasText(message)).waitFor();
     }
 }

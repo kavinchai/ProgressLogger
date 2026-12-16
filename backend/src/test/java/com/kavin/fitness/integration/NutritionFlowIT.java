@@ -251,4 +251,32 @@ class NutritionFlowIT extends IntegrationTestBase {
                                                 + "\", \"calories\": 1, \"proteinGrams\": 1}"))
                 .andExpect(status().isBadRequest());
     }
+
+    /** A save whose reply was lost is sent again when the phone is back online. */
+    @Test
+    void sendingTheSameMealTwice_savesItOnce() throws Exception {
+        MvcResult day =
+                mockMvc.perform(
+                                post("/api/nutrition")
+                                        .header("Authorization", "Bearer " + token)
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(
+                                                "{\"logDate\": \"2026-04-01\", \"dayType\": \"training\"}"))
+                        .andReturn();
+        long logId =
+                objectMapper.readTree(day.getResponse().getContentAsString()).get("id").asLong();
+
+        for (int i = 0; i < 2; i++) {
+            mockMvc.perform(
+                            post("/api/nutrition/" + logId + "/meals")
+                                    .header("Authorization", "Bearer " + token)
+                                    .contentType(MediaType.APPLICATION_JSON)
+                                    .content(
+                                            "{\"mealName\": \"Soup\", \"calories\": 300,"
+                                                    + " \"proteinGrams\": 20, \"clientId\": \"phone-1\"}"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.meals.length()").value(1))
+                    .andExpect(jsonPath("$.totalCalories").value(300));
+        }
+    }
 }

@@ -3,6 +3,7 @@ package com.kavin.fitness.repository;
 import com.kavin.fitness.model.WorkoutSession;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -13,6 +14,8 @@ import org.springframework.stereotype.Repository;
 public interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, Long> {
 
     List<WorkoutSession> findByUserIdAndSessionDate(Long userId, LocalDate sessionDate);
+
+    Optional<WorkoutSession> findByUserIdAndClientId(Long userId, String clientId);
 
     @Modifying
     @Query(

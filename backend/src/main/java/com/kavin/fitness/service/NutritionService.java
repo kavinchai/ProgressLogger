@@ -50,8 +50,16 @@ public class NutritionService {
     @Transactional
     public NutritionLogDTO addMeal(Long logId, Long userId, MealRequest request) {
         NutritionLog log = resolveLog(logId, userId);
+        String clientId = request.getClientId();
+        // Sent before, but the phone never got the answer.
+        if (clientId != null
+                && log.getMeals().stream().anyMatch(m -> clientId.equals(m.getClientId()))) {
+            return toDTO(log);
+        }
+
         Meal meal = new Meal();
         meal.setNutritionLog(log);
+        meal.setClientId(clientId);
         meal.setMealLabel(request.getMealLabel());
         meal.setMealName(request.getMealName());
         meal.setRestaurant(request.getRestaurant());

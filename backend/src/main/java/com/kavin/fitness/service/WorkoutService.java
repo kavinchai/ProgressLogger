@@ -14,6 +14,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -60,8 +61,17 @@ public class WorkoutService {
 
     @Transactional
     public WorkoutSessionDTO save(User user, WorkoutSessionRequest request) {
+        String clientId = request.getClientId();
+        if (clientId != null) {
+            // Sent before, but the phone never got the answer.
+            Optional<WorkoutSession> saved =
+                    workoutSessionRepository.findByUserIdAndClientId(user.getId(), clientId);
+            if (saved.isPresent()) return toDTO(saved.get());
+        }
+
         WorkoutSession session = new WorkoutSession();
         session.setUser(user);
+        session.setClientId(clientId);
         session.setSessionDate(request.getSessionDate());
         session.setSessionName(request.getSessionName());
         session = workoutSessionRepository.save(session);

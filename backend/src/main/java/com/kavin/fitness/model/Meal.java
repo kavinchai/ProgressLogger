@@ -36,4 +36,8 @@ public class Meal {
 
     @Column(name = "protein_grams", nullable = false)
     private Integer proteinGrams;
+
+    /** Set by the app, so a save it sends twice is kept once. */
+    @Column(name = "client_id", length = 36)
+    private String clientId;
 }

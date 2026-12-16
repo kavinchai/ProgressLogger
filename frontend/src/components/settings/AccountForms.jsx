@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import useAuthStore from "../../store/authStore";
+import { clearOutbox } from "../../store/outboxStore";
 import api from "../../api";
 import { errorMessage } from "../../utils/errors";
 import { signInWithApple } from "../../native/appleSignIn";
@@ -254,6 +255,7 @@ export function DeleteAccountForm({ hasPassword, onDeleted }) {
 					appleIdentityToken: creds.identityToken,
 				});
 			}
+			clearOutbox();
 			onDeleted();
 		} catch (err) {
 			setError(errorMessage(err, "Failed to delete account."));

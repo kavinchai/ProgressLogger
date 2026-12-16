@@ -1,6 +1,7 @@
-import { WifiOff } from "lucide-react";
+import { CloudUpload, TriangleAlert, WifiOff } from "lucide-react";
 import useNetworkStore from "../store/networkStore";
 import useAuthStore from "../store/authStore";
+import useOutboxStore from "../store/outboxStore";
 import { savedAt } from "../utils/offlineCache";
 import { localDateStr, shortDate } from "../utils/date";
 import "./OfflineBanner.css";
@@ -16,12 +17,36 @@ function when(at) {
 export default function OfflineBanner() {
 	const offline = useNetworkStore((s) => s.offline);
 	const username = useAuthStore((s) => s.username);
-	if (!offline) return null;
+	const waiting = useOutboxStore((s) => s.changes.length > 0);
+	const rejected = useOutboxStore((s) => s.rejected);
+
+	if (rejected > 0)
+		return (
+			<div className="offline-banner" role="status">
+				<TriangleAlert size={16} aria-hidden="true" />
+				Couldn't upload {rejected} change{rejected === 1 ? "" : "s"} you made
+				offline.
+				<button
+					type="button"
+					className="btn btn-sm"
+					onClick={() => useOutboxStore.setState({ rejected: 0 })}
+				>
+					Dismiss
+				</button>
+			</div>
+		);
+	if (!offline && !waiting) return null;
+
 	const at = savedAt(username);
+	let text = "You're offline";
+	if (!offline) text = "Uploading your changes…";
+	else if (waiting) text = "Offline · your changes will upload later";
+	else if (at) text = `Offline · showing data from ${when(at)}`;
+	const Icon = offline ? WifiOff : CloudUpload;
 	return (
 		<div className="offline-banner" role="status">
-			<WifiOff size={16} aria-hidden="true" />
-			{at ? `Offline · showing data from ${when(at)}` : "You're offline"}
+			<Icon size={16} aria-hidden="true" />
+			{text}
 		</div>
 	);
 }

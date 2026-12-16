@@ -3,6 +3,7 @@
 // what counts as the same lift; this caches answers per name and remembers
 // names the user chose to keep as typed.
 import api from "../api";
+import useNetworkStore from "../store/networkStore";
 import { readJSON, writeJSON } from "./storage";
 
 const EMPTY = { exact: null, same: [], possible: [] };
@@ -11,12 +12,16 @@ const cache = new Map();
 
 export function fetchMatches(name) {
 	const key = name?.trim();
-	if (!key) return Promise.resolve(EMPTY);
+	if (!key || useNetworkStore.getState().offline) return Promise.resolve(EMPTY);
 	if (!cache.has(key)) {
 		cache.set(
 			key,
 			api
-				.get("/workouts/exercise-matches", { params: { name: key } })
+				// Saving a workout waits for this, so not for long.
+				.get("/workouts/exercise-matches", {
+					params: { name: key },
+					timeout: 3000,
+				})
 				.then(({ data }) => ({
 					exact: data?.exact ?? null,
 					same: Array.isArray(data?.same) ? data.same : [],

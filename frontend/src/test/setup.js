@@ -8,6 +8,7 @@ afterEach(async () => {
 	clearFetchCache();
 	const { clearSavedData } = await import("../utils/offlineCache");
 	clearSavedData();
+	localStorage.removeItem("progresslog-outbox:alice");
 	const useNetworkStore = (await import("../store/networkStore")).default;
 	useNetworkStore.setState({ offline: false });
 });

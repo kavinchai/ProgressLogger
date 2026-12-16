@@ -32,6 +32,10 @@ public class WorkoutSession {
     @Column(name = "session_name", length = 100)
     private String sessionName;
 
+    /** Set by the app, so a save it sends twice is kept once. */
+    @Column(name = "client_id", length = 36)
+    private String clientId;
+
     @OneToMany(
             mappedBy = "session",
             cascade = CascadeType.ALL,

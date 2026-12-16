@@ -101,7 +101,7 @@ describe("useDeleteWithUndo", () => {
 		await act(() =>
 			deleteWithUndo({
 				remove: () => Promise.reject({ code: "ERR_NETWORK" }),
-				message: "Weight deleted",
+				message: "Removed bob",
 				refresh,
 			}),
 		);

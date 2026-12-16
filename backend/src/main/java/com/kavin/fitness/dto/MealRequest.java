@@ -27,4 +27,7 @@ public class MealRequest {
     @NotNull
     @Min(0)
     private Integer proteinGrams;
+
+    @Size(max = 36)
+    private String clientId; // optional: the same id again is the same meal, not a new one
 }

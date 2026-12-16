@@ -11,6 +11,7 @@ import userEvent from "@testing-library/user-event";
 import Settings from "../pages/Settings";
 import useAuthStore from "../store/authStore";
 import useUnitStore from "../store/unitStore";
+import useOutboxStore, { addChange } from "../store/outboxStore";
 
 function renderSettings() {
 	return render(
@@ -1671,9 +1672,15 @@ describe("Settings — account created with Apple (no password)", () => {
 		);
 	});
 
-	it("deletes the account after confirming with Apple", async () => {
+	it("deletes the account, and anything waiting to upload, after confirming with Apple", async () => {
 		signInWithApple.mockResolvedValue(APPLE_CREDS);
 		api.post.mockResolvedValue({});
+		addChange({
+			id: "1",
+			method: "post",
+			url: "/steps",
+			body: { logDate: "2026-12-01", steps: 8500 },
+		});
 		renderSettings();
 		await waitFor(() =>
 			expect(
@@ -1700,6 +1707,8 @@ describe("Settings — account created with Apple (no password)", () => {
 		await waitFor(() =>
 			expect(useAuthStore.getState().authenticated).toBe(false),
 		);
+		expect(useOutboxStore.getState().changes).toEqual([]);
+		expect(localStorage.getItem("progresslog-outbox:alice")).toBeNull();
 	});
 
 	it("keeps the account when the Apple sheet is closed", async () => {

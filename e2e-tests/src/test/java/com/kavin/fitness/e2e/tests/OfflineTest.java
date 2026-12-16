@@ -1,6 +1,6 @@
 package com.kavin.fitness.e2e.tests;
 
-import static org.testng.Assert.assertEquals;
+import static org.testng.Assert.assertTrue;
 
 import com.kavin.fitness.e2e.pages.OfflineMode;
 import com.kavin.fitness.e2e.pages.TodayPage;
@@ -12,9 +12,9 @@ import org.testng.annotations.BeforeClass;
 import org.testng.annotations.Test;
 
 /**
- * With no connection the app opens from the data it saved on the phone,
- * says it's offline, refuses to save with a clear message (keeping what you
- * typed) and saves once the connection is back.
+ * With no connection the app opens from the data it saved on the phone and
+ * says it's offline. What you log then is kept on the phone, and uploads once
+ * the connection is back.
  */
 public class OfflineTest extends BaseTest {
     private TodayPage today;
@@ -64,25 +64,34 @@ public class OfflineTest extends BaseTest {
     }
 
     @Test(priority = 2, dependsOnMethods = "opensWithSavedDataWhenTheServerCantBeReached")
-    public void savingOfflineSaysSoAndKeepsWhatYouTyped() {
+    public void whatYouLogOfflineIsKeptOnThePhone() {
         step("Add steps, enter 8500, Save");
         today.clickAddSteps();
         today.waitForStepsSheet("Log Steps");
         today.enterSteps("8500");
-        offline.pressSaveExpectingError("You're offline. Connect to save this.");
+        today.saveSteps();
+        today.waitForStepsValue("8,500");
+        offline.waitForBanner("Offline · your changes will upload later");
 
-        step("the sheet stays open with 8500 still in it");
-        assertEquals(today.getStepsInputValue(), "8500");
+        step("the steps are still there after reopening the app");
+        page.reload();
+        today.waitForStepsValue("8,500");
     }
 
-    @Test(priority = 3, dependsOnMethods = "savingOfflineSaysSoAndKeepsWhatYouTyped")
-    public void savesOnceTheConnectionIsBack() {
-        step("reconnect and press Save again");
+    @Test(priority = 3, dependsOnMethods = "whatYouLogOfflineIsKeptOnThePhone")
+    public void uploadsOnceTheConnectionIsBack() {
+        step("reconnect and reopen the app");
         offline.reconnect();
-        today.saveSteps();
+        page.reload();
 
-        step("the steps are saved and the banner goes away");
+        step("the steps are still on Today and the banner goes away");
         today.waitForStepsValue("8,500");
         offline.waitForNoBanner();
+
+        step("the server has the steps");
+        String steps = api.get("/steps").body();
+        assertTrue(
+                steps.contains("\"logDate\":\"" + todayDate + "\",\"steps\":8500"),
+                "steps for today should have uploaded, got: " + steps);
     }
 }

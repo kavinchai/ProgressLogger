@@ -18,6 +18,7 @@ import {
 	syncHealth,
 } from "./native/health";
 import { onPushOpened, refreshPush } from "./native/push";
+import { startSync } from "./api/sync";
 import Sidebar from "./components/layout/Sidebar";
 import BottomTabBar from "./components/layout/BottomTabBar";
 import PullToRefresh from "./components/PullToRefresh";
@@ -61,6 +62,9 @@ function AppLayout({ children }) {
 
 	// iOS widget: kept in sync from every page, not just Today.
 	useWidgetSync();
+
+	// Uploads what was logged offline, before the data below loads.
+	useEffect(() => startSync(), []);
 
 	// Signed in (or the app opened signed in): save everything for offline.
 	// Right after signing in, a loading screen shows until it's done.

@@ -61,7 +61,7 @@ describe("useDayActions error surfacing", () => {
 });
 
 describe("useDayActions — creating the day's nutrition log", () => {
-	it("returns null with no toast when offline (the meal sheet says so)", async () => {
+	it("returns null with no toast when it can't be saved on the phone either (the meal sheet says so)", async () => {
 		api.post.mockRejectedValueOnce({ code: "ERR_NETWORK" });
 		const { result } = renderHook(() => useDayActions(baseArgs), { wrapper });
 		let id;

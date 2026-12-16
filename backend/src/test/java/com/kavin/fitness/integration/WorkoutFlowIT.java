@@ -1,5 +1,7 @@
 package com.kavin.fitness.integration;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -218,5 +220,38 @@ class WorkoutFlowIT extends IntegrationTestBase {
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(workout))
                 .andExpect(status().isBadRequest());
+    }
+
+    /** A save whose reply was lost is sent again when the phone is back online. */
+    @Test
+    void sendingTheSameWorkoutTwice_savesItOnce() throws Exception {
+        String workout =
+                """
+            {"sessionDate": "2026-04-01", "sessionName": "Push Day", "clientId": "phone-1",
+             "exercises": [{"exerciseName": "Bench Press",
+                            "sets": [{"setNumber": 1, "reps": 8, "weightLbs": 135}]}]}
+            """;
+        long first = logWorkout(token, workout);
+        long second = logWorkout(token, workout);
+        assertEquals(first, second);
+        mockMvc.perform(get("/api/workouts").header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].exerciseSets.length()").value(1));
+
+        // Someone else's workout with the same id is their own.
+        String other = registerAndGetToken("workoutuser_2", "pass1234");
+        assertNotEquals(first, logWorkout(other, workout));
+    }
+
+    private long logWorkout(String userToken, String workout) throws Exception {
+        MvcResult result =
+                mockMvc.perform(
+                                post("/api/workouts")
+                                        .header("Authorization", "Bearer " + userToken)
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(workout))
+                        .andExpect(status().isCreated())
+                        .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asLong();
     }
 }

@@ -1,8 +1,10 @@
 import { describe, expect, it, beforeEach } from "vitest";
 import { act, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import OfflineBanner from "../components/OfflineBanner";
 import useNetworkStore from "../store/networkStore";
 import useAuthStore from "../store/authStore";
+import useOutboxStore from "../store/outboxStore";
 import { localDateStr, shortDate } from "../utils/date";
 
 const SAVED_AT = "progresslog-cache:alice:savedAt";
@@ -43,5 +45,30 @@ describe("OfflineBanner", () => {
 		useNetworkStore.setState({ offline: true });
 		render(<OfflineBanner />);
 		expect(screen.getByRole("status")).toHaveTextContent("You're offline");
+	});
+
+	it("says changes will upload later, then that they're uploading", () => {
+		useNetworkStore.setState({ offline: true });
+		useOutboxStore.setState({ changes: [{ id: "c1" }] });
+		render(<OfflineBanner />);
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Offline · your changes will upload later",
+		);
+		act(() => useNetworkStore.setState({ offline: false }));
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Uploading your changes…",
+		);
+		act(() => useOutboxStore.setState({ changes: [] }));
+		expect(screen.queryByRole("status")).toBeNull();
+	});
+
+	it("keeps saying when a change couldn't be uploaded, until dismissed", async () => {
+		useOutboxStore.setState({ rejected: 2 });
+		render(<OfflineBanner />);
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Couldn't upload 2 changes you made offline.",
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Dismiss" }));
+		expect(screen.queryByRole("status")).toBeNull();
 	});
 });
