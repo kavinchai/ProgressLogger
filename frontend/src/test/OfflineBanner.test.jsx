@@ -11,6 +11,7 @@ const SAVED_AT = "progresslog-cache:alice:savedAt";
 
 beforeEach(() => {
 	useAuthStore.setState({ authenticated: true, username: "alice" });
+	useOutboxStore.setState({ changes: [], rejected: 0, stalled: false });
 });
 
 describe("OfflineBanner", () => {
@@ -60,6 +61,14 @@ describe("OfflineBanner", () => {
 		);
 		act(() => useOutboxStore.setState({ changes: [] }));
 		expect(screen.queryByRole("status")).toBeNull();
+	});
+
+	it("doesn't claim to be uploading while the server isn't taking changes", () => {
+		useOutboxStore.setState({ changes: [{ id: "c1" }], stalled: true });
+		render(<OfflineBanner />);
+		expect(screen.getByRole("status")).toHaveTextContent(
+			/^Your changes will upload later$/,
+		);
 	});
 
 	it("keeps saying when a change couldn't be uploaded, until dismissed", async () => {

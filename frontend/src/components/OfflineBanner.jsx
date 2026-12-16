@@ -18,6 +18,7 @@ export default function OfflineBanner() {
 	const offline = useNetworkStore((s) => s.offline);
 	const username = useAuthStore((s) => s.username);
 	const waiting = useOutboxStore((s) => s.changes.length > 0);
+	const stalled = useOutboxStore((s) => s.stalled);
 	const rejected = useOutboxStore((s) => s.rejected);
 
 	if (rejected > 0)
@@ -39,7 +40,10 @@ export default function OfflineBanner() {
 
 	const at = savedAt(username);
 	let text = "You're offline";
-	if (!offline) text = "Uploading your changes…";
+	if (!offline)
+		text = stalled
+			? "Your changes will upload later"
+			: "Uploading your changes…";
 	else if (waiting) text = "Offline · your changes will upload later";
 	else if (at) text = `Offline · showing data from ${when(at)}`;
 	const Icon = offline ? WifiOff : CloudUpload;

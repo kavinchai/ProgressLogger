@@ -1,5 +1,6 @@
 import { create } from "zustand";
 import useAuthStore from "./authStore";
+import { storeFirst } from "../utils/offlineCache";
 import { readJSON, remove } from "../utils/storage";
 
 // Saves waiting to upload, oldest first, kept on the phone per user. Unlike
@@ -13,6 +14,8 @@ const useOutboxStore = create(() => ({
 	changes: load(currentUser()),
 	// The upload in progress, a promise, or null.
 	uploading: null,
+	// True when the last try got nowhere, until one works.
+	stalled: false,
 	// Changes the server turned down, until the app has said so.
 	rejected: 0,
 }));
@@ -22,8 +25,7 @@ const useOutboxStore = create(() => ({
 function update(fn) {
 	const user = currentUser();
 	const changes = fn(load(user));
-	if (changes.length > 0)
-		localStorage.setItem(key(user), JSON.stringify(changes));
+	if (changes.length > 0) storeFirst(key(user), JSON.stringify(changes));
 	else remove(key(user));
 	useOutboxStore.setState({ changes });
 }
@@ -36,11 +38,9 @@ export function removeChange(id) {
 	update((changes) => changes.filter((c) => c.id !== id));
 }
 
-/** The server may have the change from now on, whatever the answer. */
-export function markSent(id) {
-	update((changes) =>
-		changes.map((c) => (c.id === id ? { ...c, sent: true } : c)),
-	);
+/** Whether the server may have the change, for all the phone knows. */
+export function markSent(id, sent = true) {
+	update((changes) => changes.map((c) => (c.id === id ? { ...c, sent } : c)));
 }
 
 // ── Temporary ids ──

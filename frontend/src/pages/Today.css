@@ -128,7 +128,7 @@
 			env(safe-area-inset-bottom, 0px)
 	);
 	transform: translateX(-50%);
-	z-index: 900;
+	z-index: 90; /* under sheets and menus */
 	display: inline-flex;
 	align-items: center;
 	gap: 6px;

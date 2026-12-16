@@ -36,9 +36,14 @@ beforeEach(() => {
 		const body = config.data ? JSON.parse(config.data) : undefined;
 		server.requests.push({ method: config.method, url: config.url, body });
 		if (config.method === "get" && server.down) throw httpError(500);
-		if (config.method === "get")
-			return { status: 200, data: server.data[config.url] ?? [], config };
-		const data = server.reply?.(config, body) ?? { id: server.nextId++ };
+		if (config.method === "get") {
+			const data = server.data[config.url] ?? [];
+			await server.slowLoad;
+			return { status: 200, data, config };
+		}
+		const data = (await server.reply?.(config, body)) ?? {
+			id: server.nextId++,
+		};
 		return { status: 200, data, config };
 	});
 	act(() => useAuthStore.getState().login("alice"));
@@ -197,6 +202,41 @@ describe("saving offline", () => {
 		expect(useOutboxStore.getState().rejected).toBe(0);
 	});
 
+	it("Undo still works after the app has checked for a connection", async () => {
+		server.data["/steps"] = [{ id: 9, logDate: DAY, steps: 5000 }];
+		const steps = await show("/steps");
+		goOffline();
+		await act(() => api.delete("/steps/9"));
+		await act(async () => syncChanges({ always: true }));
+		await act(() => api.post("/undo"));
+		expect(steps.current.data).toHaveLength(1);
+		expect(waiting()).toEqual([]);
+	});
+
+	it.each([
+		["while it was being saved", false],
+		["while it was being uploaded", true],
+	])(
+		"Undo doesn't pretend when the connection dropped %s",
+		async (_, queued) => {
+			await show("/steps");
+			if (queued) {
+				goOffline();
+				await act(() => api.delete("/steps/9"));
+				connect();
+			}
+			server.reply = () => {
+				vi.spyOn(navigator, "onLine", "get").mockReturnValue(false);
+				throw networkError();
+			};
+			await act(async () =>
+				queued ? void syncChanges() : await api.delete("/steps/9"),
+			);
+			await expect(act(() => api.post("/undo"))).rejects.toThrow();
+			expect(waiting()).toHaveLength(1);
+		},
+	);
+
 	it("Undo goes to the server when the latest delete did", async () => {
 		await show("/steps");
 		goOffline();
@@ -210,6 +250,48 @@ describe("saving offline", () => {
 		expect(writes().at(-1).url).toBe("/undo");
 		expect(waiting()).toHaveLength(1);
 		server.reply = null;
+	});
+
+	it("keeps a save that gets no answer in 5 seconds, even when the request itself never gives up", async () => {
+		const steps = await show("/steps");
+		server.reply = () => new Promise(() => {});
+		vi.useFakeTimers();
+		try {
+			let done = false;
+			act(() => {
+				api
+					.post("/steps", { logDate: DAY, steps: 8500 })
+					.then(() => (done = true));
+			});
+			await act(() => vi.advanceTimersByTimeAsync(4000));
+			expect(done).toBe(false);
+			await act(() => vi.advanceTimersByTimeAsync(1500));
+			expect(done).toBe(true);
+			// The upload that follows gives up too.
+			await act(() => vi.advanceTimersByTimeAsync(15000));
+			expect(useOutboxStore.getState().uploading).toBeNull();
+		} finally {
+			vi.useRealTimers();
+		}
+		expect(steps.current.data).toMatchObject([{ steps: 8500 }]);
+		expect(waiting()).toHaveLength(1);
+	});
+
+	it("makes room for a change when the phone's storage is full of saved data", async () => {
+		server.data["/progress/strength"] = [{ exerciseName: "Squats" }];
+		await show("/progress/strength");
+		const steps = await show("/steps");
+		goOffline();
+		const setItem = Storage.prototype.setItem;
+		const full = () =>
+			Object.keys(localStorage).some((k) => k.endsWith(":/progress/strength"));
+		vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (k, v) {
+			if (full()) throw new DOMException("full", "QuotaExceededError");
+			setItem.call(this, k, v);
+		});
+		await act(() => api.post("/steps", { logDate: DAY, steps: 8500 }));
+		expect(steps.current.data).toMatchObject([{ steps: 8500 }]);
+		expect(waiting()).toHaveLength(1);
 	});
 });
 
@@ -306,5 +388,69 @@ describe("uploading", () => {
 		expect(localStorage.getItem("progresslog-outbox:alice")).toBeNull();
 		await goOnline();
 		expect(writes().at(-1).body.steps).toBe(8500);
+	});
+
+	it("ignores data that was loading from before the upload", async () => {
+		const steps = await show("/steps");
+		await logStepsOffline(8500);
+		// Back online: the first try fails, so the data starts loading without it.
+		connect();
+		server.reply = () => {
+			throw httpError(503);
+		};
+		let finishLoad;
+		server.slowLoad = new Promise((resolve) => (finishLoad = resolve));
+		await act(async () => useNetworkStore.setState({ offline: false }));
+		server.slowLoad = null;
+		server.reply = () => {
+			server.data["/steps"] = [{ id: 100, logDate: DAY, steps: 8500 }];
+		};
+		await act(async () => syncChanges());
+		expect(waiting()).toEqual([]);
+
+		const seen = [];
+		const { unmount } = renderHook(() => {
+			seen.push(useFetch("/steps").data.length);
+		});
+		await act(async () => finishLoad());
+		expect(seen).not.toContain(0);
+		expect(steps.current.data).toMatchObject([{ steps: 8500 }]);
+		unmount();
+	});
+
+	it("reloads what the server works out from the data, like PRs", async () => {
+		const prs = await show("/progress/prs");
+		await logStepsOffline(8500);
+		// Online again, but the first try gets no answer in time.
+		connect();
+		server.reply = () => {
+			throw Object.assign(new Error("timeout"), { code: "ECONNABORTED" });
+		};
+		await act(async () => useNetworkStore.setState({ offline: false }));
+		expect(waiting()).toHaveLength(1);
+		expect(useOutboxStore.getState().stalled).toBe(true);
+
+		server.reply = null;
+		server.data["/progress/prs"] = [{ exerciseName: "Squats" }];
+		await act(async () => syncChanges());
+		await waitFor(() => expect(prs.current.data).toHaveLength(1));
+		expect(useOutboxStore.getState().stalled).toBe(false);
+	});
+
+	it("tries again later when only some changes got through", async () => {
+		await show("/steps");
+		await logStepsOffline(8500);
+		await act(() => api.post("/weight", { logDate: DAY, weightLbs: 180 }));
+		connect();
+		server.reply = ({ url }) => {
+			if (url === "/weight") throw httpError(503);
+		};
+		await act(async () => void syncChanges());
+		expect(waiting()).toHaveLength(1);
+		await waitFor(() => expect(useOutboxStore.getState().uploading).toBeNull());
+
+		server.reply = null;
+		await act(async () => void syncChanges());
+		await waitFor(() => expect(waiting()).toEqual([]));
 	});
 });

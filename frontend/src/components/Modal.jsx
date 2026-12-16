@@ -154,8 +154,13 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 	// Hide body scrollbar and restore focus on close
 	useEffect(() => {
 		document.body.style.overflow = "hidden";
+		const { scrollY } = window;
+		const { pathname } = window.location;
 		return () => {
 			document.body.style.overflow = "";
+			// iOS scrolls the page under the sheet to fit the keyboard in.
+			if (window.location.pathname === pathname)
+				document.documentElement.scrollTop = scrollY;
 			// Restore focus to the element that triggered the modal
 			if (
 				previousActiveElement.current &&

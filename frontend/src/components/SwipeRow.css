@@ -21,12 +21,20 @@
 	   the row's edge once letting go will delete, like iOS. */
 	display: flex;
 	align-items: center;
-	justify-content: flex-end;
-	padding: 0 14px 0 0;
-	transition: padding var(--spring-snappy-ms) var(--spring-snappy);
+	padding: 0 14px;
 }
-.swipe-row-delete--full {
-	padding-right: calc(100% - 66px);
+.swipe-row-delete::before,
+.swipe-row-delete::after {
+	content: "";
+	flex: 1 0 0;
+	transition: flex-grow var(--spring-snappy-ms) var(--spring-snappy);
+}
+.swipe-row-delete::after,
+.swipe-row-delete--full::before {
+	flex-grow: 0;
+}
+.swipe-row-delete--full::after {
+	flex-grow: 1;
 }
 
 /* Hidden while the row is closed, so no red hairline shows at its edges;

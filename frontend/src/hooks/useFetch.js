@@ -31,11 +31,18 @@ const currentUser = () => useAuthStore.getState().username;
 const shown = (endpoint) =>
 	withChanges(endpoint, cache.get(endpoint), useOutboxStore.getState().changes);
 
-// Something was saved offline, undone or uploaded: show it everywhere.
+// Something was saved offline, undone or uploaded: show it everywhere. Only the
+// data it's part of is drawn again.
 useOutboxStore.subscribe((state, prev) => {
 	if (state.changes === prev.changes) return;
-	for (const endpoint of cache.keys()) {
-		notify(endpoint, { data: shown(endpoint) });
+	const key = (c) => `${c.id} ${c.url}`;
+	const before = new Set(prev.changes.map(key));
+	const after = new Set(state.changes.map(key));
+	const affected = [...prev.changes, ...state.changes]
+		.filter((c) => !(before.has(key(c)) && after.has(key(c))))
+		.map((c) => dataFor(c.method, c.url));
+	for (const endpoint of new Set(affected)) {
+		if (cache.has(endpoint)) notify(endpoint, { data: shown(endpoint) });
 	}
 });
 
@@ -43,6 +50,17 @@ useOutboxStore.subscribe((state, prev) => {
 let before = null;
 export function loadAfter(fn) {
 	before = fn;
+}
+
+let uploads = 0; // offline changes uploaded so far
+
+async function load(endpoint) {
+	const seen = uploads;
+	const res = await api.get(endpoint);
+	if (seen === uploads) return res;
+	// Something uploaded meanwhile, which this may be missing: load it again.
+	await before?.();
+	return load(endpoint);
 }
 
 useAuthStore.subscribe((state, prev) => {
@@ -67,8 +85,8 @@ function revalidate(endpoint, { force = false } = {}) {
 	latestRequest.set(endpoint, id);
 	const uploading = before?.();
 	const request = uploading
-		? uploading.then(() => api.get(endpoint))
-		: api.get(endpoint);
+		? uploading.then(() => load(endpoint))
+		: load(endpoint);
 	const promise = request
 		.then((res) => {
 			if (latestRequest.get(endpoint) !== id) return;
@@ -109,6 +127,7 @@ export function setCached(endpoint, data) {
 
 /** Makes an uploaded change part of the server's data; `saved` is its answer. */
 export function saveUploaded(change, saved) {
+	uploads++;
 	const endpoint = dataFor(change.method, change.url);
 	const data = cache.get(endpoint) ?? loadSaved(currentUser(), endpoint);
 	const realId = addedId(change, saved);
@@ -135,10 +154,15 @@ function addedId({ method, url, body }, saved) {
 	return ids.length > 0 ? Math.max(...ids) : null;
 }
 
-/** Reloads every endpoint a screen is currently showing (pull to refresh). */
-export function refreshAll() {
+/**
+ * Reloads every endpoint a screen is currently showing (pull to refresh).
+ * Without `force`, one that's already loading isn't loaded twice.
+ */
+export function refreshAll({ force = true } = {}) {
 	const onScreen = [...listeners].filter(([, fns]) => fns.size > 0);
-	return Promise.all(onScreen.map(([endpoint]) => refreshEndpoint(endpoint)));
+	return Promise.all(
+		onScreen.map(([endpoint]) => revalidate(endpoint, { force })),
+	);
 }
 
 // Every endpoint the signed-in screens load.

@@ -23,18 +23,37 @@ export function save(user, name, data) {
 	}
 }
 
+/**
+ * Stores something that matters more than the saved data, which is cleared to
+ * make room if the phone's storage is full: first what's only a summary of the
+ * workouts, then the rest. Throws when even that doesn't help.
+ */
+export function storeFirst(name, value) {
+	for (const clear of [clearStrength, clearSavedData]) {
+		try {
+			localStorage.setItem(name, value);
+			return;
+		} catch {
+			clear();
+		}
+	}
+	localStorage.setItem(name, value);
+}
+
 /** When this user's data was last saved, as a timestamp, or null. */
 export function savedAt(user) {
 	const at = loadSaved(user, "savedAt");
 	return typeof at === "number" ? at : null;
 }
 
-export function clearSavedData() {
+export function clearSavedData(ending = "") {
 	try {
 		Object.keys(localStorage)
-			.filter((k) => k.startsWith(PREFIX))
+			.filter((k) => k.startsWith(PREFIX) && k.endsWith(ending))
 			.forEach((k) => localStorage.removeItem(k));
 	} catch {
 		/* nothing to clear */
 	}
 }
+
+const clearStrength = () => clearSavedData(":/progress/strength");

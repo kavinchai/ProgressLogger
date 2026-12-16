@@ -28,7 +28,7 @@ vi.mock("recharts", () => ({
 	LineChart: ({ children }) => <div data-testid="line-chart">{children}</div>,
 	Line: () => null,
 	XAxis: () => null,
-	YAxis: () => null,
+	YAxis: ({ ticks }) => <div data-testid="y-axis" data-low={ticks[0]} />,
 	CartesianGrid: () => null,
 	Tooltip: () => null,
 	ResponsiveContainer: ({ children }) => <div>{children}</div>,
@@ -659,5 +659,28 @@ describe("Strength page — runs and timed holds", () => {
 		await userEvent.click(screen.getByRole("button", { name: /Progress/ }));
 		await openLift("Plank");
 		expect(sessionRows()[0]).toHaveTextContent("1:15 +25 lbs · 2 sets");
+	});
+
+	it("never takes the chart below zero for a run that hasn't changed", async () => {
+		const run = (sessionDate) => ({
+			...s(sessionDate, 0, 1, "1440"),
+			distanceMeters: 5000,
+			durationSeconds: 1440,
+		});
+		mockApiGet.mockResolvedValue({
+			data: [
+				{
+					exerciseName: "Run",
+					kind: "distance",
+					data: [run("2026-04-01"), run("2026-04-08")],
+				},
+			],
+		});
+		render(<Strength />);
+		await userEvent.click(await screen.findByRole("button", { name: "Run" }));
+		expect(await screen.findByTestId("y-axis")).toHaveAttribute(
+			"data-low",
+			"0",
+		);
 	});
 });

@@ -120,7 +120,7 @@ function StrengthChart({ sessions, prScore, unit, toDisplay, mode, dUnit }) {
 	const minVal = Math.min(...vals);
 	const maxVal = Math.max(...vals);
 	const pad = (maxVal - minVal) * 0.15 || 5;
-	const yTicks = niceTicks(minVal - pad, maxVal + pad);
+	const yTicks = niceTicks(Math.max(minVal - pad, 0), maxVal + pad);
 	const xTicks = timeTicks(chartData[0].t, chartData[chartData.length - 1].t);
 
 	return (

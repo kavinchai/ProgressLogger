@@ -35,6 +35,18 @@ describe("Modal", () => {
 		expect(onClose).toHaveBeenCalledTimes(1);
 	});
 
+	it("puts the page back where it was when it closes (the keyboard scrolls it)", () => {
+		const page = document.documentElement;
+		const { unmount } = render(
+			<Modal title="Title" onClose={() => {}}>
+				<p>content</p>
+			</Modal>,
+		);
+		page.scrollTop = 120;
+		unmount();
+		expect(page.scrollTop).toBe(0);
+	});
+
 	it("calls onClose when clicking the overlay", async () => {
 		const onClose = vi.fn();
 		const { container } = render(

@@ -12,12 +12,37 @@ import useOutboxStore, {
 import { dataFor } from "../utils/pendingChanges";
 
 // On a weak signal, stop waiting and save it on the phone.
-export const SAVE_TIMEOUT_MS = 10000;
+const SAVE_TIMEOUT_MS = 5000;
+// Any other save: what iOS allows by default. A big import can take longer.
+const DEFAULT_TIMEOUT_MS = 60000;
+const unlimited = ({ method, url }) => method === "get" || url === "/import";
 
 const UNREACHABLE = ["ERR_NETWORK", "ECONNABORTED", "ETIMEDOUT"];
 
-const sendToServer = (config) =>
-	axios.getAdapter(axios.defaults.adapter, config)(config);
+/**
+ * Sends it, with a time limit of its own: the iPhone app's requests go through
+ * Capacitor, which ignores the one axios sets and waits 10 minutes.
+ */
+async function sendToServer(config) {
+	const request = axios.getAdapter(axios.defaults.adapter, config)(config);
+	const limit = config.timeout || (unlimited(config) ? 0 : DEFAULT_TIMEOUT_MS);
+	if (!limit) return request;
+	let timer;
+	const tooLong = new Promise((_, reject) => {
+		timer = setTimeout(
+			() =>
+				reject(
+					new axios.AxiosError(
+						`timeout of ${limit}ms exceeded`,
+						"ECONNABORTED",
+						config,
+					),
+				),
+			limit,
+		);
+	});
+	return Promise.race([request, tooLong]).finally(() => clearTimeout(timer));
+}
 
 const answer = (config, data) => ({
 	status: 202,
@@ -91,6 +116,7 @@ export default async function offlineAdapter(config) {
 
 	// Anything already waiting goes first, so later changes join the queue.
 	if (!useNetworkStore.getState().offline && waiting().length === 0) {
+		const connected = navigator.onLine !== false;
 		try {
 			return await sendToServer({
 				...config,
@@ -101,7 +127,7 @@ export default async function offlineAdapter(config) {
 		} catch (ex) {
 			if (!UNREACHABLE.includes(ex.code)) throw ex;
 			// No answer, but the server may have got it.
-			change.sent = navigator.onLine !== false;
+			change.sent = connected;
 			useNetworkStore.setState({ offline: true });
 		}
 	}

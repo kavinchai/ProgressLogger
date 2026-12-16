@@ -33,7 +33,7 @@ export default function SwipeRow({
 	const [menuOpen, setMenuOpen] = useState(false);
 	const [full, setFull] = useState(false); // swiped far enough to delete
 	const rowRef = useRef(null);
-	const touch = useRef(null); // { x, y, base, swiping, width }
+	const touch = useRef(null); // { x, y, base, swiping, width, full }
 	const longPress = useRef(null);
 	// Set after a long press opens the menu, so lifting the finger doesn't
 	// also open the editor. Cleared on the next touch.
@@ -64,6 +64,7 @@ export default function SwipeRow({
 			base: offset,
 			swiping: false,
 			width: rowRef.current?.offsetWidth || 0,
+			full: false,
 		};
 		cancelLongPress();
 		if (!onOpen) return;
@@ -97,8 +98,9 @@ export default function SwipeRow({
 		const limit = Math.max(start.width, REVEAL);
 		const next = Math.min(0, Math.max(-limit, start.base + dx));
 		const past = start.width > REVEAL && -next > start.width * FULL_SWIPE;
-		if (past !== full) {
+		if (past !== start.full) {
 			if (past) tapLight();
+			start.full = past;
 			setFull(past);
 		}
 		setOffset(next);
@@ -112,8 +114,9 @@ export default function SwipeRow({
 		// Stop the browser turning the end of a swipe into a tap.
 		if (e.cancelable) e.preventDefault();
 		setDragging(false);
-		if (full) {
-			setFull(false);
+		setFull(false);
+		// `start.full`, not the state: a fast swipe ends before the row redraws.
+		if (start.full) {
 			setOffset(0);
 			onDelete();
 			return;

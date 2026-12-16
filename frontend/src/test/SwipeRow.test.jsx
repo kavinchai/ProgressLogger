@@ -239,6 +239,13 @@ describe("SwipeRow — full swipe", () => {
 		expect(onDelete).toHaveBeenCalledTimes(1);
 	});
 
+	it("a fast swipe that ends before the row redraws still deletes", () => {
+		const { onDelete } = renderRow();
+		act(() => swipe(main(), 90));
+		expect(onDelete).toHaveBeenCalledTimes(1);
+		expect(document.querySelector(".swipe-row-delete--full")).toBeNull();
+	});
+
 	it("pulling back before letting go keeps the row", () => {
 		const { onDelete } = renderRow();
 		swipe(main(), 90, 200);
