@@ -471,3 +471,62 @@ describe("SetTable — runs and timed holds", () => {
 		).not.toBeInTheDocument();
 	});
 });
+
+describe("SetTable — incline walks", () => {
+	const walk = () => ({
+		exerciseName: "Incline Walk",
+		sets: [{ setNumber: 1 }],
+	});
+	const box = (name) => screen.getByLabelText(`Set 1 ${name}`);
+	const LAST_WALK = [
+		{
+			setNumber: 1,
+			distanceMeters: 2414,
+			durationSeconds: 1800,
+			inclinePercent: 10,
+		},
+	];
+
+	it("logs time, incline and speed, working out the distance", async () => {
+		render(<Harness initial={walk()} />);
+		await userEvent.type(box("time"), "3000");
+		await userEvent.type(box("incline"), "12");
+		expect(latest.sets[0].done).toBe(false);
+		await userEvent.type(box("speed"), "3");
+		expect(box("distance")).toHaveValue(1.5);
+		expect(box("incline")).toHaveValue("12%");
+		expect(latest.sets[0].done).toBe(true);
+	});
+
+	it("typing the distance works out the speed instead", async () => {
+		render(<Harness initial={walk()} />);
+		await userEvent.type(box("time"), "3000");
+		await userEvent.type(box("distance"), "2");
+		expect(box("speed")).toHaveValue(4);
+		// A new time keeps the distance that was typed.
+		await userEvent.clear(box("time"));
+		await userEvent.type(box("time"), "4000");
+		expect(box("distance")).toHaveValue(2);
+		expect(box("speed")).toHaveValue(3);
+	});
+
+	it("starts from last time's numbers; a new time keeps the speed and incline", async () => {
+		render(<Harness initial={walk()} lastSets={LAST_WALK} />);
+		expect(
+			screen.getByText("Last time: 30:00 · 10% · 3.0 mph"),
+		).toBeInTheDocument();
+		expect(box("incline")).toHaveValue("10%");
+		await userEvent.type(box("time"), "2000");
+		expect(box("speed")).toHaveValue(3);
+		expect(box("distance")).toHaveValue(1);
+		expect(latest.sets[0]).toMatchObject({ incline: "10", done: true });
+	});
+
+	it("typing a new incline replaces the one already there", async () => {
+		const set = { setNumber: 1, time: "3000", incline: "10", speed: "3.0" };
+		render(<Harness initial={{ ...walk(), sets: [set] }} />);
+		await userEvent.click(box("incline"));
+		await userEvent.keyboard("12.5");
+		expect(latest.sets[0].incline).toBe("12.5");
+	});
+});

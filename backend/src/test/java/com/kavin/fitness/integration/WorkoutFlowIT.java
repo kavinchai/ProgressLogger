@@ -222,6 +222,22 @@ class WorkoutFlowIT extends IntegrationTestBase {
                 .andExpect(status().isBadRequest());
     }
 
+    @Test
+    void anInclineTooBigToStore_isRejected() throws Exception {
+        String workout =
+                """
+            {"sessionDate": "2026-04-03", "exercises": [{"exerciseName": "Incline Walk", "sets": [
+                {"setNumber": 1, "reps": 0, "weightLbs": 0, "distanceMeters": 2414.0,
+                 "durationSeconds": 1800, "inclinePercent": 1250}]}]}
+            """;
+        mockMvc.perform(
+                        post("/api/workouts")
+                                .header("Authorization", "Bearer " + token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content(workout))
+                .andExpect(status().isBadRequest());
+    }
+
     /** A save whose reply was lost is sent again when the phone is back online. */
     @Test
     void sendingTheSameWorkoutTwice_savesItOnce() throws Exception {

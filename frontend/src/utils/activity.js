@@ -95,11 +95,14 @@ export function kindOfSets(sets) {
 	return "lift";
 }
 
-/** Chosen in the sheet, else as last time, else guessed from the name. */
-export function exerciseKind(exercise, lastSets = []) {
-	return (
-		exercise.kind ?? kindOfSets(lastSets) ?? guessKind(exercise.exerciseName)
-	);
+/**
+ * Chosen in the sheet, else as last time, else guessed from the name. An
+ * incline walk is always a distance, even after one logged with only a time.
+ */
+export function exerciseKind({ kind, exerciseName }, lastSets = []) {
+	if (kind) return kind;
+	if (isInclineWalk(exerciseName)) return "distance";
+	return kindOfSets(lastSets) ?? guessKind(exerciseName);
 }
 
 /** True for runs and jogs: the only activity on the Runs boards and with run PRs. */
@@ -170,6 +173,71 @@ export function paceLabel(meters, seconds, unit) {
 	const per = unit === "km" || unit === "m" ? "km" : "mi";
 	if (!meters || !seconds) return null;
 	return `${clock(Math.round((seconds * METERS_PER[per]) / meters))}/${per}`;
+}
+
+// ── Incline walks: time, incline and speed, as a treadmill shows them ────────
+
+/** True for a walk on an incline ("Incline Treadmill Walk", not "Incline Walking Lunges"). */
+export function isInclineWalk(name) {
+	const w = words(name);
+	return (
+		w.includes("incline") &&
+		w.includes("walk") &&
+		guessKind(name) === "distance"
+	);
+}
+
+export const speedUnit = (dUnit) => (dUnit === "km" ? "km/h" : "mph");
+
+/** "3.0": the average speed in `dUnit` an hour; null without a time. */
+export function speedOf(meters, seconds, dUnit, decimals = 1) {
+	if (!meters || !seconds) return null;
+	return ((meters * 3600) / (METERS_PER[dUnit] * seconds)).toFixed(decimals);
+}
+
+const metersAt = (speed, seconds, dUnit) =>
+	Math.round((speed * METERS_PER[dUnit] * seconds) / 360) / 10;
+
+/**
+ * An incline walk's boxes with the one nobody typed worked out: the distance
+ * from a speed, or the speed from a distance. `meters` is null until there's a
+ * distance to log.
+ */
+export function workOutWalk({ time, speed, distance }, dUnit) {
+	const seconds = digitsToSeconds(time);
+	if (speed) {
+		const meters =
+			metersAt(parseFloat(speed) || 0, seconds ?? 0, dUnit) || null;
+		return {
+			meters,
+			speed,
+			distance: meters ? String(fromMeters(meters, dUnit)) : "",
+		};
+	}
+	const meters = toMeters(distance, dUnit);
+	return {
+		meters,
+		speed: speedOf(meters, seconds, dUnit) ?? "",
+		distance: distance ?? "",
+	};
+}
+
+/**
+ * A saved incline walk as form strings: its speed when a round one (3.0, 2.75)
+ * gives exactly the saved distance, else its distance.
+ */
+export function walkToForm(set, dUnit) {
+	const { distanceMeters: meters, durationSeconds: seconds } = set;
+	const speed = [1, 2]
+		.map((decimals) => speedOf(meters, seconds, dUnit, decimals))
+		.find((s) => s && metersAt(s, seconds, dUnit) === Number(meters));
+	return {
+		time: secondsToDigits(seconds),
+		incline:
+			set.inclinePercent == null ? "" : String(Number(set.inclinePercent)),
+		speed: speed ?? "",
+		distance: speed || meters == null ? "" : String(fromMeters(meters, dUnit)),
+	};
 }
 
 /** A run's time over `target` meters at its pace; null if shorter or untimed. */

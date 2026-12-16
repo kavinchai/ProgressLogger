@@ -6,12 +6,17 @@ import {
 	distanceUnit,
 	exerciseKind,
 	fromMeters,
+	isInclineWalk,
 	isRun,
 	kindOfSets,
 	paceLabel,
 	secondsToDigits,
+	speedOf,
+	speedUnit,
 	timeOver,
 	toMeters,
+	walkToForm,
+	workOutWalk,
 } from "./activity";
 
 const isActivitySet = (s) =>
@@ -171,7 +176,8 @@ function activityPRGroups(groups, prs) {
 
 /**
  * A run or hold's row: a label in front ("+25 lbs" for a weighted hold, the
- * pace for one timed run) and a pill per set ("1:00", "3 mi · 27:44").
+ * pace for one timed run) and a pill per set ("1:00", "3 mi · 27:44"). An
+ * incline walk's label is its incline and speed.
  */
 export function activityRow(group, unit, toDisplay) {
 	const dUnit = distanceUnit(group.name, unit);
@@ -189,19 +195,45 @@ export function activityRow(group, unit, toDisplay) {
 			),
 		};
 	}
+	if (isInclineWalk(group.name)) return inclineWalkRow(group.sets, dUnit);
 	const [only] = group.sets;
 	return {
 		label:
 			group.sets.length === 1
 				? paceLabel(only.distanceMeters, only.durationSeconds, dUnit)
 				: null,
-		pills: group.sets.map((s) =>
-			[
-				`${fromMeters(s.distanceMeters, dUnit)} ${dUnit}`,
-				s.durationSeconds != null && clock(s.durationSeconds),
-			]
+		pills: group.sets.map((s) => distancePill(s, dUnit)),
+	};
+}
+
+/** "3 mi · 27:44", or just the distance without a time. */
+const distancePill = (s, dUnit, ...more) =>
+	[
+		`${fromMeters(s.distanceMeters, dUnit)} ${dUnit}`,
+		s.durationSeconds != null && clock(s.durationSeconds),
+		...more,
+	]
+		.filter(Boolean)
+		.join(" · ");
+
+/** "12% · 3.0 mph" in front; an incline or speed that differs goes on each lap. */
+function inclineWalkRow(sets, dUnit) {
+	const inclines = sets.map((s) =>
+		s.inclinePercent == null ? null : `${Number(s.inclinePercent)}%`,
+	);
+	const speeds = sets.map((s) => {
+		const speed = speedOf(s.distanceMeters, s.durationSeconds, dUnit);
+		return speed && `${speed} ${speedUnit(dUnit)}`;
+	});
+	const shared = (values) => values.every((v) => v === values[0]);
+	const [incline, speed] = [shared(inclines), shared(speeds)];
+	return {
+		label:
+			[incline && inclines[0], speed && speeds[0]]
 				.filter(Boolean)
-				.join(" · "),
+				.join(" · ") || null,
+		pills: sets.map((s, i) =>
+			distancePill(s, dUnit, !incline && inclines[i], !speed && speeds[i]),
 		),
 	};
 }
@@ -235,10 +267,14 @@ export function emptyExercise() {
 
 export function exercisesToForm(exercises, unit = "lbs") {
 	return (exercises ?? []).map((ex) => {
-		const kind = kindOfSets(ex.sets);
+		const logged = kindOfSets(ex.sets);
+		// An incline walk saved with only a time still gets its columns.
+		const kind =
+			logged === "time" && isInclineWalk(ex.exerciseName) ? "distance" : logged;
 		if (kind === "distance" || kind === "time") {
 			const dUnit = distanceUnit(ex.exerciseName, unit);
 			const added = (s) => Number(s.addedWeightLbs) || 0;
+			const walk = kind === "distance" && isInclineWalk(ex.exerciseName);
 			return {
 				exerciseName: ex.exerciseName,
 				kind,
@@ -247,24 +283,24 @@ export function exercisesToForm(exercises, unit = "lbs") {
 				}),
 				// `logged`: saved as is, so a blank (no time, no weight) stays blank
 				// instead of taking the set above's.
-				sets: ex.sets.map((s) =>
-					kind === "distance"
-						? {
-								setNumber: s.setNumber,
-								logged: true,
-								distance:
-									s.distanceMeters == null
-										? ""
-										: String(fromMeters(s.distanceMeters, dUnit)),
-								time: secondsToDigits(s.durationSeconds),
-							}
-						: {
-								setNumber: s.setNumber,
-								logged: true,
-								time: secondsToDigits(s.durationSeconds),
-								added: added(s) > 0 ? String(toDisplay(added(s), unit)) : "",
-							},
-				),
+				sets: ex.sets.map((s) => ({
+					setNumber: s.setNumber,
+					logged: true,
+					...(walk
+						? walkToForm(s, dUnit)
+						: kind === "distance"
+							? {
+									distance:
+										s.distanceMeters == null
+											? ""
+											: String(fromMeters(s.distanceMeters, dUnit)),
+									time: secondsToDigits(s.durationSeconds),
+								}
+							: {
+									time: secondsToDigits(s.durationSeconds),
+									added: added(s) > 0 ? String(toDisplay(added(s), unit)) : "",
+								}),
+				})),
 			};
 		}
 		const bodyweight = (ex.sets ?? []).some((s) => s.bodyweight);
@@ -364,7 +400,8 @@ export function sevenDayAverage(weights, today) {
 }
 
 /** A saved set as form strings in the shown unit. */
-function lastAsGhost(set, unit, dUnit) {
+function lastAsGhost(set, unit, dUnit, walk) {
+	if (walk) return walkToForm(set, dUnit);
 	if (isActivitySet(set)) {
 		const added = Number(set.addedWeightLbs) || 0;
 		return {
@@ -392,6 +429,8 @@ const KIND_FIELDS = {
 	time: ["time", "added"],
 	distance: ["distance", "time"],
 };
+/** An incline walk's: only one of speed and distance is ever filled in. */
+const WALK_FIELDS = ["time", "incline", "speed", "distance"];
 
 /**
  * The rows shown for one exercise: as many as were typed or done last time.
@@ -401,31 +440,47 @@ const KIND_FIELDS = {
  */
 export function setRows(exercise, lastSets = [], unit = "lbs") {
 	const dUnit = distanceUnit(exercise.exerciseName, unit);
-	const fields = KIND_FIELDS[exerciseKind(exercise, lastSets)];
+	const kind = exerciseKind(exercise, lastSets);
+	const walk = kind === "distance" && isInclineWalk(exercise.exerciseName);
+	const fields = walk ? WALK_FIELDS : KIND_FIELDS[kind];
 	const count = Math.max(exercise.sets.length, lastSets.length);
 	const rows = [];
 	for (let i = 0; i < count; i++) {
-		const set = exercise.sets[i] ?? {
+		let set = exercise.sets[i] ?? {
 			setNumber: i + 1,
 			reps: "",
 			weightLbs: "",
 		};
+		// An incline walk renamed to a plain one keeps the distance it worked out.
+		if (kind === "distance" && !walk && typed(set.speed))
+			set = { ...set, distance: workOutWalk(set, dUnit).distance };
 		const ghost = set.logged
 			? null
 			: lastSets[i]
-				? lastAsGhost(lastSets[i], unit, dUnit)
+				? lastAsGhost(lastSets[i], unit, dUnit, walk)
 				: (rows[i - 1]?.value ?? null);
-		const pick = (field) =>
-			typed(set[field]) ? set[field] : (ghost?.[field] ?? "");
+		const pick = (field) => {
+			if (typed(set[field])) return set[field];
+			// A typed speed or distance replaces whichever last time had.
+			const other = { speed: "distance", distance: "speed" }[field];
+			if (walk && other && typed(set[other])) return "";
+			return ghost?.[field] ?? "";
+		};
 		rows.push({
 			set,
 			ghost,
 			value: Object.fromEntries(fields.map((f) => [f, pick(f)])),
 			ticked:
 				set.done ??
-				["reps", "weightLbs", "added", "time", "distance"].some((f) =>
-					typed(set[f]),
-				),
+				[
+					"reps",
+					"weightLbs",
+					"added",
+					"time",
+					"distance",
+					"speed",
+					"incline",
+				].some((f) => typed(set[f])),
 			removed: Boolean(set.removed),
 		});
 	}
@@ -456,11 +511,18 @@ export function exercisesToPayload(
 			if (kind === "time" || kind === "distance") {
 				const dUnit = distanceUnit(name, unit);
 				const addedOn = hasAddedWeight(ex, last);
+				const walk = kind === "distance" && isInclineWalk(name);
 				const sets = ticked.map((row, i) => {
 					const set = { setNumber: i + 1, reps: 0, weightLbs: 0 };
 					if (kind === "distance")
-						set.distanceMeters = toMeters(row.value.distance, dUnit);
+						set.distanceMeters = walk
+							? workOutWalk(row.value, dUnit).meters
+							: toMeters(row.value.distance, dUnit);
 					set.durationSeconds = digitsToSeconds(row.value.time);
+					if (walk) {
+						const incline = parseFloat(row.value.incline);
+						set.inclinePercent = Number.isFinite(incline) ? incline : null;
+					}
 					if (kind === "time") {
 						const added = fromDisplay(row.value.added, unit) || 0;
 						set.addedWeightLbs = addedOn && added > 0 ? added : null;

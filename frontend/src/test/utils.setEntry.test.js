@@ -543,3 +543,82 @@ describe("runs, walks and timed holds", () => {
 		expect(groups[0].sets.map((s) => s.setNumber)).toEqual([1, 2]);
 	});
 });
+
+describe("incline walks", () => {
+	const save = (sets, last = [], unit = "lbs") =>
+		exercisesToPayload([{ exerciseName: "Incline Walk", sets }], unit, {
+			lastSetsFor: () => last,
+		})[0].sets;
+
+	it("saves the incline, and the distance from time and speed", () => {
+		const typed = { setNumber: 1, time: "3000", incline: "12.5", speed: "3" };
+		expect(save([{ ...typed, done: true }])).toEqual([
+			{
+				setNumber: 1,
+				reps: 0,
+				weightLbs: 0,
+				distanceMeters: 2414,
+				durationSeconds: 1800,
+				inclinePercent: 12.5,
+			},
+		]);
+		expect(
+			save([{ ...typed, speed: "5", done: true }], [], "kg")[0].distanceMeters,
+		).toBe(2500);
+	});
+
+	it("re-saving a logged walk changes nothing, even one whose speed isn't round", () => {
+		const sets = [
+			{ setNumber: 1, distanceMeters: 2414, durationSeconds: 1800 },
+			{
+				setNumber: 2,
+				distanceMeters: 1931.2,
+				durationSeconds: 1500,
+				inclinePercent: 12,
+			},
+			{ setNumber: 3, distanceMeters: 1609.3, durationSeconds: null },
+			// 2.75 mph, then a walk saved with no distance at all.
+			{ setNumber: 4, distanceMeters: 1844, durationSeconds: 1500 },
+			{ setNumber: 5, distanceMeters: null, durationSeconds: 1200 },
+		];
+		const [form] = exercisesToForm([{ exerciseName: "Incline Walk", sets }]);
+		expect(save(form.sets)).toMatchObject([
+			{ ...sets[0], inclinePercent: null },
+			sets[1],
+			sets[2],
+			sets[3],
+			sets[4],
+		]);
+	});
+
+	it("a walk last logged with only a time still logs incline and speed", () => {
+		const last = [{ setNumber: 1, durationSeconds: 1800, inclinePercent: 12 }];
+		const timed = { exerciseName: "Incline Walk", sets: last };
+		expect(exercisesToForm([timed])[0].kind).toBe("distance");
+		expect(
+			save([{ setNumber: 1, time: "3000", speed: "3", done: true }], last)[0],
+		).toMatchObject({ distanceMeters: 2414, inclinePercent: 12 });
+	});
+
+	it("keeps the distance when the walk is renamed to one without an incline", () => {
+		const [walk] = exercisesToPayload([
+			{
+				exerciseName: "Walk",
+				sets: [{ setNumber: 1, time: "3000", speed: "3", done: true }],
+			},
+		]);
+		expect(walk.sets[0].distanceMeters).toBe(2414);
+	});
+
+	it("logging last time's walk as it was saves the same numbers", () => {
+		const last = [
+			{
+				setNumber: 1,
+				distanceMeters: 2011.7,
+				durationSeconds: 1500,
+				inclinePercent: 12,
+			},
+		];
+		expect(save([{ setNumber: 1, done: true }], last)).toMatchObject(last);
+	});
+});

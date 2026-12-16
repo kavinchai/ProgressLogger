@@ -143,6 +143,52 @@ class UndoFlowIT extends IntegrationTestBase {
                 .andExpect(jsonPath("$.exerciseSets.length()").value(2));
     }
 
+    /** An incline walk's incline is saved, read back, and returns with Undo. */
+    @Test
+    void undo_restoresADeletedInclineWalk_withItsIncline() throws Exception {
+        String workout =
+                """
+            {
+                "sessionDate": "2026-04-03",
+                "exercises": [{"exerciseName": "Incline Walk", "sets": [
+                    {"setNumber": 1, "reps": 0, "weightLbs": 0, "distanceMeters": 2414.0,
+                     "durationSeconds": 1800, "inclinePercent": 12.5},
+                    {"setNumber": 2, "reps": 0, "weightLbs": 0, "durationSeconds": 1200,
+                     "inclinePercent": 8}
+                ]}]
+            }
+            """;
+        MvcResult created =
+                mockMvc.perform(
+                                post("/api/workouts")
+                                        .header("Authorization", "Bearer " + token)
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(workout))
+                        .andExpect(status().isCreated())
+                        .andExpect(jsonPath("$.exerciseSets[0].inclinePercent").value(12.5))
+                        .andReturn();
+        long sessionId =
+                objectMapper
+                        .readTree(created.getResponse().getContentAsString())
+                        .get("id")
+                        .asLong();
+
+        mockMvc.perform(
+                        delete("/api/workouts/" + sessionId + "/exercises")
+                                .header("Authorization", "Bearer " + token)
+                                .param("name", "Incline Walk"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(post("/api/undo").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(
+                        get("/api/workouts/" + sessionId)
+                                .header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.exerciseSets[0].inclinePercent").value(12.5))
+                .andExpect(jsonPath("$.exerciseSets[0].distanceMeters").value(2414.0))
+                .andExpect(jsonPath("$.exerciseSets[1].inclinePercent").value(8.0));
+    }
+
     @Test
     void undo_restoresDeletedNutritionLog_withMeals() throws Exception {
         // Create nutrition log

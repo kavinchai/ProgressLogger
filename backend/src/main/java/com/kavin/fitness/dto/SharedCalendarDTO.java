@@ -43,5 +43,6 @@ public class SharedCalendarDTO {
         private BigDecimal addedWeightLbs;
         private BigDecimal distanceMeters; // runs, walks, swims
         private Integer durationSeconds; // a run's time or a hold's length
+        private BigDecimal inclinePercent; // incline walks
     }
 }

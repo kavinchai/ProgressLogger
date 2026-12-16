@@ -6,6 +6,7 @@ import {
 	formatDigits,
 	fromMeters,
 	guessKind,
+	isInclineWalk,
 	paceLabel,
 	secondsToDigits,
 	splitActivityName,
@@ -24,6 +25,13 @@ describe("guessKind / exerciseKind", () => {
 		expect(guessKind("Walking Lunges")).toBe("lift");
 		expect(guessKind("Hanging Leg Raises")).toBe("lift");
 		expect(guessKind("Bench Press")).toBe("lift");
+	});
+
+	it("knows an incline walk from a plain walk or a lift", () => {
+		expect(isInclineWalk("incline walking")).toBe(true);
+		expect(isInclineWalk("Incline Treadmill Walk")).toBe(true);
+		expect(isInclineWalk("Walk")).toBe(false);
+		expect(isInclineWalk("Incline Walking Lunges")).toBe(false);
 	});
 
 	it("a choice in the sheet wins, then last time, then the guess", () => {

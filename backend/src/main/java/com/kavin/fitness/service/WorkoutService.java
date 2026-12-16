@@ -215,6 +215,7 @@ public class WorkoutService {
                 exerciseSet.setAddedWeightLbs(added);
                 exerciseSet.setDistanceMeters(meters);
                 exerciseSet.setDurationSeconds(seconds);
+                exerciseSet.setInclinePercent(setRequest.getInclinePercent());
             } else {
                 exerciseSet.setReps(setRequest.getReps());
                 exerciseSet.setWeightLbs(setRequest.getWeightLbs());
@@ -298,6 +299,7 @@ public class WorkoutService {
         sr.setAddedWeightLbs(set.getAddedWeightLbs());
         sr.setDistanceMeters(set.getDistanceMeters());
         sr.setDurationSeconds(set.getDurationSeconds());
+        sr.setInclinePercent(set.getInclinePercent());
         return sr;
     }
 
@@ -316,7 +318,8 @@ public class WorkoutService {
                                                 exerciseSet.isBodyweight(),
                                                 exerciseSet.getAddedWeightLbs(),
                                                 exerciseSet.getDistanceMeters(),
-                                                exerciseSet.getDurationSeconds()))
+                                                exerciseSet.getDurationSeconds(),
+                                                exerciseSet.getInclinePercent()))
                         .collect(Collectors.toList());
         return new WorkoutSessionDTO(
                 session.getId(), session.getSessionDate(), session.getSessionName(), sets);

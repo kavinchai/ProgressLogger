@@ -148,6 +148,12 @@ const setSchema = z.object({
 		.min(0)
 		.optional()
 		.describe("Weight added to a timed hold (a plate on a plank)"),
+	inclinePercent: z
+		.number()
+		.min(0)
+		.max(100)
+		.optional()
+		.describe("An incline walk's treadmill incline, in percent"),
 });
 
 function missingNumbersMessage(names) {
@@ -221,7 +227,8 @@ Examples:
   "5x5 bench press at 135 lbs" → exercises: [{ exerciseName: "Bench Press", sets: [{setNumber:1,reps:5,weightLbs:135}, ...] }]
   "3 sets of 10 squats at 185 lbs" → exercises: [{ exerciseName: "Squat", sets: [{setNumber:1,reps:10,weightLbs:185}, ...] }]
   "ran a 5k in 26:10" → exercises: [{ exerciseName: "Run", sets: [{setNumber:1,distance:5,distanceUnit:"km",durationSeconds:1570}] }]
-  "plank 1 minute with a 25 lb plate" → exercises: [{ exerciseName: "Plank", sets: [{setNumber:1,durationSeconds:60,addedWeightLbs:25}] }]`,
+  "plank 1 minute with a 25 lb plate" → exercises: [{ exerciseName: "Plank", sets: [{setNumber:1,durationSeconds:60,addedWeightLbs:25}] }]
+  "incline walk, 25 min at 3 mph and 12% incline" → exercises: [{ exerciseName: "Incline Walk", sets: [{setNumber:1,distance:1.25,durationSeconds:1500,inclinePercent:12}] }] (the speed is saved as distance = speed × time)`,
 		{
 			sessionName: z
 				.string()
@@ -340,7 +347,7 @@ Examples:
 
 	mcp.tool(
 		"edit_workout",
-		"Edit/update an existing workout session — replace its exercises and sets entirely, or rename it. Use get_workout_by_date or get_today_summary first to find the session ID. Preserves the original session date automatically. Send every exercise back with all its numbers, including a run's distance and time or a hold's time and added weight, or they are lost.",
+		"Edit/update an existing workout session — replace its exercises and sets entirely, or rename it. Use get_workout_by_date or get_today_summary first to find the session ID. Preserves the original session date automatically. Send every exercise back with all its numbers, including a run's distance and time, an incline walk's incline, or a hold's time and added weight, or they are lost.",
 		{
 			sessionId: z
 				.number()

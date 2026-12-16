@@ -81,7 +81,8 @@ public class SharedCalendarService {
                                         s.isBodyweight(),
                                         s.getAddedWeightLbs(),
                                         s.getDistanceMeters(),
-                                        s.getDurationSeconds()))
+                                        s.getDurationSeconds(),
+                                        s.getInclinePercent()))
                 .collect(Collectors.toList());
     }
 }

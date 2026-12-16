@@ -29,6 +29,19 @@
 	grid-template-columns: 1fr 72px 80px 34px;
 }
 
+/* An incline walk: Time, Incline, speed and distance, with last time underneath. */
+.st--walk .st-head,
+.st--walk .st-row {
+	grid-template-columns: 68px 66px 56px 1fr 34px;
+}
+
+.st-walk-last {
+	padding: 0 calc(var(--st-inset, 0px) + 2px) 10px;
+	margin-top: -3px;
+	font-size: 13px;
+	color: var(--muted);
+}
+
 /* What the exercise logs: Weights · Timer · Distance, each with its units underneath. */
 /* Inset like the rows below, so its edges line up with the set numbers and ✓. */
 .st-kind {

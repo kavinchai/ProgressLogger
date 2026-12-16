@@ -148,3 +148,33 @@ test("swims are described in meters", () => {
 		["• Swim: 1500 m"],
 	);
 });
+
+test("an incline walk is sent with its incline, and described with it", () => {
+	assert.deepEqual(
+		toSetPayload({
+			setNumber: 1,
+			distance: 1.5,
+			durationSeconds: 1800,
+			inclinePercent: 12,
+		}),
+		{
+			setNumber: 1,
+			reps: 0,
+			weightLbs: 0,
+			distanceMeters: 2414,
+			durationSeconds: 1800,
+			inclinePercent: 12,
+		},
+	);
+	assert.deepEqual(
+		exerciseLines([
+			{
+				exerciseName: "Incline Walk",
+				distanceMeters: 2414,
+				durationSeconds: 1800,
+				inclinePercent: 12,
+			},
+		]),
+		["• Incline Walk: 1.5 mi in 30:00 at 12% incline"],
+	);
+});

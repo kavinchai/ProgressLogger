@@ -56,6 +56,10 @@ public class ExerciseSet {
     @Column(name = "duration_seconds")
     private Integer durationSeconds;
 
+    /** An incline walk's treadmill incline, in percent; null when not given. */
+    @Column(name = "incline_percent", precision = 4, scale = 1)
+    private BigDecimal inclinePercent;
+
     /**
      * An exercise is ranked by reps (pull-ups, dips) when more than half of its sets are bodyweight
      * sets; otherwise by weight.

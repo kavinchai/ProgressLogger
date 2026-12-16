@@ -218,6 +218,39 @@ describe("activityRow", () => {
 	});
 });
 
+describe("activityRow — incline walks", () => {
+	const row = (...sets) =>
+		activityRow(
+			{ name: "Incline Walk", kind: "distance", sets },
+			"lbs",
+			(n) => n,
+		);
+	const walk = (inclinePercent, distanceMeters = 2414) => ({
+		distanceMeters,
+		durationSeconds: 1800,
+		inclinePercent,
+	});
+
+	it("shows the incline and speed in front of the distance and time", () => {
+		expect(row(walk(12))).toEqual({
+			label: "12% · 3.0 mph",
+			pills: ["1.5 mi · 30:00"],
+		});
+		expect(row(walk(null)).label).toBe("3.0 mph");
+	});
+
+	it("puts whatever differs between laps on each lap", () => {
+		expect(row(walk(12), walk(10))).toEqual({
+			label: "3.0 mph",
+			pills: ["1.5 mi · 30:00 · 12%", "1.5 mi · 30:00 · 10%"],
+		});
+		expect(row(walk(12), walk(12, 3218.7))).toEqual({
+			label: "12%",
+			pills: ["1.5 mi · 30:00 · 3.0 mph", "2 mi · 30:00 · 4.0 mph"],
+		});
+	});
+});
+
 describe("prGroups", () => {
 	const group = (name, weight, reps, extra = {}) => ({
 		name,

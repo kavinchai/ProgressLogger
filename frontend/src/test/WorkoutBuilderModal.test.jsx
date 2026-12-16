@@ -721,6 +721,37 @@ describe("WorkoutBuilderModal — runs and timed holds", () => {
 		);
 	});
 
+	it("logs an incline walk: a name typed with its time, then incline and speed", async () => {
+		api.post.mockResolvedValue({ data: {} });
+		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
+		const input = screen.getByPlaceholderText(/exercise name/i);
+		await userEvent.type(input, "Incline Walk 30 min");
+		await userEvent.tab();
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Log as Incline Walk" }),
+		);
+		expect(screen.getByLabelText("Set 1 time")).toHaveValue("30:00");
+		await userEvent.type(screen.getByLabelText("Set 1 incline"), "12.5");
+		await userEvent.type(screen.getByLabelText("Set 1 speed"), "3");
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
+		await waitFor(() => expect(api.post).toHaveBeenCalled());
+		expect(api.post.mock.calls[0][1].exercises).toEqual([
+			{
+				exerciseName: "Incline Walk",
+				sets: [
+					{
+						setNumber: 1,
+						reps: 0,
+						weightLbs: 0,
+						distanceMeters: 2414,
+						durationSeconds: 1800,
+						inclinePercent: 12.5,
+					},
+				],
+			},
+		]);
+	});
+
 	it("suggestions say how often you've logged a name and what it logs", async () => {
 		api.get.mockImplementation((url) => {
 			if (url === "/workouts/exercise-names")

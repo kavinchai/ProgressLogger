@@ -1,6 +1,7 @@
 package com.kavin.fitness.dto;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
@@ -50,5 +51,10 @@ public class ExerciseRequest {
         /** A run's time or a hold's length; null for lifts. */
         @Min(0)
         private Integer durationSeconds;
+
+        /** An incline walk's incline; null when not given. */
+        @DecimalMin("0.0")
+        @DecimalMax("999.9")
+        private BigDecimal inclinePercent;
     }
 }

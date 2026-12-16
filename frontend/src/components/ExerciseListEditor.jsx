@@ -15,6 +15,7 @@ import {
 	distanceUnit,
 	exerciseKind,
 	fromMeters,
+	isInclineWalk,
 	kindOfSets,
 	secondsToDigits,
 	splitActivityName,
@@ -306,7 +307,8 @@ function SuggestionList({
 
 /** The exercise as `split` says: its plain name, kind, and the numbers in set 1. */
 function fromSplit(exercise, split) {
-	const kind = split.distanceMeters != null ? "distance" : "time";
+	const measured = split.distanceMeters != null;
+	const kind = measured || isInclineWalk(split.name) ? "distance" : "time";
 	return {
 		...exercise,
 		exerciseName: split.name,
@@ -315,8 +317,9 @@ function fromSplit(exercise, split) {
 			{
 				setNumber: 1,
 				time: secondsToDigits(split.durationSeconds),
-				...(kind === "distance" && { distance: String(split.distance) }),
-				done: true,
+				...(measured && { distance: String(split.distance) }),
+				// An incline walk's time alone still needs its speed.
+				done: measured || kind === "time",
 			},
 		],
 	};

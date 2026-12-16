@@ -27,7 +27,7 @@ export function describeSet(s) {
 		const distance = /swim/i.test(s.exerciseName ?? "")
 			? `${Math.round(s.distanceMeters)} m`
 			: `${Math.round((s.distanceMeters / METERS_PER.mi) * 100) / 100} mi`;
-		return `${distance}${s.durationSeconds != null ? ` in ${clock(s.durationSeconds)}` : ""}`;
+		return `${distance}${s.durationSeconds != null ? ` in ${clock(s.durationSeconds)}` : ""}${s.inclinePercent != null ? ` at ${Number(s.inclinePercent)}% incline` : ""}`;
 	}
 	if (s.durationSeconds != null) {
 		const added = Number(s.addedWeightLbs) || 0;
@@ -51,6 +51,7 @@ export function toSetPayload(s) {
 		}),
 		...(s.durationSeconds != null && { durationSeconds: s.durationSeconds }),
 		...(s.addedWeightLbs != null && { addedWeightLbs: s.addedWeightLbs }),
+		...(s.inclinePercent != null && { inclinePercent: s.inclinePercent }),
 	};
 }
 

@@ -19,6 +19,10 @@ import {
 	exerciseKind,
 	formatDigits,
 	fromMeters,
+	isInclineWalk,
+	speedOf,
+	speedUnit,
+	workOutWalk,
 } from "../utils/activity";
 import "./SetTable.css";
 
@@ -47,6 +51,21 @@ function lastActivityLabel(set, toDisplay, dUnit) {
 	return `${clock(set.durationSeconds)}${added > 0 ? ` +${toDisplay(added)}` : ""}`;
 }
 
+/** "30:00 · 10% · 3.0 mph" for an incline walk, or its distance without a time. */
+function lastWalkLabel(set, dUnit) {
+	const speed = speedOf(set.distanceMeters, set.durationSeconds, dUnit);
+	return [
+		set.durationSeconds != null && clock(set.durationSeconds),
+		set.inclinePercent != null && `${Number(set.inclinePercent)}%`,
+		speed
+			? `${speed} ${speedUnit(dUnit)}`
+			: set.distanceMeters != null &&
+				`${fromMeters(set.distanceMeters, dUnit)} ${dUnit}`,
+	]
+		.filter(Boolean)
+		.join(" · ");
+}
+
 /** What "+" adds below each kind's sets. */
 const ADD_LABEL = { lift: "+ Set", time: "+ Round", distance: "+ Lap" };
 
@@ -72,6 +91,13 @@ function filled(kind, value) {
 const timeDigits = (v) =>
 	String(v).replace(/\D/g, "").replace(/^0+/, "").slice(0, 6);
 
+/** An incline as it's typed: at most one decimal. */
+const inclineText = (v) =>
+	v
+		.replace(",", ".")
+		.replace(/[^\d.]/g, "")
+		.match(/^\d{0,3}(\.\d?)?/)[0];
+
 function loggedLabel(logDate) {
 	if (logDate === localDateStr(new Date())) return "logged today";
 	return `logged ${formatDayLabel(logDate).split(", ")[1]}`;
@@ -83,6 +109,8 @@ function loggedLabel(logDate) {
  * logs it as is, editing a number logs it with that number. Swipe a set left
  * (••• on the website) to delete it. Only ticked sets are saved. A bodyweight
  * exercise fills the weight box with `bodyWeight` (the weigh-in for `date`).
+ * An incline walk reads like the treadmill: Time · Incline · Speed · distance,
+ * with the distance worked out (or the speed, once a distance is typed).
  */
 export default function SetTable({
 	exercise,
@@ -99,6 +127,7 @@ export default function SetTable({
 	const [cleared, setCleared] = useState(null);
 	const kind = exerciseKind(exercise, lastSets);
 	const dUnit = distanceUnit(exercise.exerciseName, unit);
+	const walk = kind === "distance" && isInclineWalk(exercise.exerciseName);
 	const addedOn = kind === "time" && hasAddedWeight(exercise, lastSets);
 	const bodyweight =
 		kind === "lift" && isBodyweightExercise(exercise, lastSets);
@@ -135,14 +164,33 @@ export default function SetTable({
 
 	/** Type `value` into `field` of set `i`. A set counts (ticks) once it has reps (a time, a distance). */
 	function typeInto(i, field, value) {
+		if (walk) {
+			const patch = {
+				[field]: value,
+				...(field === "speed" && { distance: "" }),
+				...(field === "distance" && { speed: "" }),
+			};
+			const { meters } = workOutWalk(
+				{ ...walkBoxes(rows[i]), ...patch },
+				dUnit,
+			);
+			editSet(i, { ...patch, done: meters > 0 });
+			return;
+		}
 		const main = MAIN[kind];
 		const v = field === main ? value : shown(rows[i], main);
 		editSet(i, { [field]: value, done: filled(kind, v) });
 	}
 
+	/** An incline walk's own numbers once it has any, else last time's. */
+	const walkBoxes = (row) => (typedAny(row.set) ? row.set : row.value);
+
 	/** What a box shows: the set's own number once it has any, else last time's. */
-	const shown = (row, field) =>
-		typedAny(row.set) ? row.set[field] : row.value[field];
+	function shown(row, field) {
+		if (walk && (field === "speed" || field === "distance"))
+			return workOutWalk(walkBoxes(row), dUnit)[field];
+		return typedAny(row.set) ? row.set[field] : row.value[field];
+	}
 
 	/** Value, hint and handlers for the `field` box of row `i`. */
 	function cellProps(i, row, field) {
@@ -159,11 +207,8 @@ export default function SetTable({
 			onBlur: () => setCleared(null),
 			onChange: (e) => {
 				setCleared(null);
-				typeInto(
-					i,
-					field,
-					isTime ? timeDigits(e.target.value) : e.target.value,
-				);
+				const clean = { time: timeDigits, incline: inclineText }[field];
+				typeInto(i, field, clean ? clean(e.target.value) : e.target.value);
 			},
 		};
 	}
@@ -214,7 +259,7 @@ export default function SetTable({
 	return (
 		<div
 			ref={tableRef}
-			className={`st st--${kind}${addedOn ? " st--added" : ""}`}
+			className={`st st--${kind}${addedOn ? " st--added" : ""}${walk ? " st--walk" : ""}`}
 		>
 			<SegmentedControl
 				label="Logs"
@@ -237,7 +282,16 @@ export default function SetTable({
 			<div className="st-head" aria-hidden="true">
 				{/* Runs and holds are rarely more than one or two sets: no number column. */}
 				{kind === "lift" && <span>Set</span>}
-				<span>Last time</span>
+				{walk ? (
+					<>
+						<span>Time</span>
+						<span>Incline</span>
+						<span>{speedUnit(dUnit)}</span>
+						<span>{dUnit}</span>
+					</>
+				) : (
+					<span>Last time</span>
+				)}
 				{kind === "lift" && (
 					<>
 						<span>{unit}</span>
@@ -246,7 +300,7 @@ export default function SetTable({
 				)}
 				{kind === "time" && <span>Time</span>}
 				{addedOn && <span>+{unit}</span>}
-				{kind === "distance" && (
+				{kind === "distance" && !walk && (
 					<>
 						<span>{dUnit}</span>
 						<span>Time</span>
@@ -260,7 +314,14 @@ export default function SetTable({
 				const added = Number(row.value.added) || 0;
 				const ghost = row.ticked ? "" : " st-cell--ghost";
 				// Nothing to log until the set has reps (a ticked set can be unticked).
-				const canTick = row.ticked || filled(kind, row.value[MAIN[kind]]);
+				const main = walk
+					? workOutWalk(row.value, dUnit).distance
+					: row.value[MAIN[kind]];
+				const canTick = row.ticked || filled(kind, main);
+				const lastWalk =
+					walk && lastSets[i] && lastWalkLabel(lastSets[i], dUnit);
+				// The box worked out from the others stays grey.
+				const workedOut = walkBoxes(row).speed ? "distance" : "speed";
 				const timeBox = (
 					<input
 						className={"st-cell" + ghost}
@@ -268,6 +329,20 @@ export default function SetTable({
 						inputMode="numeric"
 						aria-label={`Set ${n} time`}
 						{...cellProps(i, row, "time")}
+					/>
+				);
+				const numberBox = (field) => (
+					<input
+						className={
+							"st-cell" +
+							(walk && field === workedOut ? " st-cell--ghost" : ghost)
+						}
+						type="number"
+						inputMode="decimal"
+						step="any"
+						min="0"
+						aria-label={`Set ${n} ${field}`}
+						{...cellProps(i, row, field)}
 					/>
 				);
 				return (
@@ -279,11 +354,25 @@ export default function SetTable({
 						>
 							<div className={"st-row" + (row.ticked ? " st-row--done" : "")}>
 								{kind === "lift" && <span className="st-num">{n}</span>}
-								<span className="st-last">
-									{kind === "lift"
-										? lastLabel(lastSets[i], toDisplay)
-										: lastActivityLabel(lastSets[i], toDisplay, dUnit)}
-								</span>
+								{!walk && (
+									<span className="st-last">
+										{kind === "lift"
+											? lastLabel(lastSets[i], toDisplay)
+											: lastActivityLabel(lastSets[i], toDisplay, dUnit)}
+									</span>
+								)}
+								{walk && (
+									<>
+										{timeBox}
+										<InclineInput
+											className={"st-cell" + ghost}
+											aria-label={`Set ${n} incline`}
+											{...cellProps(i, row, "incline")}
+										/>
+										{numberBox("speed")}
+										{numberBox("distance")}
+									</>
+								)}
 								{kind === "time" && timeBox}
 								{addedOn && (
 									<input
@@ -296,17 +385,9 @@ export default function SetTable({
 										{...cellProps(i, row, "added")}
 									/>
 								)}
-								{kind === "distance" && (
+								{kind === "distance" && !walk && (
 									<>
-										<input
-											className={"st-cell" + ghost}
-											type="number"
-											inputMode="decimal"
-											step="0.01"
-											min="0"
-											aria-label={`Set ${n} distance`}
-											{...cellProps(i, row, "distance")}
-										/>
+										{numberBox("distance")}
 										{timeBox}
 									</>
 								)}
@@ -363,6 +444,9 @@ export default function SetTable({
 									<Check size={15} strokeWidth={3} aria-hidden="true" />
 								</button>
 							</div>
+							{lastWalk && (
+								<div className="st-walk-last">Last time: {lastWalk}</div>
+							)}
 						</SwipeRow>
 						{bodyweight && menuFor === i && (
 							<BodyWeightMenu
@@ -412,8 +496,51 @@ export default function SetTable({
 }
 
 function typedAny(set) {
-	return [set.reps, set.weightLbs, set.added, set.time, set.distance].some(
-		(v) => v != null && v !== "",
+	return [
+		set.reps,
+		set.weightLbs,
+		set.added,
+		set.time,
+		set.distance,
+		set.speed,
+		set.incline,
+	].some((v) => v != null && v !== "");
+}
+
+/** The incline box: "12%", or just the number while it's being typed. */
+function InclineInput({
+	value,
+	placeholder,
+	onFocus,
+	onBlur,
+	onChange,
+	...rest
+}) {
+	const [typing, setTyping] = useState(false);
+	const ref = useRef(null);
+	// Dropping the % loses the selection, so typing would add to the old number.
+	useLayoutEffect(() => {
+		if (typing) ref.current.select();
+	}, [typing]);
+	const percent = (v) => (v && !typing ? `${v}%` : v);
+	return (
+		<input
+			ref={ref}
+			type="text"
+			inputMode="decimal"
+			value={percent(value)}
+			placeholder={percent(placeholder)}
+			onFocus={() => {
+				setTyping(true);
+				onFocus();
+			}}
+			onBlur={() => {
+				setTyping(false);
+				onBlur();
+			}}
+			onChange={onChange}
+			{...rest}
+		/>
 	);
 }
 
