@@ -222,6 +222,21 @@ class WorkoutFlowIT extends IntegrationTestBase {
                 .andExpect(status().isBadRequest());
     }
 
+    /** 22.25 kg is 49.05 lbs: rounded to 49.1 it would read back as 22.27 kg. */
+    @Test
+    void aWeightTypedInKg_keepsItsHundredths() throws Exception {
+        String workout =
+                """
+            {"sessionDate": "2026-04-03", "exercises": [{"exerciseName": "Dips", "sets": [
+                {"setNumber": 1, "reps": 8, "weightLbs": 49.05, "bodyweight": true,
+                 "addedWeightLbs": 2.76}]}]}
+            """;
+        logWorkout(token, workout);
+        mockMvc.perform(get("/api/workouts").header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$[0].exerciseSets[0].weightLbs").value(49.05))
+                .andExpect(jsonPath("$[0].exerciseSets[0].addedWeightLbs").value(2.76));
+    }
+
     @Test
     void anInclineTooBigToStore_isRejected() throws Exception {
         String workout =

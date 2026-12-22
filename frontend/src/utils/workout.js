@@ -278,6 +278,7 @@ export function exercisesToForm(exercises, unit = "lbs") {
 			return {
 				exerciseName: ex.exerciseName,
 				kind,
+				...(unit === "kg" && { loggedLbs: weightsIn(ex.sets) }),
 				...(kind === "time" && {
 					addedWeight: ex.sets.some((s) => added(s) > 0),
 				}),
@@ -307,6 +308,7 @@ export function exercisesToForm(exercises, unit = "lbs") {
 		return {
 			exerciseName: ex.exerciseName,
 			...(bodyweight && { bodyweight: true }),
+			...(unit === "kg" && { loggedLbs: weightsIn(ex.sets) }),
 			sets: (ex.sets ?? []).map((s) => ({
 				setNumber: s.setNumber,
 				reps: String(s.reps),
@@ -489,15 +491,30 @@ export function setRows(exercise, lastSets = [], unit = "lbs") {
 
 const round1 = (n) => Math.round(n * 10) / 10;
 
+/** Every logged set of a lift. */
+function setsNamed(workouts, name) {
+	const key = (n) => canonicalExerciseName(n).trim().toLowerCase();
+	return (workouts ?? [])
+		.flatMap((w) => w.exerciseSets ?? [])
+		.filter((s) => key(s.exerciseName) === key(name));
+}
+
+/** Every weight in saved sets, in lbs. */
+const weightsIn = (sets) =>
+	(sets ?? [])
+		.flatMap((s) => [s.addedWeightLbs, s.weightLbs])
+		.filter((w) => w != null);
+
 /**
  * Form state → API sets. Only ticked sets are saved (deleted ones never), using last time's numbers
  * where nothing was typed. A bodyweight set saves body weight plus its extra.
- * `lastSetsFor(name)` gives last time's sets; `bodyWeightLbs` the weigh-in.
+ * `lastSetsFor(name)` gives last time's sets; `bodyWeightLbs` the weigh-in;
+ * `workouts` every logged one, so matching an old weight in kg saves its lbs.
  */
 export function exercisesToPayload(
 	exercises,
 	unit = "lbs",
-	{ lastSetsFor = () => [], bodyWeightLbs = null } = {},
+	{ lastSetsFor = () => [], bodyWeightLbs = null, workouts = [] } = {},
 ) {
 	return exercises
 		.filter((ex) => ex.exerciseName.trim())
@@ -505,6 +522,14 @@ export function exercisesToPayload(
 			const name = ex.exerciseName.trim();
 			const last = lastSetsFor(name) ?? [];
 			const kind = exerciseKind(ex, last);
+			const known =
+				unit === "kg"
+					? [
+							...(ex.loggedLbs ?? []),
+							...weightsIn(last),
+							...weightsIn(setsNamed(workouts, name)),
+						]
+					: [];
 			const ticked = setRows(ex, last, unit).filter(
 				(row) => row.ticked && !row.removed,
 			);
@@ -524,7 +549,7 @@ export function exercisesToPayload(
 						set.inclinePercent = Number.isFinite(incline) ? incline : null;
 					}
 					if (kind === "time") {
-						const added = fromDisplay(row.value.added, unit) || 0;
+						const added = fromDisplay(row.value.added, unit, known) || 0;
 						set.addedWeightLbs = addedOn && added > 0 ? added : null;
 					}
 					return set;
@@ -538,10 +563,10 @@ export function exercisesToPayload(
 					return {
 						setNumber: i + 1,
 						reps,
-						weightLbs: fromDisplay(row.value.weightLbs, unit) || 0,
+						weightLbs: fromDisplay(row.value.weightLbs, unit, known) || 0,
 					};
 				}
-				const added = fromDisplay(row.value.added, unit) || 0;
+				const added = fromDisplay(row.value.added, unit, known) || 0;
 				return {
 					setNumber: i + 1,
 					reps,

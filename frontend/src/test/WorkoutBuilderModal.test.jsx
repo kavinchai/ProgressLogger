@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import WorkoutBuilderModal from "../components/WorkoutBuilderModal";
@@ -15,6 +15,7 @@ vi.mock("../native/haptics", () => ({
 }));
 
 import api from "../api";
+import useUnitStore from "../store/unitStore";
 import { clearMatchCache } from "../utils/exerciseMatches";
 import { tapSuccess } from "../native/haptics";
 
@@ -787,5 +788,42 @@ describe("WorkoutBuilderModal — runs and timed holds", () => {
 		expect(run).toHaveTextContent(/Distance · Used 2 times/);
 		expect(rows).toHaveTextContent(/Used 2 times/);
 		expect(rows).not.toHaveTextContent(/Distance|Time/);
+	});
+});
+
+describe("WorkoutBuilderModal — in kg", () => {
+	afterEach(() => useUnitStore.setState({ unit: "lbs" }));
+
+	it("adds with only the ticked set, leaving last time's untouched sets out", async () => {
+		useUnitStore.setState({ unit: "kg" });
+		api.post.mockResolvedValue({ data: {} });
+		api.get.mockImplementation((url) =>
+			Promise.resolve({
+				data:
+					url === "/workouts"
+						? [
+								{
+									id: 1,
+									sessionDate: "2026-12-01",
+									exerciseSets: [1, 2, 3].map((setNumber) => ({
+										exerciseName: "Bench Press",
+										setNumber,
+										reps: 15,
+										weightLbs: 45,
+									})),
+								},
+							]
+						: [],
+			}),
+		);
+		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
+		await userEvent.type(screen.getByLabelText("Exercise name"), "Bench Press");
+		expect(await screen.findByLabelText("Set 3 weight")).toHaveValue(20.4);
+		await userEvent.type(screen.getByLabelText("Set 1 weight"), "22.25");
+		await userEvent.click(screen.getByRole("button", { name: /^add$/i }));
+		await waitFor(() => expect(api.post).toHaveBeenCalled());
+		expect(api.post.mock.calls[0][1].exercises[0].sets).toEqual([
+			{ setNumber: 1, reps: 15, weightLbs: 49.05 },
+		]);
 	});
 });

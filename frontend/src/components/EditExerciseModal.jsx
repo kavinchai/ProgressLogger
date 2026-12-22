@@ -12,7 +12,8 @@ import "./WorkoutBuilderModal.css";
 /**
  * exerciseSets: all SetDTO rows for one exercise name in a session.
  * lastSets: the exercise's sets from the session before; bodyWeight: the
- * weigh-in for sessionDate (both from the page, which already has them).
+ * weigh-in for sessionDate; workouts: every logged one (all from the page,
+ * which already has them).
  */
 export default function EditExerciseModal({
 	sessionId,
@@ -21,6 +22,7 @@ export default function EditExerciseModal({
 	sessionDate,
 	lastSets = [],
 	bodyWeight = null,
+	workouts = [],
 	onWeightLogged,
 	onClose,
 	onSaved,
@@ -40,6 +42,7 @@ export default function EditExerciseModal({
 	const [payload] = exercisesToPayload([exercise], unit, {
 		lastSetsFor: () => lastSets,
 		bodyWeightLbs: bodyWeight?.weightLbs ?? null,
+		workouts,
 	});
 	const auto = useAutoSave({
 		values: exercise,

@@ -379,7 +379,7 @@ export default function SetTable({
 										className={"st-cell" + ghost}
 										type="number"
 										inputMode="decimal"
-										step="0.5"
+										step="any"
 										min="0"
 										aria-label={`Set ${n} added weight`}
 										{...cellProps(i, row, "added")}
@@ -417,7 +417,7 @@ export default function SetTable({
 										className={"st-cell" + ghost}
 										type="number"
 										inputMode="decimal"
-										step="0.5"
+										step="any"
 										min="0"
 										aria-label={`Set ${n} weight`}
 										{...cellProps(i, row, "weightLbs")}
@@ -573,7 +573,7 @@ function BodyWeightMenu({
 						className="st-cell"
 						type="number"
 						inputMode="decimal"
-						step="0.5"
+						step="any"
 						min="0"
 						aria-label="Extra weight"
 						value={extra}
@@ -645,7 +645,7 @@ function BodyWeightLine({
 					className="st-cell"
 					type="number"
 					inputMode="decimal"
-					step="0.1"
+					step="any"
 					min="0"
 					aria-label="Body Weight"
 					value={value}

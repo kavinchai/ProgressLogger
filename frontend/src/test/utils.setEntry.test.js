@@ -622,3 +622,55 @@ describe("incline walks", () => {
 		expect(save([{ setNumber: 1, done: true }], last)).toMatchObject(last);
 	});
 });
+
+describe("lbs weights logged or edited while the app shows kg", () => {
+	const last = [
+		{ setNumber: 1, reps: 12, weightLbs: 17.5 },
+		{
+			setNumber: 2,
+			reps: 12,
+			weightLbs: 187.5,
+			bodyweight: true,
+			addedWeightLbs: 17.5,
+		},
+	];
+
+	it("ticking last time's set, or re-saving a logged one, keeps the exact lbs", () => {
+		const [ticked] = exercisesToPayload(
+			[{ exerciseName: "Curls", sets: [{ setNumber: 1, done: true }] }],
+			"kg",
+			{ lastSetsFor: () => [last[0]] },
+		);
+		expect(ticked.sets[0].weightLbs).toBe(17.5);
+		const saved = exercisesToPayload(
+			exercisesToForm(
+				[
+					{ exerciseName: "Curls", sets: [last[0]] },
+					{ exerciseName: "Dips", sets: [last[1]] },
+				],
+				"kg",
+			),
+			"kg",
+		);
+		expect(saved[0].sets[0].weightLbs).toBe(17.5);
+		expect(saved[1].sets[0].addedWeightLbs).toBe(17.5);
+	});
+
+	it("matching an older session's weight saves that weight, not 0.1 lbs over it", () => {
+		const [ex] = exercisesToPayload(
+			[
+				{
+					exerciseName: "Squat",
+					sets: [{ setNumber: 1, reps: "5", weightLbs: "102.1", done: true }],
+				},
+			],
+			"kg",
+			{
+				workouts: [
+					{ exerciseSets: [{ exerciseName: "Squat", weightLbs: 225 }] },
+				],
+			},
+		);
+		expect(ex.sets[0].weightLbs).toBe(225);
+	});
+});

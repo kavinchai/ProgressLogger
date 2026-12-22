@@ -30,7 +30,7 @@ public class ExerciseSet {
     @Column(nullable = false)
     private Integer reps;
 
-    @Column(name = "weight_lbs", nullable = false, precision = 6, scale = 1)
+    @Column(name = "weight_lbs", nullable = false, precision = 7, scale = 2)
     private BigDecimal weightLbs;
 
     @Column(nullable = false)
@@ -41,7 +41,7 @@ public class ExerciseSet {
     private boolean bodyweight;
 
     /** Extra weight on a bodyweight set (a dip belt); null when there is none. */
-    @Column(name = "added_weight_lbs", precision = 6, scale = 1)
+    @Column(name = "added_weight_lbs", precision = 7, scale = 2)
     private BigDecimal addedWeightLbs;
 
     // Runs, walks and swims have a distance (and usually a time); timed holds

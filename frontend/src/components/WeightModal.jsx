@@ -27,7 +27,7 @@ export default function WeightModal({
 		save: async () => {
 			await api.post("/weight", {
 				logDate: date,
-				weightLbs: fromDisplay(weight),
+				weightLbs: fromDisplay(weight, existing ? [existing.weightLbs] : []),
 			});
 			tapSuccess();
 			onSaved();
@@ -51,7 +51,7 @@ export default function WeightModal({
 						label="Weight"
 						type="number"
 						inputMode="decimal"
-						step="0.1"
+						step="any"
 						min="0"
 						placeholder="0"
 						unit={unit}

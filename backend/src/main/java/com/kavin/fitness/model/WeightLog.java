@@ -29,6 +29,6 @@ public class WeightLog {
     @Column(name = "log_date", nullable = false)
     private LocalDate logDate;
 
-    @Column(name = "weight_lbs", nullable = false, precision = 5, scale = 1)
+    @Column(name = "weight_lbs", nullable = false, precision = 6, scale = 2)
     private BigDecimal weightLbs;
 }

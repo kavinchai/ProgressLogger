@@ -418,6 +418,7 @@ export default function DayDetail({
 						editExercise.sessionId,
 					)}
 					bodyWeight={bodyWeightOn(weights, date)}
+					workouts={workouts}
 					onWeightLogged={onRefetchW}
 					onClose={() => setEditExercise(null)}
 					onSaved={onRefetchWo}

@@ -133,6 +133,7 @@ export default function WorkoutBuilderModal({
 		const toSave = exercisesToPayload(list, unit, {
 			lastSetsFor,
 			bodyWeightLbs: bodyWeight?.weightLbs ?? null,
+			workouts,
 		});
 		if (isAdding) {
 			const [exercise] = toSave;

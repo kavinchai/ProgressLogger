@@ -72,6 +72,19 @@ class WeightFlowIT extends IntegrationTestBase {
                 .andExpect(jsonPath("$[0].logDate").value("2026-04-01"));
     }
 
+    /** 80.25 kg is 176.92 lbs: rounded to 176.9 it would read back as 80.2 kg. */
+    @Test
+    void aWeighInTypedInKg_keepsItsHundredths() throws Exception {
+        mockMvc.perform(
+                        post("/api/weight")
+                                .header("Authorization", "Bearer " + token)
+                                .contentType(MediaType.APPLICATION_JSON)
+                                .content("{\"logDate\": \"2026-04-11\", \"weightLbs\": 176.92}"))
+                .andExpect(status().isCreated());
+        mockMvc.perform(get("/api/weight").header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$[0].weightLbs").value(176.92));
+    }
+
     @Test
     void otherUser_cannotDeleteWeight() throws Exception {
         MvcResult result =

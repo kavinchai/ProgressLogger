@@ -1,4 +1,4 @@
-import { describe, expect, it, vi, beforeEach } from "vitest";
+import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import WeightModal from "../components/WeightModal";
@@ -13,6 +13,7 @@ vi.mock("../native/haptics", () => ({
 
 import api from "../api";
 import { tapSuccess } from "../native/haptics";
+import useUnitStore from "../store/unitStore";
 
 const onClose = vi.fn();
 const onSaved = vi.fn();
@@ -259,5 +260,35 @@ describe("WeightModal — haptics", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 		await screen.findByText("Bad");
 		expect(tapSuccess).not.toHaveBeenCalled();
+	});
+});
+
+describe("WeightModal — in kg", () => {
+	afterEach(() => useUnitStore.setState({ unit: "lbs" }));
+
+	it("changing the weight and then putting it back saves the exact lbs", async () => {
+		useUnitStore.setState({ unit: "kg" });
+		api.post.mockResolvedValue({});
+		render(
+			<WeightModal
+				existing={{ logDate: "2026-01-05", weightLbs: 180 }}
+				onClose={onClose}
+				onSaved={onSaved}
+			/>,
+		);
+		const input = screen.getByRole("spinbutton");
+		expect(input).toHaveValue(81.6);
+		await userEvent.clear(input);
+		await userEvent.type(input, "82");
+		await userEvent.tab();
+		await waitFor(() => expect(api.post).toHaveBeenCalledTimes(1));
+		await userEvent.clear(input);
+		await userEvent.type(input, "81.6");
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		await waitFor(() => expect(api.post).toHaveBeenCalledTimes(2));
+		expect(api.post).toHaveBeenLastCalledWith("/weight", {
+			logDate: "2026-01-05",
+			weightLbs: 180,
+		});
 	});
 });
