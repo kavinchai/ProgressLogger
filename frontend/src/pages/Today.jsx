@@ -13,13 +13,14 @@ import DailyProgressBar from "../components/DailyProgressBar";
 import DayDetail from "../components/DayDetail";
 import WeekStrip from "../components/WeekStrip";
 import SwipeHint from "../components/SwipeHint";
+import GoalsSetup from "../components/GoalsSetup";
 import useSwipeHint from "../hooks/useSwipeHint";
 import { useToast } from "../components/Toast";
 import { errorMessage } from "../utils/errors";
 import { mergeWorkoutSessions } from "../utils/stats";
 import useToday from "../hooks/useToday";
 import useSwipe from "../hooks/useSwipe";
-import { todayTotals } from "../utils/widget";
+import { dayTypeOf, todayTotals } from "../utils/widget";
 import { addDays, formatDayLabel } from "../utils/date";
 import "./Today.css";
 
@@ -83,7 +84,8 @@ export default function Today() {
 		loading: loadingSteps,
 		error: errorSteps,
 	} = useSteps();
-	const { goals, loading: loadingProfile } = useUserProfile();
+	const profile = useUserProfile();
+	const { goals, loading: loadingProfile } = profile;
 	const {
 		data: prsData,
 		refetch: refetchPRs,
@@ -123,7 +125,9 @@ export default function Today() {
 		nutritionEntry: todayNutritionEntry,
 		stepEntry: todayStepEntry,
 		goals,
+		trained: Boolean(todayWorkoutEntry),
 	});
+	const dayType = dayTypeOf(todayNutritionEntry, Boolean(todayWorkoutEntry));
 
 	const [dayTypeSaving, setDayTypeSaving] = useState(false);
 
@@ -137,8 +141,7 @@ export default function Today() {
 		if (dayTypeSaving) return;
 		tapSelection();
 		setDayTypeSaving(true);
-		const current = todayNutritionEntry?.dayType ?? "training";
-		const next = current === "training" ? "rest" : "training";
+		const next = dayType === "training" ? "rest" : "training";
 		try {
 			await api.post("/nutrition", {
 				logDate: date,
@@ -151,8 +154,6 @@ export default function Today() {
 			setDayTypeSaving(false);
 		}
 	}
-
-	const dayType = todayNutritionEntry?.dayType ?? "training";
 
 	if (isLoading) {
 		return (
@@ -215,6 +216,15 @@ export default function Today() {
 				onSwipe={hideHint}
 			/>
 			{hintShown && <SwipeHint unit="days" both={daysBack > 0} />}
+			{daysBack === 0 && !errorWorkouts && !errorNutrition && (
+				<GoalsSetup
+					profile={profile}
+					today={TODAY}
+					workouts={workoutData}
+					nutrition={nutritionData}
+					weights={weightData}
+				/>
+			)}
 
 			<div className="today-day ios-swipe" {...swipe}>
 				<DailyProgressBar

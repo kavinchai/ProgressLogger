@@ -13,7 +13,12 @@ const SLOTS = ["Breakfast", "Lunch", "Dinner"];
 const sameLabel = (a, b) =>
 	(a ?? "").trim().toLowerCase() === (b ?? "").trim().toLowerCase();
 
+// Saved with only what it was: still needs its numbers.
+const unfinished = (meal) => !meal.calories && !meal.proteinGrams;
+
 function mealDetail(meal) {
+	if (unfinished(meal))
+		return [meal.mealName, "No calories yet"].filter(Boolean).join(" · ");
 	return [
 		meal.mealName,
 		`${(meal.calories ?? 0).toLocaleString()} kcal`,
@@ -97,7 +102,7 @@ export default function MealCards({
 				}
 			>
 				<StatusRow
-					status={skipped ? "skipped" : "done"}
+					status={skipped ? "skipped" : unfinished(meal) ? "empty" : "done"}
 					title={title}
 					detail={skipped ? "Skipped" : mealDetail(meal)}
 				/>

@@ -13,6 +13,7 @@ import useWorkouts from "../hooks/useWorkouts";
 import useNutrition from "../hooks/useNutrition";
 import useSteps from "../hooks/useSteps";
 import useAuthStore from "../store/authStore";
+import useFinishStore from "../store/finishStore";
 import MILESTONES from "../config/volumeMilestones.json";
 
 vi.mock("../hooks/useWorkouts", () => ({ default: vi.fn() }));
@@ -169,5 +170,93 @@ describe("AchievementCelebration", () => {
 		setup({ workouts: [], loading: true });
 		render(<AchievementCelebration />);
 		expect(localStorage.getItem("achievements.seen:alice")).toBeNull();
+	});
+
+	describe("while you're still training", () => {
+		const store = () => useFinishStore.getState();
+		afterEach(() => {
+			useFinishStore.setState({ lastSetAt: null, finishing: false });
+		});
+
+		/** A new badge right after logging sets. */
+		function earnMidWorkout() {
+			setup({ workouts: [] });
+			const view = render(<AchievementCelebration />);
+			act(() => store().setsLogged());
+			setup();
+			act(() => view.rerender(<AchievementCelebration />));
+		}
+
+		it("waits for Finish Workout, then shows the total and what's new", () => {
+			earnMidWorkout();
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+			act(() => store().finish());
+			const sheet = screen.getByRole("dialog", { name: "Nice Work" });
+			expect(sheet).toHaveTextContent("4,725 lbs");
+			expect(within(sheet).getByText("3-plate deadlift")).toBeInTheDocument();
+		});
+
+		it("Finish Workout shows the total with nothing new too", () => {
+			setup();
+			render(<AchievementCelebration />);
+			act(() => store().finish());
+			expect(
+				screen.getByRole("dialog", { name: "Nice Work" }),
+			).toHaveTextContent("4,725 lbs");
+			expect(screen.queryByText(/new achievement/i)).not.toBeInTheDocument();
+		});
+
+		it("without it, shows when the app is opened 30 minutes after the last set", () => {
+			earnMidWorkout();
+			const reopen = (minutes) => {
+				vi.setSystemTime(new Date(2026, 10, 18, 12, minutes));
+				act(() => document.dispatchEvent(new Event("visibilitychange")));
+			};
+			reopen(29);
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+			reopen(31);
+			expect(screen.getByText("3-plate deadlift")).toBeInTheDocument();
+		});
+
+		/** Opens the app 31 minutes after the last set, with nothing new earned. */
+		function reopenWithNothingNew(workouts) {
+			setup({ workouts });
+			render(<AchievementCelebration />);
+			act(() => store().setsLogged());
+			vi.setSystemTime(new Date(Date.now() + 31 * 60 * 1000));
+			act(() => document.dispatchEvent(new Event("visibilitychange")));
+		}
+
+		it("then shows the total with nothing new too, once", async () => {
+			reopenWithNothingNew([DEADLIFT_DAY]);
+			expect(
+				screen.getByRole("dialog", { name: "Nice Work" }),
+			).toHaveTextContent("4,725 lbs");
+			expect(store().lastSetAt).toBeNull();
+		});
+
+		it("but not when today has no workout", () => {
+			reopenWithNothingNew([{ ...DEADLIFT_DAY, sessionDate: "2026-11-17" }]);
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+		});
+
+		it("counts sets when nothing was lifted, like after a run", () => {
+			setup({
+				workouts: [
+					{
+						...DEADLIFT_DAY,
+						exerciseSets: [
+							{ ...set("Running", 0, 0), distanceMeters: 5000 },
+							{ ...set("Running", 0, 0), distanceMeters: 1000 },
+						],
+					},
+				],
+			});
+			render(<AchievementCelebration />);
+			act(() => store().finish());
+			expect(
+				screen.getByRole("dialog", { name: "Nice Work" }),
+			).toHaveTextContent("2 sets");
+		});
 	});
 });

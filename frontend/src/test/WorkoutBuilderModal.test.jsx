@@ -1,5 +1,11 @@
 import { describe, expect, it, vi, afterEach, beforeEach } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import {
+	cleanup,
+	render,
+	screen,
+	waitFor,
+	within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import WorkoutBuilderModal from "../components/WorkoutBuilderModal";
 import { clearFetchCache } from "../hooks/useFetch";
@@ -118,20 +124,6 @@ describe("WorkoutBuilderModal — autocomplete suggestions", () => {
 
 		// Suggestions should no longer be visible
 		expect(screen.queryByText("Deadlift")).not.toBeInTheDocument();
-	});
-
-	it("shows no suggestions when input is empty", async () => {
-		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
-
-		await waitFor(() =>
-			expect(api.get).toHaveBeenCalledWith("/workouts/exercise-names"),
-		);
-		// Focus the input without typing
-		await userEvent.click(screen.getByPlaceholderText(/exercise name/i));
-
-		// None of the known exercises should appear as suggestions
-		expect(screen.queryByText("Bench Press")).not.toBeInTheDocument();
-		expect(screen.queryByText("Squat")).not.toBeInTheDocument();
 	});
 });
 
@@ -460,6 +452,8 @@ describe("WorkoutBuilderModal — name matching", () => {
 			await screen.findByRole("button", { name: /keep .lat pull down./i }),
 		);
 		expect(screen.queryByText(/did you mean/i)).not.toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		await userEvent.click(screen.getByRole("button", { name: "Discard" }));
 		unmount();
 
 		api.post.mockResolvedValue({});
@@ -825,5 +819,229 @@ describe("WorkoutBuilderModal — in kg", () => {
 		expect(api.post.mock.calls[0][1].exercises[0].sets).toEqual([
 			{ setNumber: 1, reps: 15, weightLbs: 49.05 },
 		]);
+	});
+});
+
+// Two past Push days; the newer one also has Lateral Raises.
+const PUSH_DAYS = [
+	{
+		id: 1,
+		sessionDate: "2026-12-01",
+		sessionName: "Push",
+		exerciseSets: [
+			{ exerciseName: "Dips", setNumber: 1, reps: 10, weightLbs: 20 },
+		],
+	},
+	{
+		id: 2,
+		sessionDate: "2026-12-08",
+		sessionName: "push",
+		exerciseSets: [
+			{ exerciseName: "Bench Press", setNumber: 1, reps: 8, weightLbs: 185 },
+			{ exerciseName: "Bench Press", setNumber: 2, reps: 6, weightLbs: 185 },
+			{ exerciseName: "Lateral Raises", setNumber: 1, reps: 15, weightLbs: 20 },
+		],
+	},
+];
+const DAY = "2026-12-15";
+const withPushDays = () =>
+	api.get.mockImplementation((url) =>
+		Promise.resolve({ data: url === "/workouts" ? PUSH_DAYS : [] }),
+	);
+const openSheet = (props) =>
+	render(
+		<WorkoutBuilderModal
+			prefillDate={DAY}
+			onClose={onClose}
+			onSaved={onSaved}
+			{...props}
+		/>,
+	);
+const add = () => screen.getByRole("button", { name: /^add$/i });
+const names = () =>
+	screen.getAllByLabelText("Exercise name").map((input) => input.value);
+
+describe("WorkoutBuilderModal — repeating a workout", () => {
+	it("tapping a recent name loads the exercises from the last time, and saves only what's ticked", async () => {
+		withPushDays();
+		api.post.mockResolvedValue({ data: {} });
+		openSheet();
+		await userEvent.click(await screen.findByRole("button", { name: "push" }));
+		expect(names()).toEqual(["Bench Press", "Lateral Raises"]);
+		await userEvent.click(
+			screen.getAllByRole("button", { name: "Log set 1" })[1],
+		);
+		await userEvent.click(add());
+		await waitFor(() => expect(api.post).toHaveBeenCalled());
+		expect(api.post.mock.calls[0][1]).toEqual({
+			sessionDate: DAY,
+			sessionName: "push",
+			exercises: [
+				{
+					exerciseName: "Lateral Raises",
+					sets: [{ setNumber: 1, reps: 15, weightLbs: 20 }],
+				},
+			],
+		});
+	});
+
+	it("Add with nothing ticked asks for a set instead of saving an empty workout", async () => {
+		withPushDays();
+		openSheet();
+		await userEvent.click(await screen.findByRole("button", { name: "push" }));
+		await userEvent.click(add());
+		expect(await screen.findByText("Tick at least one set.")).toBeVisible();
+		expect(api.post).not.toHaveBeenCalled();
+	});
+
+	it("+ Exercise adds one that wasn't there last time", async () => {
+		withPushDays();
+		openSheet();
+		await userEvent.click(await screen.findByRole("button", { name: "push" }));
+		await userEvent.click(screen.getByRole("button", { name: "+ Exercise" }));
+		expect(names()).toEqual(["Bench Press", "Lateral Raises", ""]);
+	});
+
+	it("before typing, adding to a workout offers what's left from last time, then other recent lifts", async () => {
+		withPushDays();
+		openSheet({
+			existingSession: {
+				id: 9,
+				sessionDate: DAY,
+				sessionName: "Push",
+				exerciseSets: [
+					{
+						exerciseName: "Bench Press",
+						setNumber: 1,
+						reps: 8,
+						weightLbs: 185,
+					},
+				],
+			},
+		});
+		await waitFor(() => expect(api.get).toHaveBeenCalledWith("/workouts"));
+		await userEvent.click(screen.getByLabelText("Exercise name"));
+		const options = await screen.findAllByRole("option");
+		expect(options.map((o) => o.textContent)).toEqual([
+			expect.stringContaining("Lateral Raises"),
+			expect.stringContaining("Dips"),
+		]);
+		expect(screen.getByText("Left From Last Push")).toBeInTheDocument();
+		await userEvent.click(options[0]);
+		expect(names()).toEqual(["Lateral Raises"]);
+	});
+});
+
+describe("WorkoutBuilderModal — not losing sets", () => {
+	async function tickBench() {
+		withPushDays();
+		openSheet();
+		await userEvent.click(await screen.findByRole("button", { name: "push" }));
+		await userEvent.click(
+			screen.getAllByRole("button", { name: "Log set 1" })[0],
+		);
+	}
+
+	it("asks before closing with ticked sets; Keep Editing stays, Discard closes", async () => {
+		await tickBench();
+		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		const ask = screen.getByRole("alertdialog", {
+			name: "Discard this workout?",
+		});
+		expect(onClose).not.toHaveBeenCalled();
+		await userEvent.click(
+			within(ask).getByRole("button", { name: "Keep Editing" }),
+		);
+		expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+		await userEvent.keyboard("{Escape}");
+		await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+
+	it("asks for a weight typed without its reps too", async () => {
+		openSheet();
+		await userEvent.type(screen.getByLabelText("Set 1 weight"), "135");
+		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		expect(screen.getByRole("alertdialog")).toBeInTheDocument();
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it("brings ticked sets back if the app closed without saving, but not after Discard", async () => {
+		await tickBench();
+		cleanup(); // the app was closed
+		openSheet();
+		expect(names()).toEqual(["Bench Press", "Lateral Raises"]);
+		expect(
+			screen.getAllByRole("button", { name: "Log set 1", pressed: true }),
+		).toHaveLength(1);
+		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+		cleanup();
+		openSheet();
+		expect(names()).toEqual([""]);
+	});
+});
+
+describe("WorkoutBuilderModal — changing your mind", () => {
+	it("a set typed then cleared doesn't come back when it's reopened", async () => {
+		openSheet();
+		await userEvent.type(screen.getByLabelText("Set 1 weight"), "135");
+		await userEvent.clear(screen.getByLabelText("Set 1 weight"));
+		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		expect(onClose).toHaveBeenCalled();
+		cleanup();
+		openSheet();
+		expect(screen.getByLabelText("Set 1 weight")).toHaveValue(null);
+	});
+
+	it("picking another recent name swaps the exercises you haven't ticked", async () => {
+		api.get.mockImplementation((url) =>
+			Promise.resolve({
+				data:
+					url === "/workouts"
+						? [
+								...PUSH_DAYS,
+								{
+									id: 3,
+									sessionDate: "2026-12-10",
+									sessionName: "Pull",
+									exerciseSets: [
+										{
+											exerciseName: "Rows",
+											setNumber: 1,
+											reps: 8,
+											weightLbs: 95,
+										},
+									],
+								},
+							]
+						: [],
+			}),
+		);
+		openSheet();
+		await userEvent.click(await screen.findByRole("button", { name: "push" }));
+		await userEvent.click(
+			screen.getAllByRole("button", { name: "Log set 1" })[0],
+		);
+		await userEvent.clear(screen.getByLabelText("Session Name"));
+		await userEvent.click(screen.getByRole("button", { name: "Pull" }));
+		expect(names()).toEqual(["Bench Press", "Rows"]);
+	});
+});
+
+describe("WorkoutBuilderModal — a weight that looks like a typo", () => {
+	it("asks before saving, and Use fixes it", async () => {
+		withPushDays();
+		api.post.mockResolvedValue({ data: {} });
+		openSheet();
+		await userEvent.type(screen.getByLabelText("Exercise name"), "Bench Press");
+		await userEvent.type(await screen.findByLabelText("Set 1 weight"), "1950");
+		await userEvent.click(add());
+		expect(screen.getByRole("alert")).toHaveTextContent("1,950 lbs");
+		expect(api.post).not.toHaveBeenCalled();
+		await userEvent.click(screen.getByRole("button", { name: "Use 195 lbs" }));
+		await userEvent.click(add());
+		await waitFor(() => expect(api.post).toHaveBeenCalled());
+		expect(api.post.mock.calls[0][1].exercises[0].sets[0].weightLbs).toBe(195);
 	});
 });

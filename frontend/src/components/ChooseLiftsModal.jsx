@@ -10,12 +10,14 @@ import "./ChooseLiftsModal.css";
 /**
  * @param recentLabel     title of the group of lifts that aren't stale
  * @param rangeChipLabel  label of a "not stale only" filter chip; omit to hide it
- * @param defaults        names "Reset to Featured" selects
+ * @param defaults        names the reset button selects
+ * @param defaultsLabel   what the reset button says
  */
 export default function ChooseLiftsModal({
 	lifts,
 	chosen,
 	defaults,
+	defaultsLabel = "Reset to Featured",
 	recentLabel,
 	rangeChipLabel,
 	onSave,
@@ -123,7 +125,7 @@ export default function ChooseLiftsModal({
 						className="btn btn-sm"
 						onClick={() => setDraft(new Set(defaults))}
 					>
-						Reset to Featured
+						{defaultsLabel}
 					</button>
 					<span className="choose-footer-spacer" />
 					<button type="button" className="btn btn-sm" onClick={onClose}>

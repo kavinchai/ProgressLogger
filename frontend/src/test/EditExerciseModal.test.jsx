@@ -289,3 +289,58 @@ describe("EditExerciseModal — ticked sets", () => {
 		expect(screen.getByText("125 × 6")).toBeInTheDocument();
 	});
 });
+
+describe("EditExerciseModal — a weight that looks like a typo", () => {
+	it("isn't saved, and the sheet stays open, until it's kept or fixed", async () => {
+		api.post.mockResolvedValue({});
+		render(
+			<EditExerciseModal
+				sessionId={SESSION_ID}
+				exerciseName={EXERCISE_NAME}
+				exerciseSets={EXERCISE_SETS}
+				workouts={[
+					{
+						id: SESSION_ID,
+						exerciseSets: EXERCISE_SETS.map((s) => ({
+							...s,
+							exerciseName: EXERCISE_NAME,
+						})),
+					},
+				]}
+				onClose={onClose}
+				onSaved={onSaved}
+			/>,
+		);
+		const weight = screen.getByLabelText("Set 1 weight");
+		await userEvent.clear(weight);
+		await userEvent.type(weight, "1350");
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		expect(api.post).not.toHaveBeenCalled();
+		expect(onClose).not.toHaveBeenCalled();
+		await userEvent.click(
+			screen.getByRole("button", { name: "Keep 1,350 lbs" }),
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		await waitFor(() => expect(onClose).toHaveBeenCalled());
+		expect(api.post.mock.calls.at(-1)[1].sets[0].weightLbs).toBe(1350);
+	});
+});
+
+describe("EditExerciseModal — opened with sets not logged yet", () => {
+	it("Done saves them with nothing typed", async () => {
+		api.post.mockResolvedValue({});
+		render(
+			<EditExerciseModal
+				sessionId={SESSION_ID}
+				exerciseName={EXERCISE_NAME}
+				exerciseSets={EXERCISE_SETS}
+				unsaved
+				onClose={onClose}
+				onSaved={onSaved}
+			/>,
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		await waitFor(() => expect(onClose).toHaveBeenCalled());
+		expect(api.post.mock.calls[0][1].sets).toHaveLength(2);
+	});
+});

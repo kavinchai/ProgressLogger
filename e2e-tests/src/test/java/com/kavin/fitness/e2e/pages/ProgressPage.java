@@ -81,9 +81,13 @@ public class ProgressPage {
                 .fill(text);
     }
 
-    /** Ticks the lift's checkbox (no-op if already ticked). */
-    public void chooseLift(String name) {
-        chooser().getByRole(AriaRole.CHECKBOX, new Locator.GetByRoleOptions().setName(name)).check();
+    /** Unticks the lift's checkbox. */
+    public void hideLift(String name) {
+        chooser().getByRole(AriaRole.CHECKBOX, new Locator.GetByRoleOptions().setName(name)).uncheck();
+    }
+
+    public void showAllLifts() {
+        chooser().getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Show All")).click();
     }
 
     public void confirmChooser() {
@@ -99,6 +103,16 @@ public class ProgressPage {
 
     public boolean isLiftCardVisible(String name) {
         return awaitVisible(liftCard(name));
+    }
+
+    public boolean isLiftCardHidden(String name) {
+        try {
+            liftCard(name).waitFor(new Locator.WaitForOptions()
+                    .setState(WaitForSelectorState.HIDDEN).setTimeout(5000));
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     public void clickLiftCard(String name) {

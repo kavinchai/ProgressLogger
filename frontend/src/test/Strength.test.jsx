@@ -3,9 +3,9 @@
  *
  * The page is structured as:
  *   1. Large title with Edit (opens Choose lifts) and a sort/range menu
- *   2. A row per chosen lift (kept in localStorage; defaults to the
- *      featured lifts the user has logged). Lifts not trained in the
- *      selected range stay in the list, dimmed.
+ *   2. A row per chosen lift (kept in localStorage; defaults to every
+ *      lift the user has logged). Lifts not trained in the selected
+ *      range stay in the list, dimmed.
  *   3. Tapping a row opens the lift: big number, chart, range control,
  *      facts and its sessions. Back returns to the list.
  *   4. "Choose Lifts" dialog: every logged lift with a checkbox, search,
@@ -32,10 +32,6 @@ vi.mock("recharts", () => ({
 	CartesianGrid: () => null,
 	Tooltip: () => null,
 	ResponsiveContainer: ({ children }) => <div>{children}</div>,
-}));
-
-vi.mock("../config/featuredExercises.json", () => ({
-	default: { strength: ["Bench Press", "Squat", "Deadlift"] },
 }));
 
 const mockApiGet = vi.fn();
@@ -74,6 +70,15 @@ const STRENGTH_DATA = [
 	{ exerciseName: "Bicep Curl", data: [s("2026-04-10", 30)] },
 	{ exerciseName: "Old Row", data: [s("2025-06-01", 100)] },
 ];
+
+// Latest first, as they show by default.
+const ALL_LIFTS = ["Bench Press", "Squat", "Bicep Curl", "Deadlift", "Old Row"];
+// Saved in "Choose Lifts": the other two are hidden.
+const chooseThree = () =>
+	localStorage.setItem(
+		STORAGE_KEY,
+		JSON.stringify(["Bench Press", "Squat", "Deadlift"]),
+	);
 
 const cardNames = () =>
 	within(screen.getByTestId("lift-grid"))
@@ -165,20 +170,6 @@ describe("Strength page — states", () => {
 });
 
 describe("Strength page — chosen lift cards", () => {
-	it("defaults to the featured lifts the user has logged", async () => {
-		await renderLoaded();
-		expect(cardNames()).toEqual(["Bench Press", "Squat", "Deadlift"]);
-		expect(screen.getByText(/3 of 5 lifts shown/i)).toBeInTheDocument();
-	});
-
-	it("falls back to the most recently trained lifts when no featured lift is logged", async () => {
-		await renderLoaded([
-			{ exerciseName: "Old Row", data: [s("2025-06-01", 100)] },
-			{ exerciseName: "Bicep Curl", data: [s("2026-04-10", 30)] },
-		]);
-		expect(cardNames()).toEqual(["Bicep Curl", "Old Row"]);
-	});
-
 	it("uses the lifts saved in localStorage, ignoring ones no longer logged", async () => {
 		localStorage.setItem(
 			STORAGE_KEY,
@@ -239,7 +230,7 @@ describe("Strength page — sort", () => {
 		expect(
 			within(menu).getByRole("menuitemradio", { name: "Recent" }),
 		).toHaveAttribute("aria-checked", "true");
-		expect(cardNames()).toEqual(["Bench Press", "Squat", "Deadlift"]);
+		expect(cardNames()).toEqual(ALL_LIFTS);
 	});
 
 	it("sorts by biggest change, untrained lifts last", async () => {
@@ -255,7 +246,7 @@ describe("Strength page — sort", () => {
 	it("sorts by name", async () => {
 		await renderLoaded();
 		await pickFromMenu("Name");
-		expect(cardNames()).toEqual(["Bench Press", "Deadlift", "Squat"]);
+		expect(cardNames()).toEqual([...ALL_LIFTS].sort());
 	});
 });
 
@@ -392,6 +383,7 @@ describe("Strength page — Choose lifts dialog", () => {
 	});
 
 	it("lists every logged lift with chosen ones checked", async () => {
+		chooseThree();
 		await renderLoaded();
 		const dialog = await openChooser();
 		expect(within(dialog).getAllByRole("checkbox")).toHaveLength(5);
@@ -454,6 +446,7 @@ describe("Strength page — Choose lifts dialog", () => {
 	});
 
 	it("filters to the selected lifts", async () => {
+		chooseThree();
 		await renderLoaded();
 		const dialog = await openChooser();
 		await userEvent.click(
@@ -463,6 +456,7 @@ describe("Strength page — Choose lifts dialog", () => {
 	});
 
 	it("adds a lift on Done and remembers it in localStorage", async () => {
+		chooseThree();
 		await renderLoaded();
 		const dialog = await openChooser();
 		await userEvent.click(
@@ -489,17 +483,6 @@ describe("Strength page — Choose lifts dialog", () => {
 		expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
 	});
 
-	it("resets to the featured lifts", async () => {
-		localStorage.setItem(STORAGE_KEY, JSON.stringify(["Old Row"]));
-		await renderLoaded();
-		const dialog = await openChooser();
-		await userEvent.click(
-			within(dialog).getByRole("button", { name: /reset to featured/i }),
-		);
-		await userEvent.click(within(dialog).getByRole("button", { name: "Done" }));
-		expect(cardNames()).toEqual(["Bench Press", "Squat", "Deadlift"]);
-	});
-
 	it("drops a lift from the list when it is unticked", async () => {
 		await renderLoaded();
 		const dialog = await openChooser();
@@ -507,7 +490,7 @@ describe("Strength page — Choose lifts dialog", () => {
 			within(dialog).getByRole("checkbox", { name: /Bench Press/ }),
 		);
 		await userEvent.click(within(dialog).getByRole("button", { name: "Done" }));
-		expect(cardNames()).toEqual(["Squat", "Deadlift"]);
+		expect(cardNames()).toEqual(ALL_LIFTS.slice(1));
 	});
 });
 
@@ -580,6 +563,7 @@ describe("Strength page — wording", () => {
 	});
 
 	it("shows the lifts footer only when some are hidden, with no tap hint", async () => {
+		chooseThree();
 		await renderLoaded();
 		expect(screen.getByText("3 of 5 lifts shown")).toBeInTheDocument();
 		expect(screen.queryByText(/tap the filter/i)).toBeNull();
@@ -629,13 +613,6 @@ describe("Strength page — runs and timed holds", () => {
 		},
 	];
 
-	it("shows runs and holds by default, beside the featured lifts", async () => {
-		await renderLoaded(DATA);
-		expect(cardNames()).toEqual(
-			expect.arrayContaining(["Bench Press", "Run", "Plank"]),
-		);
-	});
-
 	it("a run shows its distance and a hold its longest time, with their own changes", async () => {
 		localStorage.setItem(STORAGE_KEY, JSON.stringify(["Run", "Plank"]));
 		await renderLoaded(DATA);
@@ -682,5 +659,64 @@ describe("Strength page — runs and timed holds", () => {
 			"data-low",
 			"0",
 		);
+	});
+});
+
+describe("Strength page — more reps at the same weight", () => {
+	const RAISES = {
+		exerciseName: "Lateral Raises",
+		data: [
+			{ ...s("2026-04-01", 20, 3, "15/15/12"), maxReps: 15 },
+			{ ...s("2026-04-14", 20, 3, "20/20/20"), maxReps: 20 },
+		],
+	};
+
+	it("shows the reps gained on the row and the lift's page", async () => {
+		await renderLoaded([RAISES]);
+		expect(
+			screen.getByRole("button", { name: "Lateral Raises" }),
+		).toHaveTextContent("+5 reps");
+		await openLift("Lateral Raises");
+		expect(screen.getByTestId("stat-improvement")).toHaveTextContent(
+			"+5 reps last 3 months",
+		);
+		// The day with more reps is the record.
+		expect(sessionRows()[0]).toHaveTextContent("Apr 14PR");
+	});
+
+	it("estimates a one-rep max from the best set, not only the heaviest", async () => {
+		await renderLoaded([
+			{
+				exerciseName: "Bench Press",
+				data: [
+					{ ...s("2026-04-01", 180, 1, "10"), maxReps: 10 }, // 240
+					{ ...s("2026-04-14", 200, 1, "3"), maxReps: 3 }, // 220
+				],
+			},
+		]);
+		await openLift("Bench Press");
+		expect(
+			screen.getByText("Estimated 1-Rep Max").closest(".ios-row"),
+		).toHaveTextContent("240 lbs");
+	});
+});
+
+describe("Strength page — every lift by default", () => {
+	it("shows all your lifts, and Show All brings back hidden ones", async () => {
+		await renderLoaded();
+		expect(cardNames()).toEqual(ALL_LIFTS);
+		cleanup();
+
+		localStorage.setItem(STORAGE_KEY, JSON.stringify(["Old Row"]));
+		await renderLoaded();
+		expect(cardNames()).toEqual(["Old Row"]);
+		const dialog = await openChooser();
+		await userEvent.click(
+			within(dialog).getByRole("button", { name: "Show All" }),
+		);
+		await userEvent.click(within(dialog).getByRole("button", { name: "Done" }));
+		expect(cardNames()).toEqual(ALL_LIFTS);
+		// No list is kept, so a lift logged later shows too.
+		expect(localStorage.getItem(STORAGE_KEY)).toBeNull();
 	});
 });

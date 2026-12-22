@@ -292,3 +292,33 @@ describe("WeightModal — in kg", () => {
 		});
 	});
 });
+
+describe("WeightModal — a weigh-in that looks like a typo", () => {
+	it("asks before saving one far from your last, and Use fixes it", async () => {
+		api.post.mockResolvedValue({});
+		render(
+			<WeightModal
+				prefillDate="2026-01-05"
+				weights={[{ logDate: "2026-01-02", weightLbs: 180.5 }]}
+				onClose={onClose}
+				onSaved={onSaved}
+			/>,
+		);
+		await userEvent.type(screen.getByRole("spinbutton"), "18.05");
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		expect(screen.getByRole("alert")).toHaveTextContent(
+			"Your last weigh-in was 180.5 lbs",
+		);
+		expect(api.post).not.toHaveBeenCalled();
+		expect(onClose).not.toHaveBeenCalled();
+		await userEvent.click(
+			screen.getByRole("button", { name: "Use 180.5 lbs" }),
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		await waitFor(() => expect(onClose).toHaveBeenCalled());
+		expect(api.post).toHaveBeenLastCalledWith("/weight", {
+			logDate: "2026-01-05",
+			weightLbs: 180.5,
+		});
+	});
+});

@@ -494,3 +494,12 @@ describe("MealCards — restaurant", () => {
 		]);
 	});
 });
+
+describe("MealCards — a meal with no calories yet", () => {
+	it("says so instead of counting as logged", () => {
+		setup(logWith([{ ...BREAKFAST, calories: 0, proteinGrams: 0 }]));
+		expect(button("Edit Breakfast")).toHaveTextContent(
+			"Oatmeal and eggs · No calories yet",
+		);
+	});
+});

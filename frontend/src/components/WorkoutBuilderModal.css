@@ -206,10 +206,10 @@
 	overflow-y: auto;
 }
 
-/* Card rows, like an iOS list: name on the left, how often on the right. */
+/* Card rows, like an iOS list: the name, and how often under it. */
 .wbm-suggestion {
 	min-height: 48px;
-	padding: 0 14px;
+	padding: 6px 14px;
 	font-size: 16px;
 	color: var(--fg);
 	cursor: pointer;
@@ -235,16 +235,8 @@
 /* ── Exercise name matching ── */
 .wbm-suggestion {
 	display: flex;
-	align-items: center;
-	gap: 8px;
-}
-
-.wbm-suggestion-name {
-	flex: 1;
-	min-width: 0;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	white-space: nowrap;
+	flex-direction: column;
+	justify-content: center;
 }
 
 .wbm-suggestion-head {
@@ -257,22 +249,22 @@
 	list-style: none;
 }
 
-.wbm-suggestion-tag {
-	font-size: 9px;
-	font-weight: var(--fw-bold);
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
-	color: var(--accent-deep);
-	background: var(--accent-soft);
-	border: 1px solid var(--accent);
-	border-radius: var(--radius-full);
-	padding: 1px 6px;
-}
-
 .wbm-suggestion-usage {
 	font-size: 14px;
 	color: var(--muted);
-	white-space: nowrap;
+}
+
+/* Over the end of the sheet, wherever it's scrolled to. */
+.wbm-discard {
+	position: sticky;
+	bottom: 0;
+	z-index: 101;
+	box-shadow: var(--shadow-lg);
+}
+
+/* "+ Exercise" under a repeated workout's exercises. */
+.wbm-add-exercise {
+	align-self: flex-start;
 }
 
 .wbm-did,

@@ -1,0 +1,17 @@
+.goals-setup {
+	margin-bottom: 14px;
+	padding: 14px 16px;
+	border-radius: var(--radius-group);
+	background: var(--bg-card);
+}
+
+.goals-setup p {
+	margin: 4px 0 12px;
+	font-size: var(--fs-sm);
+	color: var(--muted);
+}
+
+.goals-setup-actions {
+	display: flex;
+	gap: 8px;
+}

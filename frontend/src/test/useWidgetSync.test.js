@@ -7,11 +7,13 @@ import useWidgetSync from "../hooks/useWidgetSync";
 vi.mock("../utils/date", () => ({ localDateStr: () => "2026-04-10" }));
 vi.mock("../hooks/useNutrition", () => ({ default: vi.fn() }));
 vi.mock("../hooks/useSteps", () => ({ default: vi.fn() }));
+vi.mock("../hooks/useWorkouts", () => ({ default: vi.fn() }));
 vi.mock("../hooks/useUserProfile", () => ({ default: vi.fn() }));
 vi.mock("../native/widget", () => ({ updateWidget: vi.fn() }));
 
 import useNutrition from "../hooks/useNutrition";
 import useSteps from "../hooks/useSteps";
+import useWorkouts from "../hooks/useWorkouts";
 import useUserProfile from "../hooks/useUserProfile";
 import { updateWidget } from "../native/widget";
 
@@ -32,6 +34,7 @@ const DEFAULT_GOALS = {
 function setup({ nutrition = [], steps = [], goals = DEFAULT_GOALS } = {}) {
 	useNutrition.mockReturnValue({ data: nutrition, refetch: vi.fn() });
 	useSteps.mockReturnValue({ data: steps, refetch: vi.fn() });
+	useWorkouts.mockReturnValue({ data: [] });
 	useUserProfile.mockReturnValue({ goals, loading: false });
 }
 
@@ -62,6 +65,18 @@ describe("useWidgetSync", () => {
 		renderHook(() => useWidgetSync());
 		expect(updateWidget).toHaveBeenCalledWith(
 			expect.objectContaining({ calorieGoal: 2000 }),
+		);
+	});
+
+	it("uses the training goal once there's a workout, waiting for them to load", () => {
+		setup();
+		useWorkouts.mockReturnValue({ data: [], loading: true });
+		const { rerender } = renderHook(() => useWidgetSync());
+		expect(updateWidget).not.toHaveBeenCalled();
+		useWorkouts.mockReturnValue({ data: [{ id: 1, sessionDate: TODAY }] });
+		rerender();
+		expect(updateWidget).toHaveBeenCalledWith(
+			expect.objectContaining({ calorieGoal: 2600 }),
 		);
 	});
 

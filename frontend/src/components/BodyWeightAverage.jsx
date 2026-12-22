@@ -78,6 +78,7 @@ export default function BodyWeightAverage() {
 			{logging && (
 				<WeightModal
 					prefillDate={today}
+					weights={weights}
 					onClose={() => setLogging(false)}
 					onSaved={refetch}
 				/>

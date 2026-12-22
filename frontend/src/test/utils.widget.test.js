@@ -9,7 +9,7 @@ const GOALS = {
 };
 
 describe("todayTotals", () => {
-	it("uses the training-day calorie goal by default", () => {
+	it("uses the training-day calorie goal on training days", () => {
 		expect(
 			todayTotals({
 				today: "2026-04-10",

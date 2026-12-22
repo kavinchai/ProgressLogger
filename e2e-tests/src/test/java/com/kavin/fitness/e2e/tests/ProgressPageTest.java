@@ -10,9 +10,9 @@ import org.testng.annotations.Test;
 import java.time.LocalDate;
 
 /**
- * Covers /progress (Strength only). Seeds workout sessions for a lift that
- * isn't featured, then adds it through the "Choose Lifts" dialog so the page
- * shows its row, then its screen with chart, sessions and PR.
+ * Covers /progress (Strength only). Seeds workout sessions for a lift, hides
+ * and shows its row through the "Choose Lifts" dialog, then opens its screen
+ * with chart, sessions and PR.
  *
  * Seeding throws on failure (see TestApiClient) so backend/auth issues
  * surface as actionable errors rather than missing-row assertions.
@@ -86,36 +86,39 @@ public class ProgressPageTest extends BaseTest {
     }
 
     @Test(priority = 3)
-    public void chooseLiftsAddsSeededLiftCard() {
-        step("tap the filter icon to open Choose lifts and search for the seeded lift");
+    public void hiddenLiftStaysHiddenUntilShown() {
         progress.openStrength(baseUrl);
-        progress.openChooser();
-        progress.searchChooser(STRENGTH_NAME);
-
-        step("tick it and press Done");
-        progress.chooseLift(STRENGTH_NAME);
-        progress.confirmChooser();
-
-        step("verify its row is in the list");
+        step("the seeded lift shows without choosing it");
         if (!progress.isLiftCardVisible(STRENGTH_NAME)) {
             throw new AssertionError("Expected a row for '" + STRENGTH_NAME + "' — "
                     + "seeded data may not have been created (check TestApiClient errors)");
         }
-    }
 
-    @Test(priority = 4, dependsOnMethods = "chooseLiftsAddsSeededLiftCard")
-    public void chosenLiftSurvivesReload() {
-        step("reload the page");
+        step("untick it in Choose Lifts: it's gone, also after a reload");
+        progress.openChooser();
+        progress.searchChooser(STRENGTH_NAME);
+        progress.hideLift(STRENGTH_NAME);
+        progress.confirmChooser();
+        if (!progress.isLiftCardHidden(STRENGTH_NAME)) {
+            throw new AssertionError("Expected '" + STRENGTH_NAME + "' to be hidden");
+        }
         progress.reload();
+        if (!progress.isLiftCardHidden(STRENGTH_NAME)) {
+            throw new AssertionError("Expected '" + STRENGTH_NAME + "' to stay hidden after a reload");
+        }
 
-        step("verify the chosen lift is still shown");
+        step("Show All brings it back");
+        progress.openChooser();
+        progress.showAllLifts();
+        progress.confirmChooser();
         if (!progress.isLiftCardVisible(STRENGTH_NAME)) {
-            throw new AssertionError("Expected '" + STRENGTH_NAME + "' row after reload");
+            throw new AssertionError("Expected '" + STRENGTH_NAME + "' back after Show All");
         }
     }
 
-    @Test(priority = 5, dependsOnMethods = "chooseLiftsAddsSeededLiftCard")
+    @Test(priority = 5)
     public void liftCardShowsSessionHistoryAndPR() {
+        progress.openStrength(baseUrl);
         step("tap the seeded lift's row");
         progress.clickLiftCard(STRENGTH_NAME);
 
@@ -147,7 +150,7 @@ public class ProgressPageTest extends BaseTest {
         }
     }
 
-    @Test(priority = 7, dependsOnMethods = "chooseLiftsAddsSeededLiftCard")
+    @Test(priority = 7)
     public void sortSitsOnTheListAndRangeOnTheSubtitle() {
         progress.openStrength(baseUrl);
 

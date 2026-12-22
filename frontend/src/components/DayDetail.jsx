@@ -1,4 +1,4 @@
-import { CirclePlus } from "lucide-react";
+import { CircleCheck, CirclePlus } from "lucide-react";
 import { useState } from "react";
 import { useDayActions } from "../hooks/useDayActions";
 import useWeightUnit from "../hooks/useWeightUnit";
@@ -14,7 +14,9 @@ import ExerciseRow from "./ExerciseRow";
 import MoreMenu from "./MoreMenu";
 import useDeleteWithUndo from "../hooks/useDeleteWithUndo";
 import useLongPress from "../hooks/useLongPress";
+import useFinishStore from "../store/finishStore";
 import api from "../api";
+import { localDateStr } from "../utils/date";
 import {
 	bodyWeightOn,
 	exerciseSummary,
@@ -94,8 +96,29 @@ export default function DayDetail({
 	const badged = prs ? prGroups(exerciseGroups, prs) : new Set();
 	const meals = nutritionEntry?.meals ?? [];
 
+	const isToday = date === localDateStr(new Date());
+	const lastSetAt = useFinishStore((s) => s.lastSetAt);
+	const training =
+		isToday && lastSetAt != null && localDateStr(new Date(lastSetAt)) === date;
+
 	function close() {
 		setModal(null);
+	}
+
+	// Deleting an exercise in its sheet also saves, without logging sets.
+	function setsSaved({ setsLogged } = {}) {
+		if (isToday && setsLogged) useFinishStore.getState().setsLogged();
+		onRefetchWo();
+	}
+
+	// The first workout turns a rest day into a training day.
+	async function workoutSaved() {
+		setsSaved({ setsLogged: true });
+		if (workoutEntry || nutritionEntry?.dayType !== "rest") return;
+		await api
+			.post("/nutrition", { logDate: date, dayType: "training" })
+			.catch(() => {}); // The day type can still be switched by hand.
+		onRefetchN();
 	}
 
 	function remove(request, message, refresh) {
@@ -315,6 +338,18 @@ export default function DayDetail({
 								Add Exercise
 							</button>
 						</div>
+						{training && exerciseGroups.length > 0 && (
+							<div className="status-rows-footer">
+								<button
+									type="button"
+									className="status-add-chip"
+									onClick={() => useFinishStore.getState().finish()}
+								>
+									<CircleCheck size={20} aria-hidden="true" />
+									Finish Workout
+								</button>
+							</div>
+						)}
 					</div>
 				)}
 			</div>
@@ -373,6 +408,7 @@ export default function DayDetail({
 				<WeightModal
 					prefillDate={date}
 					existing={weightEntry ?? null}
+					weights={weights}
 					onClose={close}
 					onSaved={onRefetchW}
 				/>
@@ -399,10 +435,15 @@ export default function DayDetail({
 					existingSession={firstSession}
 					onExistingExercise={({ name, sets }) => {
 						close();
-						setEditExercise({ sessionId: firstSession.id, name, sets });
+						setEditExercise({
+							sessionId: firstSession.id,
+							name,
+							sets,
+							unsaved: true,
+						});
 					}}
 					onClose={close}
-					onSaved={onRefetchWo}
+					onSaved={workoutSaved}
 				/>
 			)}
 			{editExercise && (
@@ -419,9 +460,10 @@ export default function DayDetail({
 					)}
 					bodyWeight={bodyWeightOn(weights, date)}
 					workouts={workouts}
+					unsaved={editExercise.unsaved}
 					onWeightLogged={onRefetchW}
 					onClose={() => setEditExercise(null)}
-					onSaved={onRefetchWo}
+					onSaved={setsSaved}
 				/>
 			)}
 		</div>

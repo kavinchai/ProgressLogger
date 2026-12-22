@@ -6,9 +6,19 @@ const DEFAULT_CALORIE_GOAL = 2000;
 const DEFAULT_PROTEIN_GOAL = 150;
 const DEFAULT_STEPS_GOAL = 10000;
 
-export function todayTotals({ today, nutritionEntry, stepEntry, goals }) {
+/** A day is for rest until a workout is logged, unless its type was set. */
+export const dayTypeOf = (nutritionEntry, trained) =>
+	nutritionEntry?.dayType ?? (trained ? "training" : "rest");
+
+export function todayTotals({
+	today,
+	nutritionEntry,
+	stepEntry,
+	goals,
+	trained,
+}) {
 	const calorieGoal =
-		nutritionEntry?.dayType === "rest"
+		dayTypeOf(nutritionEntry, trained) === "rest"
 			? goals.calorieTargetRest
 			: goals.calorieTargetTraining;
 	return {

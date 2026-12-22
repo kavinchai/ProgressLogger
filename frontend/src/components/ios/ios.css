@@ -365,7 +365,7 @@
 .ios-badge {
 	font-size: 0.9375rem;
 	font-weight: var(--fw-semibold);
-	padding: 4px 0;
+	padding: 4px 8px;
 	border-radius: 7px;
 	min-width: 58px;
 	text-align: center;

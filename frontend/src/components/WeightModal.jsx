@@ -4,12 +4,16 @@ import { tapSuccess } from "../native/haptics";
 import useAutoSave from "../hooks/useAutoSave";
 import Modal from "./Modal";
 import SheetField from "./SheetField";
+import TypoCheck from "./TypoCheck";
 import { localDateStr } from "../utils/date";
+import { weighInTypo } from "../utils/typo";
 import useWeightUnit from "../hooks/useWeightUnit";
 
+/** `weights`: every weigh-in, to question one far from your last. */
 export default function WeightModal({
 	prefillDate,
 	existing,
+	weights,
 	onClose,
 	onSaved,
 }) {
@@ -21,8 +25,12 @@ export default function WeightModal({
 	// Kept as it opened: saving a new weight makes it `existing` meanwhile.
 	const [title] = useState(existing ? "Edit Weight" : "Log Weight");
 	// Saves as you go: on leaving the field, and on Done or closing.
-	const { flush, close, error } = useAutoSave({
+	const [kept, setKept] = useState(null);
+	const typo =
+		weight === kept ? null : weighInTypo(Number(weight), weights, date, unit);
+	const { flush, close, error, held } = useAutoSave({
 		values: weight,
+		hold: Boolean(typo),
 		ready: Number(weight) > 0,
 		save: async () => {
 			await api.post("/weight", {
@@ -46,6 +54,15 @@ export default function WeightModal({
 				}}
 			>
 				{error && <div className="modal-error">{error}</div>}
+				{held && (
+					<TypoCheck
+						typo={typo}
+						unit={unit}
+						usualLabel="Your last weigh-in was"
+						onUse={(fix) => setWeight(String(fix))}
+						onKeep={() => setKept(weight)}
+					/>
+				)}
 				<div className="sheet-group">
 					<SheetField
 						label="Weight"

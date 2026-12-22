@@ -165,7 +165,7 @@ public class TodayPage {
     /**
      * Waits until the progress bar for {@code label} ("Calories" / "Protein") at the
      * top of the page shows exactly {@code eaten} as the amount eaten
-     * ("620/2,600 kcal"), so a goal or "remaining" number can't satisfy the wait by
+     * ("620/2,000 kcal"), so a goal or "remaining" number can't satisfy the wait by
      * accident.
      */
     public void waitForEaten(String label, int eaten) {

@@ -14,7 +14,7 @@ import {
 } from "../components/ios/Ios";
 import ChooseLiftsModal from "../components/ChooseLiftsModal";
 import { loadChosen, saveChosen, sortLifts } from "../utils/chosenLifts";
-import featuredConfig from "../config/featuredExercises.json";
+import { remove } from "../utils/storage";
 import { navTransition } from "../utils/navTransition";
 import { clock, distanceUnit, fromMeters } from "../utils/activity";
 import "./Strength.css";
@@ -87,20 +87,45 @@ function rollupByDate(sessions, mode = "lift") {
 	);
 }
 
+// Reps gained in the best set from the first day to the last, for a lift whose
+// weight didn't change.
+function repsGained(byDate, mode) {
+	const [first, last] = [byDate[0], byDate[byDate.length - 1]];
+	if (mode !== "lift" || score(first, mode) !== score(last, mode)) return 0;
+	return (last.maxReps ?? 0) - (first.maxReps ?? 0);
+}
+
+/** The most one rep of any set comes to (Epley's formula), in lbs. */
+function estimatedMax(sessions) {
+	return Math.max(
+		...sessions.map((s) => {
+			const reps = s.maxReps ?? 0;
+			const more = reps > 1 ? 1 + reps / 30 : reps;
+			return Number(s.maxWeightLbs) * more;
+		}),
+	);
+}
+
 function computeStats(sessions, toDisplay, mode = "lift", dUnit = "mi") {
 	if (!sessions.length) return null;
 	const byDate = rollupByDate(sessions, mode);
 	const first = byDate[0];
 	const last = byDate[byDate.length - 1];
 	const best = Math.max(...byDate.map((s) => score(s, mode)));
-	const prDate = byDate.find((s) => score(s, mode) === best)?.sessionDate;
+	// Of the days at the best score, the first with the most reps.
+	const pr = byDate
+		.filter((s) => score(s, mode) === best)
+		.reduce((a, b) => ((b.maxReps ?? 0) > (a.maxReps ?? 0) ? b : a));
 	const change = score(last, mode) - score(first, mode);
 	return {
 		currentMax: shown(best, mode, toDisplay, dUnit),
 		sessions: byDate.length,
 		improvement: Math.round(shown(change, mode, toDisplay, dUnit) * 10) / 10,
+		repsGained: repsGained(byDate, mode),
+		oneRepMax:
+			mode === "lift" ? Math.round(toDisplay(estimatedMax(sessions))) : 0,
 		lastTrained: lastTrainedLabel(last.sessionDate),
-		prDate,
+		prDate: pr.sessionDate,
 		prScore: best,
 	};
 }
@@ -142,7 +167,6 @@ function StrengthChart({ sessions, prScore, unit, toDisplay, mode, dUnit }) {
 // ── chosen lifts ──────────────────────────────────────────────────────────────
 
 const STORAGE_KEY = "strength.chosenLifts";
-const DEFAULT_COUNT = 7;
 
 const RANGE_WORDS = {
 	"4W": "last 4 weeks",
@@ -172,25 +196,6 @@ const SORTS = [
 	{ key: "az", label: "Name" },
 ];
 
-// Featured lifts the user has logged, plus their runs and holds; if none,
-// their most recently trained.
-function defaultChosen(lifts) {
-	const featured = new Set(
-		(featuredConfig.strength ?? []).map((n) => n.toLowerCase()),
-	);
-	const picked = lifts.filter(
-		(l) =>
-			featured.has(l.name.toLowerCase()) ||
-			l.mode === "time" ||
-			l.mode === "distance",
-	);
-	if (picked.length) return picked.map((l) => l.name);
-	return [...lifts]
-		.sort((a, b) => b.lastDate.localeCompare(a.lastDate))
-		.slice(0, DEFAULT_COUNT)
-		.map((l) => l.name);
-}
-
 // Card summary for one exercise over the selected range. A lift with no
 // sessions in range is `stale`: it shows its all-time max and no change.
 function summarize(exercise, rangeDays, toDisplay, weightUnit) {
@@ -213,6 +218,7 @@ function summarize(exercise, rangeDays, toDisplay, weightUnit) {
 		change: stale
 			? null
 			: Math.round((series[series.length - 1] - series[0]) * 10) / 10,
+		repsGained: stale ? 0 : repsGained(inRange, mode),
 		series,
 	};
 }
@@ -236,9 +242,14 @@ function formatChange(change, mode) {
 	return "0";
 }
 
+/** "+5 reps" */
+const repsLabel = (n) =>
+	`${n > 0 ? "+" : ""}${n} rep${Math.abs(n) === 1 ? "" : "s"}`;
+
 function LiftRow({ lift, rangeLabel, onOpen }) {
-	const up = lift.change > 0;
-	const down = lift.change < 0;
+	const gained = lift.change || lift.repsGained;
+	const up = gained > 0;
+	const down = gained < 0;
 	return (
 		<button
 			type="button"
@@ -276,7 +287,11 @@ function LiftRow({ lift, rangeLabel, onOpen }) {
 				}
 				title={lift.stale ? `Not trained in ${rangeLabel}` : undefined}
 			>
-				{lift.stale ? "–" : formatChange(lift.change, lift.mode)}
+				{lift.stale
+					? "–"
+					: lift.repsGained
+						? repsLabel(lift.repsGained)
+						: formatChange(lift.change, lift.mode)}
 			</span>
 		</button>
 	);
@@ -352,19 +367,23 @@ function LiftDetail({
 					<div
 						className={
 							"strength-hero-change" +
-							(stats.improvement > 0 ? " strength-hero-up" : "")
+							((stats.improvement || stats.repsGained) > 0
+								? " strength-hero-up"
+								: "")
 						}
 						data-testid="stat-improvement"
 					>
-						{stats.improvement === 0 ? (
+						{stats.improvement === 0 && stats.repsGained === 0 ? (
 							<>
 								No change <span className="muted">{RANGE_IN[rangeKey]}</span>
 							</>
 						) : (
 							<>
-								{mode === "time"
-									? formatChange(stats.improvement, mode)
-									: `${stats.improvement > 0 ? "+" : ""}${stats.improvement} ${unit}`}{" "}
+								{stats.repsGained
+									? repsLabel(stats.repsGained)
+									: mode === "time"
+										? formatChange(stats.improvement, mode)
+										: `${stats.improvement > 0 ? "+" : ""}${stats.improvement} ${unit}`}{" "}
 								<span className="muted">{RANGE_WORDS[rangeKey]}</span>
 							</>
 						)}
@@ -406,6 +425,12 @@ function LiftDetail({
 						label="Personal Record"
 						value={`${amount(stats.currentMax, unit, mode)} · ${formatDate(stats.prDate)}`}
 					/>
+					{stats.oneRepMax > 0 && (
+						<ListRow
+							label="Estimated 1-Rep Max"
+							value={`${stats.oneRepMax} ${unit}`}
+						/>
+					)}
 					<div data-testid="stat-sessions">
 						<ListRow label="Sessions" value={stats.sessions} />
 					</div>
@@ -484,7 +509,7 @@ export default function Strength({ above = null }) {
 	);
 
 	const chosenNames = useMemo(() => {
-		if (!savedChosen) return defaultChosen(lifts);
+		if (!savedChosen) return lifts.map((l) => l.name);
 		const saved = new Set(savedChosen);
 		return lifts.filter((l) => saved.has(l.name)).map((l) => l.name);
 	}, [lifts, savedChosen]);
@@ -544,8 +569,11 @@ export default function Strength({ above = null }) {
 	}
 
 	const saveChoice = (names) => {
-		saveChosen(STORAGE_KEY, names);
-		setSavedChosen(names);
+		// With nothing hidden, lifts logged later show too.
+		const all = names.length === lifts.length;
+		if (all) remove(STORAGE_KEY);
+		else saveChosen(STORAGE_KEY, names);
+		setSavedChosen(all ? null : names);
 		setChoosing(false);
 	};
 
@@ -641,7 +669,8 @@ export default function Strength({ above = null }) {
 							: amount(l.max, l.unit, l.mode),
 					}))}
 					chosen={chosenNames}
-					defaults={defaultChosen(lifts)}
+					defaults={lifts.map((l) => l.name)}
+					defaultsLabel="Show All"
 					recentLabel={
 						rangeKey === "ALL"
 							? "All Lifts"

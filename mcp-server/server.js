@@ -181,11 +181,32 @@ function createMcpServer(apiKey, tz) {
 			}
 			return result ?? (await api("GET", `/workouts/${sessionId}`));
 		}
-		return await api("POST", "/workouts", {
+		const session = await api("POST", "/workouts", {
 			sessionDate: date,
 			sessionName: sessionName ?? null,
 			exercises,
 		});
+		// Like the app: the day's first workout turns a rest day into training.
+		try {
+			const day = (await api("GET", "/nutrition")).find(
+				(l) => l.logDate === date,
+			);
+			if (day?.dayType === "rest") {
+				await api("POST", "/nutrition", { logDate: date, dayType: "training" });
+			}
+		} catch {
+			// The workout is saved; the day type can be switched by hand.
+		}
+		return session;
+	}
+
+	// A day is for rest until it has a workout.
+	async function defaultDayType(date) {
+		const workouts = await api(
+			"GET",
+			`/workouts?date=${encodeURIComponent(date)}`,
+		);
+		return workouts.length > 0 ? "training" : "rest";
 	}
 
 	const mcp = new McpServer(
@@ -463,7 +484,7 @@ Examples:
 				.enum(["training", "rest"])
 				.optional()
 				.describe(
-					'Whether this is a training or rest day. Only set it when the user says so; when omitted the day keeps its current type ("training" for a new day).',
+					'Whether this is a training or rest day. Only set it when the user says so; when omitted the day keeps its current type (a new day is "training" if it has a workout, else "rest").',
 				),
 		},
 		withDedup(
@@ -482,13 +503,13 @@ Examples:
 
 				// Step 1: Find the day log (with its meals). Only create / update it
 				// when it's missing or the user named a day type, so logging a meal
-				// doesn't flip a rest day back to training.
+				// doesn't change the day's type.
 				const logs = await api("GET", "/nutrition");
 				let dayLog = logs.find((l) => l.logDate === logDate);
 				if (!dayLog || (dayType && dayType !== dayLog.dayType)) {
 					dayLog = await api("POST", "/nutrition", {
 						logDate,
-						dayType: dayType ?? dayLog?.dayType ?? "training",
+						dayType: dayType ?? dayLog?.dayType ?? (await defaultDayType(logDate)),
 					});
 				}
 

@@ -1,15 +1,10 @@
 import { useState, useCallback } from "react";
 import api from "../api";
 import { errorMessage } from "../utils/errors";
+import { DEFAULT_GOALS } from "../utils/goals";
 import useFetch, { setCached } from "./useFetch";
 
 const GOALS = "/profile/goals";
-
-const DEFAULT_GOALS = {
-	calorieTargetTraining: 2600,
-	calorieTargetRest: 2000,
-	proteinTarget: 180,
-};
 
 /** The user's goals (shared cache, saved for offline) and a way to save them. */
 export default function useUserProfile() {

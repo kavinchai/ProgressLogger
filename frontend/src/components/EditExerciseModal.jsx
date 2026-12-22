@@ -6,14 +6,16 @@ import Modal from "./Modal";
 import useAutoSave from "../hooks/useAutoSave";
 import useWeightUnit from "../hooks/useWeightUnit";
 import SetTable from "./SetTable";
+import TypoCheck from "./TypoCheck";
 import { exercisesToForm, exercisesToPayload } from "../utils/workout";
+import { findLiftTypo, replaceWeight } from "../utils/typo";
 import "./WorkoutBuilderModal.css";
 
 /**
  * exerciseSets: all SetDTO rows for one exercise name in a session.
  * lastSets: the exercise's sets from the session before; bodyWeight: the
  * weigh-in for sessionDate; workouts: every logged one (all from the page,
- * which already has them).
+ * which already has them). unsaved: exerciseSets has sets not logged yet.
  */
 export default function EditExerciseModal({
 	sessionId,
@@ -23,6 +25,7 @@ export default function EditExerciseModal({
 	lastSets = [],
 	bodyWeight = null,
 	workouts = [],
+	unsaved = false,
 	onWeightLogged,
 	onClose,
 	onSaved,
@@ -44,8 +47,17 @@ export default function EditExerciseModal({
 		bodyWeightLbs: bodyWeight?.weightLbs ?? null,
 		workouts,
 	});
+	const [kept, setKept] = useState([]);
+	const typo = findLiftTypo([exercise], {
+		lastSetsFor: () => lastSets,
+		workouts,
+		unit,
+		kept,
+	});
 	const auto = useAutoSave({
 		values: exercise,
+		hold: Boolean(typo),
+		unsaved,
 		ready: Boolean(payload) && (!deletePhase || deletePhase === "confirm"),
 		save: async () => {
 			await api.post(`/workouts/${sessionId}/exercises`, {
@@ -53,7 +65,7 @@ export default function EditExerciseModal({
 				sets: payload.sets,
 			});
 			tapSuccess();
-			onSaved();
+			onSaved({ setsLogged: true });
 		},
 		onClose,
 	});
@@ -106,6 +118,18 @@ export default function EditExerciseModal({
 			>
 				{(err || auto.error) && (
 					<div className="modal-error">{err || auto.error}</div>
+				)}
+
+				{auto.held && (
+					<TypoCheck
+						typo={{ ...typo, name: null }}
+						unit={unit}
+						usualLabel="Your best is"
+						onUse={(fix) =>
+							setExercise((prev) => replaceWeight(prev, typo.value, fix))
+						}
+						onKeep={(value) => setKept((prev) => [...prev, value])}
+					/>
 				)}
 
 				<div className="sheet-group sheet-group--padded">

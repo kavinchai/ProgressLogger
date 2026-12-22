@@ -2,6 +2,7 @@ import { useState } from "react";
 import api from "../api";
 import { errorMessage, isNetworkError } from "../utils/errors";
 import { useToast } from "../components/Toast";
+import { dayTypeOf } from "../utils/widget";
 
 export function useDayActions({
 	date,
@@ -37,7 +38,7 @@ export function useDayActions({
 		try {
 			const res = await api.post("/nutrition", {
 				logDate: date,
-				dayType: "training",
+				dayType: dayTypeOf(null, Boolean(workoutEntry)),
 			});
 			onRefetchN();
 			return res.data?.id;

@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import useNutrition from "./useNutrition";
 import useSteps from "./useSteps";
+import useWorkouts from "./useWorkouts";
 import useUserProfile from "./useUserProfile";
 import useToday from "./useToday";
 import { todayTotals } from "../utils/widget";
@@ -20,6 +21,11 @@ export default function useWidgetSync() {
 		loading: loadingSteps,
 		error: errorSteps,
 	} = useSteps();
+	const {
+		data: workouts,
+		loading: loadingWorkouts,
+		error: errorWorkouts,
+	} = useWorkouts();
 	const { goals, loading: loadingProfile } = useUserProfile();
 
 	const totals = todayTotals({
@@ -27,15 +33,18 @@ export default function useWidgetSync() {
 		nutritionEntry: nutritionData.find((n) => n.logDate === today),
 		stepEntry: stepData.find((s) => s.logDate === today),
 		goals,
+		trained: workouts.some((w) => w.sessionDate === today),
 	});
 
 	// Only send once everything has loaded, and never zeros from a failed load.
 	const ready =
 		!loadingNutrition &&
 		!loadingSteps &&
+		!loadingWorkouts &&
 		!loadingProfile &&
 		!errorNutrition &&
-		!errorSteps;
+		!errorSteps &&
+		!errorWorkouts;
 	const totalsKey = JSON.stringify(totals);
 	useEffect(() => {
 		if (ready) updateWidget(JSON.parse(totalsKey));

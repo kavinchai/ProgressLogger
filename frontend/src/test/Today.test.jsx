@@ -75,6 +75,7 @@ vi.mock("../components/WorkoutBuilderModal", () => ({
 		prefillExercises,
 		existingSession,
 		onClose,
+		onSaved,
 		onExistingExercise,
 	}) => (
 		<div
@@ -82,6 +83,7 @@ vi.mock("../components/WorkoutBuilderModal", () => ({
 			data-prefill={prefillExercises ? JSON.stringify(prefillExercises) : ""}
 			data-existing-session-id={existingSession?.id ?? ""}
 		>
+			<button onClick={onSaved}>workout-save</button>
 			<button onClick={onClose}>modal-close</button>
 			<button
 				onClick={() =>
@@ -97,14 +99,23 @@ vi.mock("../components/WorkoutBuilderModal", () => ({
 	),
 }));
 vi.mock("../components/EditExerciseModal", () => ({
-	default: ({ exerciseName, sessionId, exerciseSets, onClose, onSaved }) => (
+	default: ({
+		exerciseName,
+		sessionId,
+		exerciseSets,
+		unsaved,
+		onClose,
+		onSaved,
+	}) => (
 		<div
 			data-testid="edit-exercise-modal"
 			data-name={exerciseName}
 			data-session={sessionId}
 			data-sets={exerciseSets.map((s) => s.id).join(",")}
+			data-unsaved={String(Boolean(unsaved))}
 		>
-			<button onClick={onSaved}>modal-save</button>
+			<button onClick={() => onSaved({ setsLogged: true })}>modal-save</button>
+			<button onClick={() => onSaved()}>modal-deleted</button>
 			<button onClick={onClose}>modal-close</button>
 		</div>
 	),
@@ -151,6 +162,9 @@ import useWorkouts from "../hooks/useWorkouts";
 import useSteps from "../hooks/useSteps";
 import useUserProfile from "../hooks/useUserProfile";
 import usePRs from "../hooks/usePRs";
+import useFinishStore from "../store/finishStore";
+
+const saveGoals = vi.fn();
 
 // ── Fixtures ──────────────────────────────────────────────────────────────────
 
@@ -217,7 +231,7 @@ function setup({
 	useNutrition.mockReturnValue({ data: nutrition, refetch: refetchNutrition });
 	useWorkouts.mockReturnValue({ data: workouts, refetch: refetchWorkouts });
 	useSteps.mockReturnValue({ data: steps, refetch: refetchSteps });
-	useUserProfile.mockReturnValue({ goals, loading: false });
+	useUserProfile.mockReturnValue({ goals, loading: false, saveGoals });
 	usePRs.mockReturnValue({ data: prs, refetch: refetchPRs });
 
 	return {
@@ -734,6 +748,7 @@ describe("Today — opening modals", () => {
 		expect(sheet.dataset.name).toBe("Bench Press");
 		expect(sheet.dataset.session).toBe("10");
 		expect(sheet.dataset.sets).toBe("1,2,");
+		expect(sheet.dataset.unsaved).toBe("true");
 	});
 
 	it("keeps a row per weight, but either row opens the whole exercise", async () => {
@@ -1332,13 +1347,13 @@ describe("Today — earlier days", () => {
 		await screen.findByRole("heading", { name: "Thu, Apr 9" });
 
 		await userEvent.click(
-			screen.getByRole("button", { name: "Day type: Training day" }),
+			screen.getByRole("button", { name: "Day type: Rest day" }),
 		);
 
 		await waitFor(() =>
 			expect(api.post).toHaveBeenCalledWith("/nutrition", {
 				logDate: YESTERDAY,
-				dayType: "rest",
+				dayType: "training",
 			}),
 		);
 	});
@@ -1403,5 +1418,148 @@ describe("Today — earlier days", () => {
 		await swipeDay("right");
 		await screen.findByRole("heading", { name: "Tue, Apr 7" });
 		expect(hint()).toBeNull();
+	});
+});
+
+describe("Today — rest until you train", () => {
+	const dayType = (name) => screen.getByRole("button", { name });
+
+	it("a day with nothing logged is a rest day, with the rest-day goal", async () => {
+		api.post.mockResolvedValue({ data: { id: 1 } });
+		setup();
+		render(<Today />);
+		expect(dayType("Day type: Rest day")).toBeInTheDocument();
+		expect(screen.getByTestId("daily-progress-bar")).toHaveAttribute(
+			"data-calories-goal",
+			"2000",
+		);
+		await userEvent.click(screen.getByText("stub-create-log"));
+		expect(api.post).toHaveBeenCalledWith("/nutrition", {
+			logDate: TODAY,
+			dayType: "rest",
+		});
+	});
+
+	it("a workout makes it a training day, and meals logged after keep it one", async () => {
+		api.post.mockResolvedValue({ data: { id: 1 } });
+		setup({ workouts: [WORKOUT_ENTRY] });
+		render(<Today />);
+		expect(dayType("Day type: Training day")).toBeInTheDocument();
+		await userEvent.click(screen.getByText("stub-create-log"));
+		expect(api.post).toHaveBeenCalledWith("/nutrition", {
+			logDate: TODAY,
+			dayType: "training",
+		});
+	});
+
+	it("the first workout switches a day saved as rest to training", async () => {
+		api.post.mockResolvedValue({});
+		const { refetchNutrition } = setup({
+			nutrition: [{ ...NUTRITION_ENTRY, dayType: "rest" }],
+		});
+		render(<Today />);
+		await userEvent.click(
+			screen.getByRole("button", { name: "Start workout" }),
+		);
+		await userEvent.click(screen.getByText("workout-save"));
+		expect(api.post).toHaveBeenCalledWith("/nutrition", {
+			logDate: TODAY,
+			dayType: "training",
+		});
+		await waitFor(() => expect(refetchNutrition).toHaveBeenCalled());
+	});
+
+	it("adding to a workout leaves a day you set to rest alone", async () => {
+		setup({
+			nutrition: [{ ...NUTRITION_ENTRY, dayType: "rest" }],
+			workouts: [WORKOUT_ENTRY],
+		});
+		render(<Today />);
+		await userEvent.click(screen.getByRole("button", { name: "Add Exercise" }));
+		await userEvent.click(screen.getByText("workout-save"));
+		expect(api.post).not.toHaveBeenCalled();
+	});
+});
+
+describe("Today — Set Your Goals", () => {
+	const FRESH = { ...DEFAULT_GOALS, stepsTarget: 10000 };
+	beforeEach(() => localStorage.clear());
+
+	it("suggests goals from body weight that can be edited, then saves them", async () => {
+		setup({ goals: FRESH, weight: [{ ...WEIGHT_ENTRY, weightLbs: 180 }] });
+		render(<Today />);
+		await userEvent.click(screen.getByRole("button", { name: "Set Goals" }));
+		const sheet = within(screen.getByRole("dialog"));
+		expect(sheet.getByLabelText("Body Weight")).toHaveValue(180);
+		expect(sheet.getByLabelText("Training Day")).toHaveValue(2700);
+		await userEvent.click(sheet.getByRole("button", { name: "Lose" }));
+		expect(sheet.getByLabelText("Training Day")).toHaveValue(2200);
+		expect(sheet.getByLabelText("Rest Day")).toHaveValue(1900);
+		const protein = sheet.getByLabelText("Daily Protein");
+		expect(protein).toHaveValue(180);
+		await userEvent.clear(protein);
+		await userEvent.type(protein, "160");
+		await userEvent.click(sheet.getByRole("button", { name: "Save" }));
+		expect(saveGoals).toHaveBeenCalledWith({
+			calorieTargetTraining: 2200,
+			calorieTargetRest: 1900,
+			proteinTarget: 160,
+			stepsTarget: 10000,
+		});
+		await waitFor(() =>
+			expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+		);
+	});
+
+	it("Not Now hides it for good", async () => {
+		setup({ goals: FRESH });
+		const { unmount } = render(<Today />);
+		await userEvent.click(screen.getByRole("button", { name: "Not Now" }));
+		unmount();
+		render(<Today />);
+		expect(
+			screen.queryByRole("button", { name: "Set Goals" }),
+		).not.toBeInTheDocument();
+	});
+
+	it.each([
+		["goals already changed", { goals: { ...FRESH, proteinTarget: 150 } }],
+		[
+			"an account in use for a while",
+			{
+				goals: FRESH,
+				workouts: [{ ...WORKOUT_ENTRY, sessionDate: "2026-02-01" }],
+			},
+		],
+	])("isn't offered with %s", (_, data) => {
+		setup(data);
+		render(<Today />);
+		expect(
+			screen.queryByRole("button", { name: "Set Goals" }),
+		).not.toBeInTheDocument();
+	});
+});
+
+describe("Today — Finish Workout", () => {
+	const finish = () => screen.queryByRole("button", { name: "Finish Workout" });
+
+	it("shows under today's exercises after logging sets, until it's tapped", async () => {
+		useFinishStore.setState({ lastSetAt: null, finishing: false });
+		setup({ workouts: [WORKOUT_ENTRY] });
+		render(<Today />);
+		expect(finish()).not.toBeInTheDocument();
+		act(() => useFinishStore.getState().setsLogged());
+		await userEvent.click(finish());
+		expect(useFinishStore.getState().finishing).toBe(true);
+		expect(finish()).not.toBeInTheDocument();
+
+		// Only logging sets brings it back, not deleting an exercise.
+		await userEvent.click(
+			screen.getByRole("button", { name: "Edit Bench Press" }),
+		);
+		await userEvent.click(screen.getByText("modal-deleted"));
+		expect(finish()).not.toBeInTheDocument();
+		await userEvent.click(screen.getByText("modal-save"));
+		expect(finish()).toBeInTheDocument();
 	});
 });

@@ -1,7 +1,6 @@
 import { useState, useEffect, useReducer } from "react";
 import { Dumbbell, Pencil, Route, Timer } from "lucide-react";
 import useFetch from "../hooks/useFetch";
-import featuredConfig from "../config/featuredExercises.json";
 import {
 	fetchMatches,
 	keepName,
@@ -21,9 +20,6 @@ import {
 	splitActivityName,
 } from "../utils/activity";
 
-const FEATURED = new Set(
-	(featuredConfig.strength ?? []).map((n) => n.toLowerCase()),
-);
 const MATCH_DELAY_MS = 250;
 const KIND_ICON = { lift: Dumbbell, time: Timer, distance: Route };
 
@@ -54,13 +50,15 @@ function useNameMatches(exercises) {
 /**
  * The exercises being logged. `lastSetsFor(name)` gives last time's sets for an
  * exercise; `sessionsWith(name)` how many of your workouts have it; `bodyWeight`
- * is the weigh-in for `date` (or null).
+ * is the weigh-in for `date` (or null). `before` is what to suggest in an empty
+ * name field: [[heading, names]].
  */
 export default function ExerciseListEditor({
 	exercises,
 	onChange,
 	lastSetsFor = () => [],
 	sessionsWith = () => 0,
+	before = [],
 	bodyWeight = null,
 	date,
 	onWeightLogged,
@@ -75,9 +73,17 @@ export default function ExerciseListEditor({
 	const [, rerender] = useReducer((n) => n + 1, 0);
 	const matchesFor = useNameMatches(exercises);
 
-	/** "Same lift?" matches first, then your other names containing the text. */
-	function getFilteredSuggestions(value) {
-		if (!value.trim()) return { same: [], maybe: [], also: [] };
+	/**
+	 * [heading, matches] groups: "Same lift?" first, then your other names
+	 * containing the text. With nothing typed, `before`.
+	 */
+	function suggestionsFor(value) {
+		const named = (names) =>
+			names.map((name) => ({ name, yourSessions: sessionsWith(name) }));
+		if (!value.trim())
+			return before
+				.map(([heading, names]) => [heading, named(names)])
+				.filter(([, items]) => items.length > 0);
 		const found = matchesFor(value);
 		const same = found?.same ?? [];
 		const maybe = found?.possible ?? [];
@@ -91,17 +97,19 @@ export default function ExerciseListEditor({
 					n !== value.trim(),
 			)
 			.slice(0, 8);
-		return { same, maybe, also };
+		return [
+			["Same lift?", same],
+			["Maybe", maybe],
+			[same.length + maybe.length > 0 ? "Also used" : null, named(also)],
+		].filter(([, items]) => items.length > 0);
 	}
 
 	/** "Used 31 times", with what a run or hold logs in front. */
 	const usageFor = (match) =>
 		usageLabel(match, kindOfSets(lastSetsFor(match.name)) ?? "lift");
 
-	function flatSuggestions(value) {
-		const { same, maybe, also } = getFilteredSuggestions(value);
-		return [...same, ...maybe].map((m) => m.name).concat(also);
-	}
+	const flatSuggestions = (value) =>
+		suggestionsFor(value).flatMap(([, items]) => items.map((m) => m.name));
 
 	function keepTyped(exerciseIndex) {
 		keepName(exercises[exerciseIndex].exerciseName);
@@ -183,16 +191,21 @@ export default function ExerciseListEditor({
 											onFocus={() => setSuggestionFor(exerciseIndex)}
 											onBlur={() => {
 												setLeft((prev) => ({ ...prev, [exerciseIndex]: true }));
-												setTimeout(() => setSuggestionFor(null), 150);
+												setTimeout(
+													() =>
+														setSuggestionFor((open) =>
+															open === exerciseIndex ? null : open,
+														),
+													150,
+												);
 											}}
 											onKeyDown={(e) => handleNameKeyDown(e, exerciseIndex)}
 											autoComplete="off"
 										/>
 										{suggestionFor === exerciseIndex && (
 											<SuggestionList
-												{...getFilteredSuggestions(ex.exerciseName)}
+												sections={suggestionsFor(ex.exerciseName)}
 												usageFor={usageFor}
-												sessionsWith={sessionsWith}
 												highlightedIdx={highlightedIdx}
 												onPick={(name) => selectSuggestion(exerciseIndex, name)}
 											/>
@@ -243,35 +256,8 @@ export default function ExerciseListEditor({
 	);
 }
 
-function SuggestionList({
-	same,
-	maybe,
-	also,
-	highlightedIdx,
-	onPick,
-	usageFor,
-	sessionsWith,
-}) {
-	if (same.length + maybe.length + also.length === 0) return null;
-	const matched = (m) => (
-		<>
-			{FEATURED.has(m.name.toLowerCase()) && (
-				<span className="wbm-suggestion-tag">Featured</span>
-			)}
-			<span className="wbm-suggestion-usage">{usageFor(m)}</span>
-		</>
-	);
-	// Your own names: how often you've logged each.
-	const yours = (name) => {
-		const yourSessions = sessionsWith(name);
-		return yourSessions > 0 ? matched({ name, yourSessions }) : null;
-	};
-	const sections = [
-		["Same lift?", same.map((m) => [m.name, matched(m)])],
-		["Maybe", maybe.map((m) => [m.name, matched(m)])],
-		["Also used", also.map((name) => [name, yours(name)])],
-	].filter(([, items]) => items.length > 0);
-	const showHeadings = same.length + maybe.length > 0;
+function SuggestionList({ sections, highlightedIdx, onPick, usageFor }) {
+	if (sections.length === 0) return null;
 	let index = 0;
 	return (
 		<ul
@@ -280,12 +266,13 @@ function SuggestionList({
 			aria-label="Exercise suggestions"
 		>
 			{sections.map(([heading, items]) => [
-				showHeadings && (
+				heading && (
 					<li key={heading} role="presentation" className="wbm-suggestion-head">
 						{heading}
 					</li>
 				),
-				...items.map(([name, detail]) => {
+				...items.map((match) => {
+					const { name } = match;
 					const i = index++;
 					return (
 						<li
@@ -296,7 +283,9 @@ function SuggestionList({
 							onMouseDown={() => onPick(name)}
 						>
 							<span className="wbm-suggestion-name">{name}</span>
-							{detail}
+							{(match.yourSessions > 0 || match.lifters > 0) && (
+								<span className="wbm-suggestion-usage">{usageFor(match)}</span>
+							)}
 						</li>
 					);
 				}),

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pencil } from "lucide-react";
 import api from "../api";
 import { errorMessage } from "../utils/errors";
@@ -6,15 +6,23 @@ import { tapSuccess } from "../native/haptics";
 import { formatDayLabel } from "../utils/date";
 import Modal from "./Modal";
 import ExerciseListEditor from "./ExerciseListEditor";
+import TypoCheck from "./TypoCheck";
 import useWeightUnit from "../hooks/useWeightUnit";
 import useWorkouts from "../hooks/useWorkouts";
 import useWeightLog from "../hooks/useWeightLog";
+import useAuthStore from "../store/authStore";
+import { readJSON, remove, writeJSON } from "../utils/storage";
+import { findLiftTypo, replaceWeight } from "../utils/typo";
 import {
 	bodyWeightOn,
 	canonicalExerciseName,
 	emptyExercise,
+	exerciseNames,
 	exercisesToPayload,
 	lastTimeSets,
+	lastWorkoutExercises,
+	setRows,
+	typed,
 } from "../utils/workout";
 import {
 	clearMatchCache,
@@ -55,10 +63,21 @@ function recentNames(workouts, n = 4) {
 		.slice(0, n);
 }
 
+/** Every exercise you've logged, the latest day's first. */
+function recentExercises(workouts) {
+	return exerciseNames(
+		(Array.isArray(workouts) ? [...workouts] : [])
+			.sort((a, b) => b.sessionDate.localeCompare(a.sessionDate))
+			.flatMap((w) => w.exerciseSets ?? []),
+	);
+}
+
 const liftKey = (name) => canonicalExerciseName(name).trim().toLowerCase();
 
 /**
- * One new exercise at a time. With `existingSession` it's added to that
+ * Logs a workout: one new exercise, or, after tapping a recent name, every
+ * exercise from the last time you did it. Only ticked sets are saved. They're
+ * kept on the phone until then, and closing asks before dropping them. With `existingSession` it's added to that
  * workout; a lift the workout already has goes to `onExistingExercise`
  * ({ name, sets }: its sets plus the new ones) so its own sheet opens instead.
  * Without one, it starts a workout, with an optional name.
@@ -74,10 +93,28 @@ export default function WorkoutBuilderModal({
 	const isAdding = Boolean(existingSession?.id);
 	// The day the sheet was opened for; the sheet doesn't change it.
 	const date = existingSession?.sessionDate ?? prefillDate ?? TODAY;
+	// Ticked sets from before the app closed, for the same day and sheet.
+	const username = useAuthStore((s) => s.username);
+	const draftKey = `workout.draft:${username}`;
+	const [draft] = useState(() => {
+		const saved = readJSON(draftKey, null);
+		return saved?.date === date &&
+			saved.isAdding === isAdding &&
+			saved.unit === unit
+			? saved
+			: null;
+	});
 	const [sessionName, setSessionName] = useState(
-		existingSession?.sessionName ?? "",
+		existingSession?.sessionName ?? draft?.sessionName ?? "",
 	);
-	const [exercises, setExercises] = useState(() => [emptyExercise()]);
+	const [exercises, setExercises] = useState(
+		() => draft?.exercises ?? [emptyExercise()],
+	);
+	const [discarding, setDiscarding] = useState(false);
+	const discardTitle = `Discard this ${isAdding ? "exercise" : "workout"}?`;
+	// A weight that looks like a typo, found on Save; and those confirmed.
+	const [typo, setTypo] = useState(null);
+	const [kept, setKept] = useState([]);
 	const [err, setErr] = useState("");
 	const [saving, setSaving] = useState(false);
 	// Close names found on Save, waiting for "use existing" or "save as typed".
@@ -95,10 +132,92 @@ export default function WorkoutBuilderModal({
 		).length;
 	};
 
+	// Sets worth keeping: ticked, or with numbers typed in.
+	const isStarted = (ex) =>
+		setRows(ex, lastSetsFor(ex.exerciseName), unit).some(
+			(row) =>
+				!row.removed &&
+				(row.ticked || Object.keys(row.value).some((f) => typed(row.set[f]))),
+		);
+	const hasSets = exercises.some(isStarted);
+	// Only this sheet's own draft is removed, not another day's.
+	const hasDraft = useRef(Boolean(draft));
+	useEffect(() => {
+		if (hasSets)
+			writeJSON(draftKey, { date, isAdding, unit, sessionName, exercises });
+		else if (hasDraft.current) remove(draftKey);
+		hasDraft.current = hasSets;
+	}, [hasSets, draftKey, date, isAdding, unit, sessionName, exercises]);
+
+	// False keeps the sheet open (Modal springs back from a swipe down).
+	function close() {
+		if (hasSets) {
+			setDiscarding(true);
+			return false;
+		}
+		onClose();
+	}
+
+	function discard() {
+		remove(draftKey);
+		onClose();
+	}
+
+	/** Names the workout, and adds what you did the last time you did it. */
+	function repeat(name) {
+		setSessionName(name);
+		const last = lastWorkoutExercises(workouts, name, date);
+		if (last.length === 0) return;
+		setExercises((prev) => {
+			// Ones from another name tapped first go, unless they have sets.
+			const named = prev.filter(
+				(ex) => ex.exerciseName.trim() && (!ex.repeated || isStarted(ex)),
+			);
+			const have = new Set(named.map((ex) => liftKey(ex.exerciseName)));
+			return [
+				...named,
+				...last
+					.filter((n) => !have.has(liftKey(n)))
+					.map((exerciseName) => ({
+						...emptyExercise(),
+						exerciseName,
+						repeated: true,
+					})),
+			];
+		});
+	}
+
+	// What an empty name field suggests: what's left of last time's workout,
+	// then your other recent exercises.
+	const taken = new Set(
+		[
+			...exercises.map((ex) => ex.exerciseName),
+			...(existingSession?.exerciseSets ?? []).map((s) => s.exerciseName),
+		].map(liftKey),
+	);
+	const left = lastWorkoutExercises(
+		workouts,
+		sessionName,
+		date,
+		existingSession?.id,
+	).filter((n) => !taken.has(liftKey(n)));
+	const before = [
+		[`Left From Last ${sessionName.trim()}`, left],
+		[
+			"Recent",
+			recentExercises(workouts)
+				.filter((n) => !taken.has(liftKey(n)) && !left.includes(n))
+				.slice(0, 8),
+		],
+	];
+
 	async function submit(e) {
 		e.preventDefault();
 		if (saving) return;
 		setErr("");
+		const odd = findLiftTypo(exercises, { lastSetsFor, workouts, unit, kept });
+		setTypo(odd);
+		if (odd) return;
 		setSaving(true);
 		let found;
 		try {
@@ -147,6 +266,7 @@ export default function WorkoutBuilderModal({
 				)
 				.sort((a, b) => a.setNumber - b.setNumber);
 			if (already.length > 0) {
+				remove(draftKey);
 				onExistingExercise({
 					name: canonicalExerciseName(already[0].exerciseName),
 					sets: [
@@ -160,6 +280,10 @@ export default function WorkoutBuilderModal({
 				return;
 			}
 		}
+		if (toSave.length === 0 && list.some((ex) => ex.repeated)) {
+			setErr("Tick at least one set.");
+			return;
+		}
 		setSaving(true);
 		try {
 			if (isAdding) {
@@ -171,6 +295,7 @@ export default function WorkoutBuilderModal({
 					exercises: toSave,
 				});
 			}
+			remove(draftKey);
 			clearMatchCache();
 			tapSuccess();
 			onSaved();
@@ -185,7 +310,7 @@ export default function WorkoutBuilderModal({
 	return (
 		<Modal
 			title={isAdding ? "New Exercise" : "Log Workout"}
-			onClose={onClose}
+			onClose={close}
 			form={{
 				id: "workout-form",
 				saving,
@@ -194,7 +319,14 @@ export default function WorkoutBuilderModal({
 			}}
 		>
 			<form id="workout-form" className="wbm-form" onSubmit={submit}>
-				{err && <div className="modal-error">{err}</div>}
+				{err && (
+					<div
+						className="modal-error"
+						ref={(el) => el?.scrollIntoView?.({ block: "nearest" })}
+					>
+						{err}
+					</div>
+				)}
 
 				{!isAdding && (
 					<div className="wbm-title">
@@ -239,7 +371,7 @@ export default function WorkoutBuilderModal({
 											key={name}
 											type="button"
 											className="wbm-recent-chip"
-											onClick={() => setSessionName(name)}
+											onClick={() => repeat(name)}
 										>
 											{name}
 										</button>
@@ -252,13 +384,76 @@ export default function WorkoutBuilderModal({
 
 				<ExerciseListEditor
 					exercises={exercises}
-					onChange={setExercises}
+					onChange={(update) => {
+						setTypo(null);
+						setExercises(update);
+					}}
+					before={before}
 					lastSetsFor={lastSetsFor}
 					sessionsWith={sessionsWith}
 					bodyWeight={bodyWeight}
 					date={date}
 					onWeightLogged={refetchWeights}
 				/>
+
+				{exercises.length > 1 && (
+					<button
+						type="button"
+						className="btn btn-sm wbm-add-exercise"
+						onClick={() => setExercises((prev) => [...prev, emptyExercise()])}
+					>
+						+ Exercise
+					</button>
+				)}
+
+				{typo && (
+					<TypoCheck
+						typo={typo}
+						unit={unit}
+						usualLabel="Your best is"
+						onUse={(fix) => {
+							setTypo(null);
+							setExercises((prev) =>
+								prev.map((ex, i) =>
+									i === typo.index ? replaceWeight(ex, typo.value, fix) : ex,
+								),
+							);
+						}}
+						onKeep={(value) => {
+							setTypo(null);
+							setKept((prev) => [...prev, value]);
+						}}
+					/>
+				)}
+
+				{discarding && (
+					<dialog
+						open
+						className="wbm-similar wbm-discard"
+						role="alertdialog"
+						aria-label={discardTitle}
+					>
+						<h3 className="wbm-similar-title">{discardTitle}</h3>
+						<span>The sets you entered won&apos;t be saved.</span>
+						<div className="wbm-did-actions">
+							<button
+								type="button"
+								className="btn btn-sm btn-primary"
+								autoFocus
+								onClick={() => setDiscarding(false)}
+							>
+								Keep Editing
+							</button>
+							<button
+								type="button"
+								className="btn btn-sm btn-danger"
+								onClick={discard}
+							>
+								Discard
+							</button>
+						</div>
+					</dialog>
+				)}
 
 				{similar && (
 					<dialog

@@ -326,7 +326,8 @@ export function exercisesToForm(exercises, unit = "lbs") {
 
 // ── Option A set entry: last time filled in, tick to log ─────────────────────
 
-const typed = (v) => v != null && v !== "";
+/** Something was typed in a set's field. */
+export const typed = (v) => v != null && v !== "";
 
 /** Most of last time's sets were bodyweight. */
 function lastWasBodyweight(lastSets) {
@@ -368,6 +369,32 @@ export function lastTimeSets(workouts, name, date, excludeSessionId) {
 			best = { date: w.sessionDate, id: w.id, sets };
 	}
 	return best ? [...best.sets].sort((a, b) => a.setNumber - b.setNumber) : [];
+}
+
+/**
+ * The latest earlier workout called `name` (any capitals) with something in
+ * it: its exercise names in order, or [].
+ */
+export function lastWorkoutExercises(workouts, name, date, excludeSessionId) {
+	const key = (n) => (n ?? "").trim().toLowerCase();
+	if (!key(name) || !Array.isArray(workouts)) return [];
+	const [last] = workouts
+		.filter(
+			(w) =>
+				w.id !== excludeSessionId &&
+				w.sessionDate <= date &&
+				key(w.sessionName) === key(name) &&
+				w.exerciseSets?.length > 0,
+		)
+		.sort((a, b) => b.sessionDate.localeCompare(a.sessionDate) || b.id - a.id);
+	return exerciseNames(last?.exerciseSets);
+}
+
+/** Each exercise in `sets` once, in order. */
+export function exerciseNames(sets) {
+	return [
+		...new Set((sets ?? []).map((s) => canonicalExerciseName(s.exerciseName))),
+	];
 }
 
 /** The weigh-in on `date`, or the latest one before it: { weightLbs, logDate }. */
@@ -492,7 +519,7 @@ export function setRows(exercise, lastSets = [], unit = "lbs") {
 const round1 = (n) => Math.round(n * 10) / 10;
 
 /** Every logged set of a lift. */
-function setsNamed(workouts, name) {
+export function setsNamed(workouts, name) {
 	const key = (n) => canonicalExerciseName(n).trim().toLowerCase();
 	return (workouts ?? [])
 		.flatMap((w) => w.exerciseSets ?? [])

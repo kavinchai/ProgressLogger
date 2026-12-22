@@ -7,21 +7,35 @@ import { errorMessage } from "../utils/errors";
  * down, tap outside, Esc). `save(values)` runs only when the values changed
  * since the last save and `ready` says they're complete; an unfinished entry
  * is dropped on close. Saves run one at a time, so leaving a field and
- * tapping Done saves once.
+ * tapping Done saves once. While `hold` is true changed values aren't saved
+ * and the sheet stays open; `held` says that's happened to what's typed now.
+ * `unsaved`: the values it opens with aren't saved yet, so closing saves them.
  */
-export default function useAutoSave({ values, ready, save, onClose }) {
+export default function useAutoSave({
+	values,
+	ready,
+	hold = false,
+	unsaved = false,
+	save,
+	onClose,
+}) {
 	const latest = useRef();
-	latest.current = { values, ready, save, onClose };
-	const saved = useRef(JSON.stringify(values));
+	latest.current = { values, ready, hold, save, onClose };
+	const saved = useRef(unsaved ? null : JSON.stringify(values));
 	const queue = useRef(Promise.resolve(true));
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState("");
+	const [heldValues, setHeldValues] = useState(null);
 
 	function flush() {
 		queue.current = queue.current.then(async () => {
-			const { values, ready, save } = latest.current;
+			const { values, ready, hold, save } = latest.current;
 			const snapshot = JSON.stringify(values);
 			if (snapshot === saved.current || !ready) return true;
+			if (hold) {
+				setHeldValues(snapshot);
+				return false;
+			}
 			setSaving(true);
 			setError("");
 			try {
@@ -45,5 +59,6 @@ export default function useAutoSave({ values, ready, save, onClose }) {
 		return ok;
 	}
 
-	return { flush, close, saving, error };
+	const held = hold && heldValues === JSON.stringify(values);
+	return { flush, close, saving, error, held };
 }
