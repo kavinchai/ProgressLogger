@@ -35,6 +35,7 @@ import Settings from "./pages/Settings";
 import ClaudeSetup from "./pages/ClaudeSetup";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import OfflineBanner from "./components/OfflineBanner";
+import { PageBoundary } from "./components/ErrorBoundary";
 import ScrollMemory from "./components/ScrollMemory";
 import AchievementCelebration from "./components/achievements/AchievementCelebration";
 
@@ -144,33 +145,35 @@ export default function App() {
 			<ScrollMemory />
 			<AppLock>
 				<AppLayout>
-					<Routes>
-						<Route path="/" element={<Navigate to="/today" replace />} />
-						<Route path="/today" element={<Today />} />
-						<Route path="/history/*" element={<History />} />
-						<Route path="/progress/*" element={<Progress />} />
-						<Route
-							path="/weekly"
-							element={<Navigate to="/history/weekly" replace />}
-						/>
-						<Route
-							path="/total"
-							element={<Navigate to="/history/total" replace />}
-						/>
-						<Route
-							path="/strength"
-							element={<Navigate to="/progress/strength" replace />}
-						/>
-						<Route path="/community" element={<Community />} />
-						<Route
-							path="/leaderboard"
-							element={<Navigate to="/community" replace />}
-						/>
-						<Route path="/settings" element={<Settings />} />
-						<Route path="/claude-setup" element={<ClaudeSetup />} />
-						<Route path="/privacy" element={<PrivacyPolicy />} />
-						<Route path="*" element={<Navigate to="/today" replace />} />
-					</Routes>
+					<PageBoundary>
+						<Routes>
+							<Route path="/" element={<Navigate to="/today" replace />} />
+							<Route path="/today" element={<Today />} />
+							<Route path="/history/*" element={<History />} />
+							<Route path="/progress/*" element={<Progress />} />
+							<Route
+								path="/weekly"
+								element={<Navigate to="/history/weekly" replace />}
+							/>
+							<Route
+								path="/total"
+								element={<Navigate to="/history/total" replace />}
+							/>
+							<Route
+								path="/strength"
+								element={<Navigate to="/progress/strength" replace />}
+							/>
+							<Route path="/community" element={<Community />} />
+							<Route
+								path="/leaderboard"
+								element={<Navigate to="/community" replace />}
+							/>
+							<Route path="/settings" element={<Settings />} />
+							<Route path="/claude-setup" element={<ClaudeSetup />} />
+							<Route path="/privacy" element={<PrivacyPolicy />} />
+							<Route path="*" element={<Navigate to="/today" replace />} />
+						</Routes>
+					</PageBoundary>
 				</AppLayout>
 			</AppLock>
 		</BrowserRouter>

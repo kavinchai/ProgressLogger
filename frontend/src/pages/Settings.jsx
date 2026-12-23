@@ -30,7 +30,9 @@ import {
 	PasswordForm,
 	UsernameForm,
 } from "../components/settings/AccountForms";
-import PrivacyGroup from "../components/settings/PrivacyGroup";
+import PrivacyGroup, {
+	CrashReportsGroup,
+} from "../components/settings/PrivacyGroup";
 import DataGroup from "../components/settings/DataGroup";
 import {
 	AppleHealthRow,
@@ -192,6 +194,8 @@ export default function Settings() {
 			</ListGroup>
 
 			<PrivacyGroup />
+
+			<CrashReportsGroup />
 
 			<NotificationsGroup />
 

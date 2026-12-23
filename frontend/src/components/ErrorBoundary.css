@@ -1,0 +1,41 @@
+.crash-body {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	min-height: 60vh;
+	padding: 0 24px;
+}
+.crash--app .crash-body {
+	min-height: 100vh;
+	min-height: 100dvh;
+}
+.crash-icon {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 64px;
+	height: 64px;
+	border-radius: 50%;
+	background: var(--accent-soft);
+	color: var(--accent);
+}
+.crash-title {
+	font-size: 1.25rem;
+	font-weight: var(--fw-bold);
+	margin: 18px 0 8px;
+}
+.crash-text {
+	font-size: 1rem;
+	line-height: 1.45;
+	color: var(--muted);
+	max-width: 320px;
+	margin: 0 0 22px;
+}
+.btn.crash-reload {
+	justify-content: center;
+	width: 220px;
+	min-height: 48px;
+	font-size: 1rem;
+}

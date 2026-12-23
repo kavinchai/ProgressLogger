@@ -1,13 +1,15 @@
 // Privacy: what accepted friends can see.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { CalendarDays, ChevronRight, Trophy } from "lucide-react";
-import { ListGroup, ListRow } from "../ios/Ios";
+import { Bug, CalendarDays, ChevronRight, Trophy } from "lucide-react";
+import { ListGroup, ListRow, Switch } from "../ios/Ios";
 import useWeightUnit from "../../hooks/useWeightUnit";
 import usePRs from "../../hooks/usePRs";
 import useAuthStore from "../../store/authStore";
 import api from "../../api";
 import { errorMessage } from "../../utils/errors";
+import { crashReportsOn, setCrashReports } from "../../utils/crashReport";
+import { isIOSApp } from "../../native/platform";
 import { SavingSwitch, Tile } from "./SettingsParts";
 
 export default function PrivacyGroup() {
@@ -131,6 +133,32 @@ export default function PrivacyGroup() {
 					aria-hidden="true"
 				/>
 			</Link>
+		</ListGroup>
+	);
+}
+
+export function CrashReportsGroup() {
+	const [on, setOn] = useState(crashReportsOn);
+
+	function toggle() {
+		setCrashReports(!on);
+		setOn(!on);
+	}
+
+	return (
+		<ListGroup
+			header="Crash Reports"
+			label="Crash Reports"
+			footer={`Sends the error, page, app version and ${isIOSApp() ? "iOS" : "browser"} version. Never your name, weight, meals or workouts.`}
+		>
+			<ListRow
+				label="Send Crash Reports"
+				detail="Helps fix problems faster"
+				icon={<Tile icon={Bug} />}
+				iconColor="#4f46e5"
+			>
+				<Switch checked={on} onChange={toggle} label="Send Crash Reports" />
+			</ListRow>
 		</ListGroup>
 	);
 }

@@ -298,6 +298,23 @@ describe("Settings — preferences", () => {
 	});
 });
 
+describe("Settings — crash reports", () => {
+	afterEach(() => localStorage.removeItem("crash-reports"));
+
+	it("are on until turned off, and stay off", async () => {
+		const { unmount } = renderSettings();
+		const toggle = screen.getByRole("switch", { name: "Send Crash Reports" });
+		expect(toggle).toHaveAttribute("aria-checked", "true");
+		await userEvent.click(toggle);
+		expect(toggle).toHaveAttribute("aria-checked", "false");
+		unmount();
+		renderSettings();
+		expect(
+			screen.getByRole("switch", { name: "Send Crash Reports" }),
+		).toHaveAttribute("aria-checked", "false");
+	});
+});
+
 describe("Settings — integrations", () => {
 	it("the Claude row opens the setup page", async () => {
 		setupProfile();

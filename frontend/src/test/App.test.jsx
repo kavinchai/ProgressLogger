@@ -13,9 +13,14 @@ vi.mock("../pages/SplashPage", () => ({
 }));
 vi.mock("../pages/Login", () => ({ default: () => <div>Login Page</div> }));
 vi.mock("../pages/Today", () => ({ default: () => <div>Today Page</div> }));
+const history = vi.hoisted(() => ({ crash: false }));
 vi.mock("../pages/History", () => ({
-	default: () => <div>History Page</div>,
+	default: () => {
+		if (history.crash) throw new Error("boom");
+		return <div>History Page</div>;
+	},
 }));
+vi.mock("../utils/crashReport", () => ({ reportCrash: vi.fn() }));
 vi.mock("../pages/Strength", () => ({
 	default: () => <div>Strength Page</div>,
 }));
@@ -102,6 +107,21 @@ describe("App routing — unauthenticated", () => {
 		render(<App />);
 		expect(screen.queryByText("Sidebar")).not.toBeInTheDocument();
 		expect(screen.queryByText("BottomTabBar")).not.toBeInTheDocument();
+	});
+});
+
+describe("App — a page that crashes", () => {
+	it("keeps the tab bar", () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		history.crash = true;
+		useAuthStore.setState({ authenticated: true, username: "alice" });
+		window.history.pushState({}, "", "/history");
+		render(<App />);
+		history.crash = false;
+		expect(screen.getByText("Something Went Wrong")).toBeInTheDocument();
+		expect(screen.getByText("BottomTabBar")).toBeInTheDocument();
+		console.error.mockRestore();
+		window.history.pushState({}, "", "/");
 	});
 });
 

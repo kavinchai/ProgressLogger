@@ -11,7 +11,7 @@ export default function PrivacyPolicy() {
 			</Link>
 
 			<h1 className="privacy-title">Privacy Policy</h1>
-			<p className="privacy-date">Effective December 8, 2026</p>
+			<p className="privacy-date">Effective December 22, 2026</p>
 
 			<p>
 				This policy explains what Progress Logger collects, why, and the choices
@@ -46,6 +46,10 @@ export default function PrivacyPolicy() {
 				<li>
 					<strong>Notifications:</strong> a device token from Apple, only if you
 					allow notifications in the iOS app.
+				</li>
+				<li>
+					<strong>Crash reports:</strong> the error and app version when a page
+					crashes, unless you turn them off.
 				</li>
 			</ul>
 			<p>
@@ -133,6 +137,17 @@ export default function PrivacyPolicy() {
 				who it's from. Turn them off in Settings › Notifications or in the
 				iPhone Settings app; signing out or deleting your account removes the
 				token.
+			</p>
+
+			<h2>Crash reports</h2>
+			<p>
+				If a page crashes while you&apos;re signed in, the app sends us a report
+				so we can fix it: the error, the page and place in our code it came
+				from, the app version, and your iOS version or browser. It doesn&apos;t
+				include your username or email, or your weight, meals, workouts or
+				steps, and we don&apos;t record whose report it was. Reports are emailed
+				to us through Resend. Turn them off on each device in Settings › Crash
+				Reports.
 			</p>
 
 			<h2>Where your data is stored</h2>

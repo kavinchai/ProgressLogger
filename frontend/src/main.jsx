@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import { Analytics } from "@vercel/analytics/react";
 import App from "./App";
 import { ToastProvider } from "./components/Toast";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { isIOSApp } from "./native/platform";
 import { installSpringTokens } from "./utils/spring";
 import { installPressEffects } from "./utils/press";
@@ -17,9 +18,11 @@ installPressEffects();
 
 ReactDOM.createRoot(document.getElementById("root")).render(
 	<React.StrictMode>
-		<ToastProvider>
-			<App />
-		</ToastProvider>
+		<ErrorBoundary>
+			<ToastProvider>
+				<App />
+			</ToastProvider>
+		</ErrorBoundary>
 		<Analytics />
 	</React.StrictMode>,
 );

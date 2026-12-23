@@ -1,5 +1,6 @@
 import Capacitor
 import UIKit
+import WebKit
 
 /// The app's web view controller. Registers plugins that live in this app
 /// (rather than in an npm package) with the Capacitor bridge.
@@ -14,6 +15,17 @@ class MainViewController: CAPBridgeViewController {
         bridge?.registerPluginInstance(BiometricLockPlugin())
         bridge?.registerPluginInstance(PushPlugin())
         guard let webView = webView else { return }
+        // The app and iOS versions, for crash reports (utils/crashReport.js).
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        webView.configuration.userContentController.addUserScript(
+            WKUserScript(
+                source: "window.appInfo = { version: '\(version) (\(build))', ios: '\(UIDevice.current.systemVersion)' };",
+                injectionTime: .atDocumentStart,
+                forMainFrameOnly: true
+            )
+        )
         // Overscrolling shows the page's own background colour, never white:
         // the page puts its colour in <meta name="theme-color"> (useTheme.js)
         // and it's copied here whenever the theme changes.
