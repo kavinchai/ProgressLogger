@@ -11,7 +11,7 @@ export default function PrivacyPolicy() {
 			</Link>
 
 			<h1 className="privacy-title">Privacy Policy</h1>
-			<p className="privacy-date">Effective December 22, 2026</p>
+			<p className="privacy-date">Effective December 24, 2026</p>
 
 			<p>
 				This policy explains what Progress Logger collects, why, and the choices
@@ -159,6 +159,13 @@ export default function PrivacyPolicy() {
 				address. All traffic is encrypted with HTTPS.
 			</p>
 
+			<p>
+				The server keeps short activity logs so we can find and fix problems:
+				the time, your username and what you did, sometimes with the value you
+				saved, such as your weight or step count. They&apos;re stored by Railway
+				and erased within 30 days.
+			</p>
+
 			<h2>Keeping and deleting your data</h2>
 			<p>
 				We keep your data while your account exists. Entries you delete stay
@@ -169,7 +176,8 @@ export default function PrivacyPolicy() {
 				<strong>Settings › Account › Delete account</strong>. This immediately
 				and permanently removes your account and everything you logged. Copies
 				in our daily backups are erased when those backups expire, normally
-				after 30 days and never more than 90.
+				after 30 days and never more than 90. Server logs that mention you are
+				erased within 30 days.
 			</p>
 
 			<h2>Children</h2>
