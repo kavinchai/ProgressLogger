@@ -1,5 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { MOBILE_QUERY } from "../hooks/useMediaQuery";
+import { holdPage } from "../native/sheetKeyboard";
 import "./Modal.css";
 
 const DRAG_CLOSE_PX = 80; // drag the sheet down this far to close it
@@ -85,7 +86,13 @@ function animateClose(overlay) {
 export default function Modal({ title, onClose, children, form, grouped }) {
 	const modalRef = useRef(null);
 	const closeButtonRef = useRef(null);
-	const previousActiveElement = useRef(null);
+	// What opened the sheet and where the page was. Read while rendering: an
+	// autoFocus field takes focus, and can scroll the page, before any effect.
+	const [before] = useState(() => ({
+		focused: document.activeElement,
+		scrollY: window.scrollY,
+	}));
+	const autoFocused = useRef(null);
 	const drag = useRef(null); // { startY, y } while a finger is down
 	const [dragY, setDragY] = useState(0);
 	const overlayRef = useRef(null);
@@ -100,17 +107,17 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 			});
 	}, []);
 
-	// Save the element that triggered the modal (for focus restoration)
+	// Set initial focus to the close button, unless a field asked for it with
+	// autoFocus. It's remembered because React's development mode runs this
+	// twice, giving focus back to the page in between.
 	useEffect(() => {
-		previousActiveElement.current = document.activeElement;
+		const { activeElement } = document;
+		if (modalRef.current.contains(activeElement))
+			autoFocused.current = activeElement;
+		(autoFocused.current ?? closeButtonRef.current)?.focus();
 	}, []);
 
-	// Set initial focus to the close button
-	useEffect(() => {
-		if (closeButtonRef.current) {
-			closeButtonRef.current.focus();
-		}
-	}, []);
+	useEffect(() => holdPage(before.scrollY), [before]);
 
 	// Handle Escape key
 	useEffect(() => {
@@ -154,22 +161,18 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 	// Hide body scrollbar and restore focus on close
 	useEffect(() => {
 		document.body.style.overflow = "hidden";
-		const { scrollY } = window;
 		const { pathname } = window.location;
 		return () => {
 			document.body.style.overflow = "";
-			// iOS scrolls the page under the sheet to fit the keyboard in.
+			// Safari scrolls the page under the sheet to fit the keyboard in.
 			if (window.location.pathname === pathname)
-				document.documentElement.scrollTop = scrollY;
+				document.documentElement.scrollTop = before.scrollY;
 			// Restore focus to the element that triggered the modal
-			if (
-				previousActiveElement.current &&
-				typeof previousActiveElement.current.focus === "function"
-			) {
-				previousActiveElement.current.focus();
+			if (before.focused && typeof before.focused.focus === "function") {
+				before.focused.focus();
 			}
 		};
-	}, []);
+	}, [before]);
 
 	// Drag the handle or header down to close, like an iOS sheet. A short
 	// drag springs back.

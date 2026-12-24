@@ -124,7 +124,8 @@ describe("EditExerciseModal", () => {
 				onSaved={onSaved}
 			/>,
 		);
-		await userEvent.type(screen.getByLabelText("Set 1 reps"), "0");
+		await userEvent.clear(screen.getByLabelText("Set 1 reps"));
+		await userEvent.type(screen.getByLabelText("Set 1 reps"), "10");
 		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 
 		await waitFor(() =>
@@ -231,7 +232,8 @@ describe("EditExerciseModal — haptics", () => {
 	it("gives a success tap when the exercise saves", async () => {
 		api.post.mockResolvedValue({});
 		renderModal();
-		await userEvent.type(screen.getByLabelText("Set 1 reps"), "0");
+		await userEvent.clear(screen.getByLabelText("Set 1 reps"));
+		await userEvent.type(screen.getByLabelText("Set 1 reps"), "10");
 		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 		await waitFor(() => expect(tapSuccess).toHaveBeenCalledTimes(1));
 	});
@@ -396,12 +398,14 @@ describe("EditExerciseModal — renaming", () => {
 				},
 			),
 		);
-		await userEvent.type(screen.getByLabelText("Set 1 reps"), "0");
+		await userEvent.clear(screen.getByLabelText("Set 1 reps"));
+		await userEvent.type(screen.getByLabelText("Set 1 reps"), "10");
 		await done();
 		await waitFor(() => expect(onClose).toHaveBeenCalled());
 		expect(api.post).toHaveBeenCalledTimes(2);
 		expect(api.post.mock.calls[1][1]).toMatchObject({
 			exerciseName: "Incline Bench",
+			sets: [{ reps: 10 }, { reps: 8 }],
 		});
 		expect(api.post.mock.calls[1][1]).not.toHaveProperty("renamedFrom");
 	});

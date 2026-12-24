@@ -179,6 +179,15 @@ describe("WeightModal — editing existing entry", () => {
 		expect(screen.getByText(/Edit Weight/)).toBeInTheDocument();
 	});
 
+	it("opens ready to type over the saved weight", async () => {
+		const user = userEvent.setup(); // before it opens, to see it selected
+		render(
+			<WeightModal existing={existing} onClose={onClose} onSaved={onSaved} />,
+		);
+		await user.keyboard("174.8");
+		expect(screen.getByRole("spinbutton")).toHaveValue(174.8);
+	});
+
 	it("pre-fills the weight and keeps the entry's own day", async () => {
 		api.post.mockResolvedValue({});
 		render(

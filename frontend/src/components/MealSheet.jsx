@@ -45,6 +45,14 @@ function bodyFrom(fields, slot) {
 	};
 }
 
+// Return moves to the next box.
+function goToNextBox(e) {
+	if (e.key !== "Enter") return;
+	e.preventDefault();
+	const boxes = [...e.currentTarget.querySelectorAll("input")];
+	boxes[boxes.indexOf(e.target) + 1]?.focus();
+}
+
 /**
  * Add or edit one meal; it saves as you go (useAutoSave). A new meal is
  * created once something's filled in, and later changes update it. Breakfast / Lunch / Dinner (`slot`) get a "Skipped"
@@ -94,12 +102,17 @@ export default function MealSheet({
 				}}
 			>
 				{error && <div className="modal-error">{error}</div>}
-				<fieldset className="sheet-group" disabled={fields.skipped}>
+				<fieldset
+					className="sheet-group"
+					disabled={fields.skipped}
+					onKeyDown={goToNextBox}
+				>
 					{!slot && (
 						<SheetField
 							label="Name"
 							inputLabel="Meal name"
 							placeholder="Snack"
+							enterKeyHint="next"
 							maxLength={50}
 							value={fields.label}
 							onChange={(e) => update({ label: e.target.value })}
@@ -109,6 +122,7 @@ export default function MealSheet({
 						label="What"
 						inputLabel="What you ate"
 						placeholder="Chicken and rice"
+						enterKeyHint="next"
 						maxLength={100}
 						value={fields.name}
 						onChange={(e) => update({ name: e.target.value })}
@@ -117,6 +131,7 @@ export default function MealSheet({
 						label="Where"
 						inputLabel="Restaurant"
 						placeholder="Optional"
+						enterKeyHint="next"
 						maxLength={100}
 						list={restaurantListId}
 						value={fields.restaurant}

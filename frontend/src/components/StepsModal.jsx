@@ -44,6 +44,7 @@ export default function StepsModal({
 				<div className="sheet-group">
 					<SheetField
 						label="Steps"
+						autoFocus
 						type="number"
 						inputMode="numeric"
 						min="0"

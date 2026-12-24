@@ -6,6 +6,7 @@ import { SegmentedControl, Switch } from "./ios/Ios";
 import useWeightUnit from "../hooks/useWeightUnit";
 import { formatDayLabel, localDateStr } from "../utils/date";
 import { errorMessage } from "../utils/errors";
+import { selectAll } from "../utils/selectAll";
 import {
 	hasAddedWeight,
 	isBodyweightExercise,
@@ -72,10 +73,26 @@ const ADD_LABEL = { lift: "+ Set", time: "+ Round", distance: "+ Lap" };
 /** The Body Weight / Added Weight row's height (.st-bw-row's min-height). */
 const SWITCH_ROW_PX = 46;
 
-/** Keeps `sheet` at least `px` tall, never past its own max height. */
+/** Keeps `sheet` at least `px` tall (Modal.css), never past its max height. */
 function holdHeight(sheet, px) {
-	const held = parseFloat(sheet.style.minHeight.replace("min(", "")) || 0;
-	sheet.style.minHeight = `min(${Math.max(px, held)}px, 90vh)`;
+	const held = parseFloat(sheet.style.getPropertyValue("--held")) || 0;
+	sheet.style.setProperty("--held", `${Math.max(px, held)}px`);
+}
+
+/**
+ * How tall the sheet is with the keyboard away: the part of the form it makes
+ * scroll is added, and the bottom padding, which reaches behind it, left out.
+ * Layout height, so a sheet still sliding in isn't measured mid-animation.
+ */
+function heightOf(sheet) {
+	const body = sheet.querySelector(".modal-body");
+	const px = (el, side) => parseFloat(getComputedStyle(el)[side]) || 0;
+	const form = body.firstElementChild.offsetHeight;
+	const shown =
+		body.clientHeight - px(body, "paddingTop") - px(body, "paddingBottom");
+	return (
+		sheet.offsetHeight - px(sheet, "paddingBottom") + Math.max(form - shown, 0)
+	);
 }
 
 /** The box that makes a set count: reps, a hold's time or a distance. */
@@ -203,7 +220,8 @@ export default function SetTable({
 			placeholder:
 				show((empty ? shown(row, field) : row.ghost?.[field]) ?? "") ||
 				(isTime ? "0:00" : "0"),
-			onFocus: () => !row.ticked && setCleared(key),
+			onFocus: (e) =>
+				row.ticked ? selectAll(e.currentTarget) : setCleared(key),
 			onBlur: () => setCleared(null),
 			onChange: (e) => {
 				setCleared(null);
@@ -221,10 +239,10 @@ export default function SetTable({
 	useLayoutEffect(() => {
 		const box = sheet();
 		if (kind !== "distance" || !box) return;
-		const held = box.style.minHeight;
-		box.style.minHeight = "";
-		const natural = box.offsetHeight;
-		box.style.minHeight = held;
+		const held = box.style.getPropertyValue("--held");
+		box.style.removeProperty("--held");
+		const natural = heightOf(box);
+		box.style.setProperty("--held", held);
 		holdHeight(box, natural + SWITCH_ROW_PX);
 	}, [kind]);
 
@@ -234,8 +252,7 @@ export default function SetTable({
 	 */
 	function setKind(next) {
 		const box = sheet();
-		// Layout height, so a sheet still sliding in isn't measured mid-animation.
-		if (box) holdHeight(box, box.offsetHeight);
+		if (box) holdHeight(box, heightOf(box));
 		onChange((prev) => ({ ...prev, kind: next, sets: [blankSet(1)] }));
 	}
 
@@ -520,7 +537,7 @@ function InclineInput({
 	const ref = useRef(null);
 	// Dropping the % loses the selection, so typing would add to the old number.
 	useLayoutEffect(() => {
-		if (typing) ref.current.select();
+		if (typing) selectAll(ref.current);
 	}, [typing]);
 	const percent = (v) => (v && !typing ? `${v}%` : v);
 	return (
@@ -530,9 +547,9 @@ function InclineInput({
 			inputMode="decimal"
 			value={percent(value)}
 			placeholder={percent(placeholder)}
-			onFocus={() => {
+			onFocus={(e) => {
 				setTyping(true);
-				onFocus();
+				onFocus(e);
 			}}
 			onBlur={() => {
 				setTyping(false);
@@ -577,6 +594,7 @@ function BodyWeightMenu({
 						min="0"
 						aria-label="Extra weight"
 						value={extra}
+						onFocus={(e) => selectAll(e.currentTarget)}
 						onChange={(e) => onExtra(e.target.value)}
 					/>
 					{unit}

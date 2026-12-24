@@ -291,6 +291,15 @@ describe("SetTable — editing and deleting last time's sets", () => {
 		expect(weight).toHaveValue(185);
 	});
 
+	it("typing over a number you already logged replaces it", async () => {
+		render(<Harness initial={blank()} lastSets={LAST} />);
+		await userEvent.click(screen.getByRole("button", { name: "Log set 1" }));
+		const weight = screen.getByLabelText("Set 1 weight");
+		await userEvent.click(weight);
+		await userEvent.keyboard("190");
+		expect(weight).toHaveValue(190);
+	});
+
 	it("+ Set's new row holds the numbers of the row above", async () => {
 		render(<Harness initial={blank()} lastSets={LAST} />);
 		await userEvent.click(screen.getByRole("button", { name: "+ Set" }));

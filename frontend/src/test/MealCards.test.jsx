@@ -160,6 +160,18 @@ describe("MealCards — adding and editing in the sheet", () => {
 		);
 	});
 
+	it("Return moves to the next box, and stays in the last one", async () => {
+		setup(null);
+		await userEvent.click(button("Add Breakfast"));
+		await userEvent.click(field("What you ate"));
+		await userEvent.keyboard("Bagel{Enter}Cafe{Enter}350{Enter}12{Enter}");
+		expect(field("What you ate")).toHaveValue("Bagel");
+		expect(field("Restaurant")).toHaveValue("Cafe");
+		expect(field("Calories")).toHaveValue(350);
+		expect(field("Protein (g)")).toHaveValue(12);
+		expect(field("Protein (g)")).toHaveFocus();
+	});
+
 	it("tapping a logged meal opens it filled in, and Done PUTs the change", async () => {
 		setup(logWith([{ ...BREAKFAST, mealLabel: "Dinner", id: 7 }]));
 		await userEvent.click(button("Edit Dinner"));

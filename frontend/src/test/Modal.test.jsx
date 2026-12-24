@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Modal from "../components/Modal";
@@ -252,5 +252,66 @@ describe("Modal — Done sheet (saves as you go)", () => {
 		const onClose = renderDone();
 		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 		expect(onClose).toHaveBeenCalledTimes(1);
+	});
+});
+
+describe("Modal — with a field that asks for the keyboard", () => {
+	it("leaves focus there, and gives it back to what opened the sheet", () => {
+		const opener = document.createElement("button");
+		document.body.append(opener);
+		opener.focus();
+		const { unmount } = render(
+			<Modal title="Weight" onClose={() => {}} form={{ done: true }}>
+				<input aria-label="Weight" autoFocus />
+			</Modal>,
+		);
+		expect(screen.getByRole("textbox")).toHaveFocus();
+		unmount();
+		expect(opener).toHaveFocus();
+		opener.remove();
+	});
+});
+
+// MainViewController.swift is on the other side of these.
+describe("Modal — the iPhone's keyboard", () => {
+	const postMessage = vi.fn();
+	const sheet = (title, children) => (
+		<Modal title={title} onClose={() => {}}>
+			{children}
+		</Modal>
+	);
+
+	beforeEach(() => {
+		postMessage.mockClear();
+		window.webkit = { messageHandlers: { sheet: { postMessage } } };
+	});
+	afterEach(() => {
+		delete window.webkit;
+	});
+
+	it("holds the page still until the last sheet closes", () => {
+		window.scrollY = 240;
+		const day = render(sheet("Day"));
+		window.scrollY = 0;
+		expect(postMessage.mock.calls).toEqual([[240]]);
+		const weight = render(sheet("Weight"));
+		weight.unmount();
+		expect(postMessage).toHaveBeenCalledTimes(1);
+		day.unmount();
+		expect(postMessage).toHaveBeenLastCalledWith(null);
+	});
+
+	it("raises only the sheet being typed in, and puts it back", () => {
+		render(sheet("Day", sheet("Weight", <input aria-label="Weight" />)));
+		const raised = (name) =>
+			screen
+				.getByRole("dialog", { name })
+				.closest(".modal-overlay")
+				.style.getPropertyValue("--keyboard");
+		screen.getByRole("textbox").focus();
+		window.setKeyboardHeight(300);
+		expect([raised("Day"), raised("Weight")]).toEqual(["", "300px"]);
+		window.setKeyboardHeight(0);
+		expect(raised("Weight")).toBe("");
 	});
 });

@@ -192,6 +192,8 @@ export default function EditExerciseModal({
 								inputLabel="Exercise name"
 								type="text"
 								autoComplete="off"
+								autoCorrect="off"
+								autoCapitalize="words"
 								autoFocus
 								value={newName}
 								onChange={(e) => setNewName(e.target.value)}

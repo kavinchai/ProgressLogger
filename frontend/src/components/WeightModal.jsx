@@ -66,6 +66,7 @@ export default function WeightModal({
 				<div className="sheet-group">
 					<SheetField
 						label="Weight"
+						autoFocus
 						type="number"
 						inputMode="decimal"
 						step="any"

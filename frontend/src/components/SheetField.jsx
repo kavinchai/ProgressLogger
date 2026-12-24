@@ -1,6 +1,9 @@
+import { selectAll } from "../utils/selectAll";
+
 /**
  * One row of a form sheet's grouped box: the label on the left, the value
- * typed on the right (with an optional unit), like iOS Settings.
+ * typed on the right (with an optional unit), like iOS Settings. Tapping a
+ * number selects it, ready to type over.
  */
 export default function SheetField({ label, inputLabel, unit, ...input }) {
 	return (
@@ -9,6 +12,7 @@ export default function SheetField({ label, inputLabel, unit, ...input }) {
 			<input
 				className="sheet-field-input"
 				aria-label={inputLabel ?? label}
+				onFocus={(e) => input.type === "number" && selectAll(e.currentTarget)}
 				{...input}
 			/>
 			{unit && (

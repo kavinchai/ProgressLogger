@@ -7,6 +7,8 @@
 	justify-content: center;
 	z-index: 500;
 	padding: 20px;
+	/* The iPhone keyboard's height, set by sheetKeyboard.js while it's open. */
+	padding-bottom: calc(20px + var(--keyboard, 0px));
 	animation: modalFadeIn 150ms ease;
 }
 
@@ -42,7 +44,9 @@
 	box-shadow: var(--shadow-xl);
 	width: 100%;
 	max-width: 440px;
-	max-height: calc(100vh - 40px);
+	max-height: calc(100vh - 40px - var(--keyboard, 0px));
+	/* --held: SetTable.jsx keeps the sheet from shrinking. */
+	min-height: min(var(--held, 0px), 100vh - 40px - var(--keyboard, 0px));
 	display: flex;
 	flex-direction: column;
 	font-family: var(--font);
@@ -285,15 +289,19 @@ fieldset.sheet-group:disabled {
 	.modal-box {
 		max-width: 100%;
 		max-height: 90vh;
+		min-height: min(var(--held, 0px) + env(safe-area-inset-bottom, 0px), 90vh);
 		border-radius: var(--radius-xl) var(--radius-xl) 0 0;
 		border-bottom: none;
-		padding-bottom: env(safe-area-inset-bottom, 0px);
+		/* The sheet reaches down behind the keyboard. */
+		padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--keyboard, 0px));
 		/* A plain cubic-bezier on purpose, not a --spring-* token: iOS can only
 		   run cubic-bezier slides off the main thread, so a linear() spring
 		   stutters while the sheet's contents render. */
 		animation: modalSheetUp 280ms cubic-bezier(0.32, 0.72, 0, 1);
 		/* Springs back after a short drag (see Modal.jsx). */
-		transition: transform 200ms ease;
+		transition:
+			transform 200ms ease,
+			padding-bottom 250ms cubic-bezier(0.32, 0.72, 0, 1);
 	}
 
 	/* Header and handle are the drag area; stop the page scrolling under it. */

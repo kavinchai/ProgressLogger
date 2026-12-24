@@ -182,6 +182,8 @@ export default function ExerciseListEditor({
 											type="text"
 											placeholder="Exercise name"
 											aria-label="Exercise name"
+											autoCorrect="off"
+											autoCapitalize="words"
 											value={ex.exerciseName}
 											onChange={(e) => {
 												updateExerciseName(exerciseIndex, e.target.value);

@@ -66,6 +66,13 @@ describe("WorkoutBuilderModal — exercise management", () => {
 		expect(name).toHaveFocus();
 	});
 
+	it("the name is typed as is: no autocorrect, and a capital on each word", () => {
+		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
+		const name = screen.getByLabelText("Exercise name");
+		expect(name).toHaveAttribute("autocorrect", "off");
+		expect(name).toHaveAttribute("autocapitalize", "words");
+	});
+
 	it("[+ set] adds a second set row to an exercise", async () => {
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
 

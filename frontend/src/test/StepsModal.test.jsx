@@ -46,6 +46,13 @@ describe("StepsModal", () => {
 		expect(screen.getByLabelText("Steps")).toHaveValue(8000);
 	});
 
+	it("opens ready to type over the saved steps", async () => {
+		const user = userEvent.setup(); // before it opens, to see it selected
+		renderModal({ existing: { id: 3, logDate: "2026-01-03", steps: 8000 } });
+		await user.keyboard("9100");
+		expect(screen.getByLabelText("Steps")).toHaveValue(9100);
+	});
+
 	it("Save POSTs the steps, taps, refreshes and closes", async () => {
 		api.post.mockResolvedValue({});
 		renderModal();
@@ -100,12 +107,13 @@ describe("StepsModal", () => {
 	it("saves an existing entry on its own day", async () => {
 		api.post.mockResolvedValue({});
 		renderModal({ existing: { id: 3, logDate: "2026-01-03", steps: 8000 } });
-		await userEvent.type(screen.getByLabelText("Steps"), "5");
+		await userEvent.clear(screen.getByLabelText("Steps"));
+		await userEvent.type(screen.getByLabelText("Steps"), "8500");
 		await userEvent.click(screen.getByRole("button", { name: "Done" }));
 		await waitFor(() =>
 			expect(api.post).toHaveBeenCalledWith("/steps", {
 				logDate: "2026-01-03",
-				steps: 80005,
+				steps: 8500,
 			}),
 		);
 	});
