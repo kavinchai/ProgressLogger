@@ -250,7 +250,6 @@
 	width: 100%;
 	height: 100%;
 	transform: rotate(-90deg);
-	transition: opacity 250ms ease;
 }
 .hcal-track,
 .hcal-fill {
@@ -318,8 +317,10 @@
 	border-radius: 50%;
 	background: var(--c-workout);
 }
-.is-week .hcal-rings,
-.is-week .hcal-meta {
+/* Only the week that stays: the others fade as whole rows. Fading every day's
+   rings (42 drawings) stalled the switch. */
+.is-week .is-selected .hcal-rings,
+.is-week .is-selected .hcal-meta {
 	opacity: 0;
 }
 

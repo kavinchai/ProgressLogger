@@ -119,13 +119,6 @@ vi.mock("../components/EditExerciseModal", () => ({
 		</div>
 	),
 }));
-vi.mock("../components/DayInfoModal", () => ({
-	default: ({ existing, onClose }) => (
-		<div data-testid="dayinfo-modal" data-existing-id={existing?.id ?? ""}>
-			<button onClick={onClose}>modal-close</button>
-		</div>
-	),
-}));
 vi.mock("../components/MealCards", () => ({
 	default: ({ nutritionEntry, getOrCreateNutritionLogId }) => (
 		<div data-testid="meal-cards" data-log-id={nutritionEntry?.id ?? ""}>
@@ -784,15 +777,6 @@ describe("Today — opening modals", () => {
 		}
 	});
 
-	it("Edit day (••• menu) opens DayInfoModal with the existing nutrition entry", async () => {
-		setup({ nutrition: [NUTRITION_ENTRY] });
-		render(<Today />);
-		await chooseFromMenu("More actions for nutrition", "Edit Day");
-		const modal = screen.getByTestId("dayinfo-modal");
-		expect(modal).toBeInTheDocument();
-		expect(modal.dataset.existingId).toBe("5");
-	});
-
 	it("meal boxes can create today's nutrition log when none exists", async () => {
 		api.post.mockResolvedValue({ data: { id: 99 } });
 		setup();
@@ -852,23 +836,6 @@ describe("Today — delete actions", () => {
 		await waitFor(() => {
 			expect(api.delete).toHaveBeenCalledWith("/workouts/10");
 			expect(refetchWorkouts).toHaveBeenCalledTimes(1);
-		});
-	});
-
-	it("Delete day calls DELETE /nutrition/{id} and refetches nutrition", async () => {
-		api.delete.mockResolvedValue({});
-		const STEP_ENTRY = { id: 20, logDate: TODAY, steps: 8000 };
-		const { refetchNutrition } = setup({
-			nutrition: [NUTRITION_ENTRY],
-			steps: [STEP_ENTRY],
-		});
-		render(<Today />);
-
-		await chooseFromMenu("More actions for nutrition", "Delete Nutrition Log");
-
-		await waitFor(() => {
-			expect(api.delete).toHaveBeenCalledWith("/nutrition/5");
-			expect(refetchNutrition).toHaveBeenCalledTimes(1);
 		});
 	});
 

@@ -117,6 +117,8 @@
 		0 3px 8px rgba(0, 0, 0, 0.12),
 		0 3px 1px rgba(0, 0, 0, 0.04);
 	transition: transform var(--spring-segment-ms) var(--spring-segment);
+	/* Its own layer all along, so a tap slides it without redrawing the sheet. */
+	will-change: transform;
 }
 
 /* Inset grouped list */

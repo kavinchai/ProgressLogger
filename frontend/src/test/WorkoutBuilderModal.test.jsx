@@ -17,6 +17,7 @@ vi.mock("../components/WorkoutBuilderModal.css", () => ({}));
 vi.mock("../components/Modal.css", () => ({}));
 vi.mock("../native/haptics", () => ({
 	tapSuccess: vi.fn(),
+	tapSelection: vi.fn(),
 	tapDelete: vi.fn(),
 }));
 
@@ -116,6 +117,20 @@ describe("WorkoutBuilderModal — autocomplete suggestions", () => {
 		await userEvent.click(screen.getByText("Squat"));
 
 		expect(screen.getByDisplayValue("Squat")).toBeInTheDocument();
+	});
+
+	it("picking what it logs keeps the keyboard on the name and closes the list", async () => {
+		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
+		const name = screen.getByLabelText("Exercise name");
+		await userEvent.type(name, "Bench");
+		await screen.findByText("Bench Press");
+		await userEvent.click(screen.getByRole("button", { name: "Distance" }));
+		expect(screen.getByRole("button", { name: "Distance" })).toHaveAttribute(
+			"aria-pressed",
+			"true",
+		);
+		expect(name).toHaveFocus();
+		expect(screen.queryByText("Bench Press")).not.toBeInTheDocument();
 	});
 
 	it("suggestions disappear after selecting one", async () => {

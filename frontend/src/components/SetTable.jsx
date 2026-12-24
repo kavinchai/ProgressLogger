@@ -295,6 +295,12 @@ export default function SetTable({
 				value={kind}
 				onChange={setKind}
 				className="st-kind"
+				// Typing the name: the keyboard stays, instead of folding away and
+				// moving the sheet under the tap.
+				onMouseDown={(e) => {
+					if (!tableRef.current.contains(document.activeElement))
+						e.preventDefault();
+				}}
 			/>
 			<div className="st-head" aria-hidden="true">
 				{/* Runs and holds are rarely more than one or two sets: no number column. */}

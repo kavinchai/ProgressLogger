@@ -19,8 +19,9 @@ const inApp = () => document.documentElement.classList.contains("ios-app");
 // A sideways trackpad swipe pages after this much travel, once per gesture.
 const WHEEL_DISTANCE = 60;
 const WHEEL_GAP_MS = 200;
-// Rows that swipe to delete keep their own gesture.
-const OWN_GESTURE = ".swipe-row-main, [data-no-page-swipe]";
+// Rows that swipe to delete keep their own gesture, and a sheet over the page
+// doesn't move it.
+const OWN_GESTURE = ".swipe-row-main, .modal-overlay, [data-no-page-swipe]";
 const TYPING = "input, textarea, select, [contenteditable='true']";
 
 /**
@@ -193,11 +194,10 @@ export default function useSwipe({
 		onPointerDown,
 		onWheel,
 		onTouchStart(e) {
-			// Rows that swipe to delete keep their own gesture, and touches in
-			// sheets or menus (portals, outside this element) don't count.
+			// Touches in menus (portals, outside this element) don't count either.
 			if (
 				!e.currentTarget.contains(e.target) ||
-				e.target.closest?.(".swipe-row-main, [data-no-page-swipe]")
+				e.target.closest?.(OWN_GESTURE)
 			) {
 				start.current = null;
 				return;
@@ -227,6 +227,12 @@ export default function useSwipe({
 			if (s.axis !== "x") return;
 			const blocked = (dx < 0 && !canLeft) || (dx > 0 && !canRight);
 			slide(e.currentTarget, blocked ? dx / 3 : dx, 0);
+		},
+		// iOS took over the touch (going home, a call): put the page back.
+		onTouchCancel(e) {
+			if (!start.current) return;
+			start.current = null;
+			if (!reducedMotion()) slide(e.currentTarget, 0, SPRING_IN);
 		},
 		onTouchEnd(e) {
 			const s = start.current;

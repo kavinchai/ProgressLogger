@@ -23,7 +23,17 @@ export function tapLight() {
 	play(() => Haptics.impact({ style: ImpactStyle.Light }));
 }
 
+// Getting the motor ready is slow, so once is enough: each tick readies the next.
+let ready;
+
 /** A choice changed (segments, switches, chips), or a swipe hit the end. */
 export function tapSelection() {
-	play(() => Haptics.selectionStart().then(() => Haptics.selectionChanged()));
+	play(async () => {
+		try {
+			await (ready ??= Haptics.selectionStart());
+			await Haptics.selectionChanged();
+		} catch {
+			ready = null; // Try again next time.
+		}
+	});
 }

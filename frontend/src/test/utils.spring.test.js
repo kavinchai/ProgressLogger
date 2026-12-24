@@ -1,4 +1,8 @@
 import { describe, expect, it, afterEach, vi } from "vitest";
+
+const platform = vi.hoisted(() => ({ ios: false }));
+vi.mock("../native/platform", () => ({ isIOSApp: () => platform.ios }));
+
 import {
 	SPRINGS,
 	FALLBACK,
@@ -74,11 +78,24 @@ describe("installSpringTokens", () => {
 });
 
 describe("springEasing", () => {
-	afterEach(() => delete window.CSS);
+	afterEach(() => {
+		delete window.CSS;
+		platform.ios = false;
+	});
 
 	it("falls back to a cubic-bezier where linear() isn't supported", () => {
 		window.CSS = { supports: () => false };
 		expect(springEasing("snappy").easing).toBe(FALLBACK.snappy);
+	});
+
+	it("uses the cubic-beziers in the iPhone app, which can't run linear() smoothly", () => {
+		window.CSS = { supports: () => true };
+		platform.ios = true;
+		expect(springEasing("snappy").easing).toBe(FALLBACK.snappy);
+		installSpringTokens();
+		expect(
+			document.documentElement.style.getPropertyValue("--spring-segment"),
+		).toBe("");
 	});
 
 	it("matches the fallback durations in variables.css", () => {

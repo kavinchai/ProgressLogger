@@ -1,3 +1,5 @@
+import { isIOSApp } from "../native/platform";
+
 /**
  * Apple-style springs for CSS and the Web Animations API.
  *
@@ -42,14 +44,20 @@ export function springCurve({ response, damping }) {
 	};
 }
 
+// iOS only runs cubic-bezier animations off the main thread: a linear() one
+// stutters while the tap that started it is still being drawn. So the iPhone
+// app, like browsers without linear(), uses the close cubic-beziers instead.
+const runsExactCurves = () =>
+	!isIOSApp() &&
+	Boolean(window.CSS?.supports?.("transition-timing-function", "linear(0, 1)"));
+
 /**
  * Puts each spring on :root as --spring-<name> (the curve) and
- * --spring-<name>-ms (its duration). Browsers without linear() (before
- * iOS 17.2) keep the cubic-bezier fallbacks from variables.css.
+ * --spring-<name>-ms (its duration), or leaves the cubic-beziers from
+ * variables.css.
  */
 export function installSpringTokens(root = document.documentElement) {
-	if (!window.CSS?.supports?.("transition-timing-function", "linear(0, 1)"))
-		return;
+	if (!runsExactCurves()) return;
 	for (const [name, spring] of Object.entries(SPRINGS)) {
 		const { easing, duration } = springCurve(spring);
 		root.style.setProperty(`--spring-${name}`, easing);
@@ -60,16 +68,12 @@ export function installSpringTokens(root = document.documentElement) {
 /** The same curve for element.animate() / inline styles, with a fallback. */
 export function springEasing(name) {
 	const { easing, duration } = springCurve(SPRINGS[name]);
-	const supported = window.CSS?.supports?.(
-		"transition-timing-function",
-		"linear(0, 1)",
-	);
-	return supported
+	return runsExactCurves()
 		? { easing, duration }
 		: { easing: FALLBACK[name], duration };
 }
 
-// Close cubic-bezier shapes for browsers without linear().
+// Close cubic-bezier shapes (see runsExactCurves).
 export const FALLBACK = {
 	snappy: "cubic-bezier(0.2, 1.08, 0.4, 1)",
 	standard: "cubic-bezier(0.25, 1, 0.3, 1)",

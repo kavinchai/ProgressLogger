@@ -7,6 +7,7 @@ vi.mock("../native/haptics", () => ({
 }));
 
 import useSwipe from "../hooks/useSwipe";
+import Modal from "../components/Modal";
 import { tapLight, tapSelection } from "../native/haptics";
 
 function Pager(props) {
@@ -84,6 +85,44 @@ describe("useSwipe — flick", () => {
 			[212, 8],
 		]);
 		expect(onRight).not.toHaveBeenCalled();
+	});
+});
+
+describe("useSwipe — touches that aren't a page swipe", () => {
+	it("goes back in place when iOS takes over the touch (leaving the app)", () => {
+		const onLeft = vi.fn();
+		render(<Pager onLeft={onLeft} />);
+		const el = screen.getByTestId("pager");
+		fireEvent.touchStart(el, { touches: [{ clientX: 200, clientY: 300 }] });
+		fireEvent.touchMove(el, { touches: [{ clientX: 80, clientY: 300 }] });
+		expect(el.style.transform).toBe("translateX(-120px)");
+		fireEvent.touchCancel(el, {
+			changedTouches: [{ clientX: 80, clientY: 300 }],
+		});
+		act(() => vi.runAllTimers());
+		expect(el.style.transform).toBe("");
+		expect(onLeft).not.toHaveBeenCalled();
+	});
+
+	it("leaves the page still when the swipe is on a sheet over it", () => {
+		const onLeft = vi.fn();
+		const SheetPager = (props) => (
+			<div data-testid="pager" {...useSwipe(props)}>
+				<Modal title="Weight" onClose={() => {}}>
+					sheet
+				</Modal>
+			</div>
+		);
+		render(<SheetPager onLeft={onLeft} />);
+		const sheet = screen.getByText("sheet");
+		fireEvent.touchStart(sheet, { touches: [{ clientX: 200, clientY: 300 }] });
+		fireEvent.touchMove(sheet, { touches: [{ clientX: 80, clientY: 300 }] });
+		expect(screen.getByTestId("pager").style.transform).toBe("");
+		fireEvent.touchEnd(sheet, {
+			changedTouches: [{ clientX: 80, clientY: 300 }],
+		});
+		act(() => vi.runAllTimers());
+		expect(onLeft).not.toHaveBeenCalled();
 	});
 });
 

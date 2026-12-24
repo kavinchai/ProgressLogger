@@ -4,7 +4,6 @@ import { useDayActions } from "../hooks/useDayActions";
 import useWeightUnit from "../hooks/useWeightUnit";
 import WeightModal from "./WeightModal";
 import StepsModal from "./StepsModal";
-import DayInfoModal from "./DayInfoModal";
 import MealCards from "./MealCards";
 import WorkoutBuilderModal from "./WorkoutBuilderModal";
 import EditExerciseModal from "./EditExerciseModal";
@@ -61,10 +60,8 @@ export default function DayDetail({
 	const [modal, setModal] = useState(null);
 	const [editExercise, setEditExercise] = useState(null);
 	const [workoutMenuOpen, setWorkoutMenuOpen] = useState(false);
-	const [nutritionMenuOpen, setNutritionMenuOpen] = useState(false);
 	const deleteWithUndo = useDeleteWithUndo();
 	const workoutLongPress = useLongPress(() => setWorkoutMenuOpen(true));
-	const nutritionLongPress = useLongPress(() => setNutritionMenuOpen(true));
 
 	// New exercises go into the day's first session (the merged entry's id).
 	const firstSession = workoutEntry && {
@@ -339,10 +336,7 @@ export default function DayDetail({
 
 			{/* NUTRITION */}
 			<div className="section-box">
-				<div
-					className="section-header"
-					{...(nutritionEntry && nutritionLongPress)}
-				>
+				<div className="section-header">
 					<span className="section-title">Nutrition</span>
 					<div className="btn-actions">
 						{meals.length > 0 && (
@@ -350,25 +344,6 @@ export default function DayDetail({
 								{(nutritionEntry.totalCalories ?? 0).toLocaleString()} kcal ·{" "}
 								{nutritionEntry.totalProtein ?? 0} g
 							</span>
-						)}
-						{nutritionEntry && (
-							<MoreMenu
-								label="More actions for nutrition"
-								open={nutritionMenuOpen}
-								onOpenChange={setNutritionMenuOpen}
-								items={[
-									{ label: "Edit Day", onSelect: () => setModal("dayinfo") },
-									{
-										label: "Delete Nutrition Log",
-										destructive: true,
-										onSelect: remove(
-											() => api.delete(`/nutrition/${nutritionEntry.id}`),
-											"Nutrition log deleted",
-											onRefetchN,
-										),
-									},
-								]}
-							/>
 						)}
 					</div>
 				</div>
@@ -402,14 +377,6 @@ export default function DayDetail({
 					existing={stepEntry ?? null}
 					onClose={close}
 					onSaved={onRefetchS}
-				/>
-			)}
-			{modal === "dayinfo" && (
-				<DayInfoModal
-					prefillDate={date}
-					existing={nutritionEntry}
-					onClose={close}
-					onSaved={onRefetchN}
 				/>
 			)}
 			{modal === "workout" && (

@@ -243,7 +243,10 @@ export default function ExerciseListEditor({
 
 								<SetTable
 									exercise={ex}
-									onChange={(update) => updateExercise(exerciseIndex, update)}
+									onChange={(update) => {
+										setSuggestionFor(null);
+										updateExercise(exerciseIndex, update);
+									}}
 									lastSets={lastSetsFor(ex.exerciseName)}
 									bodyWeight={bodyWeight}
 									date={date}

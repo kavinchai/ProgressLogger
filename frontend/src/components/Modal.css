@@ -288,12 +288,21 @@ fieldset.sheet-group:disabled {
 
 	.modal-box {
 		max-width: 100%;
-		max-height: 90vh;
-		min-height: min(var(--held, 0px) + env(safe-area-inset-bottom, 0px), 90vh);
-		border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-		border-bottom: none;
+		/* iOS draws a rounded sheet quickly only when all four corners match and
+		   it has no shadow. So the bottom corners are rounded too, and sit
+		   --below the edge of the screen. */
+		--below: var(--radius-xl);
+		margin-bottom: calc(-1 * var(--below));
+		box-shadow: none;
+		max-height: calc(90vh + var(--below));
+		min-height: calc(
+			min(var(--held, 0px) + env(safe-area-inset-bottom, 0px), 90vh) +
+				var(--below)
+		);
 		/* The sheet reaches down behind the keyboard. */
-		padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--keyboard, 0px));
+		padding-bottom: calc(
+			max(env(safe-area-inset-bottom, 0px), var(--keyboard, 0px)) + var(--below)
+		);
 		/* A plain cubic-bezier on purpose, not a --spring-* token: iOS can only
 		   run cubic-bezier slides off the main thread, so a linear() spring
 		   stutters while the sheet's contents render. */

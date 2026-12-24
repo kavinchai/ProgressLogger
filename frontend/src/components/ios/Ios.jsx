@@ -94,7 +94,14 @@ export function PageHeader({
 }
 
 /** iOS segmented control: a gray track with a lighter selected segment. */
-export function SegmentedControl({ label, options, value, onChange, className = "" }) {
+export function SegmentedControl({
+	label,
+	options,
+	value,
+	onChange,
+	className = "",
+	...rest
+}) {
 	const selected = options.findIndex((o) => o.value === value);
 	return (
 		<div
@@ -102,6 +109,7 @@ export function SegmentedControl({ label, options, value, onChange, className = 
 			role="group"
 			aria-label={label}
 			style={{ "--seg-n": options.length, "--seg-i": selected }}
+			{...rest}
 		>
 			{selected >= 0 && <span className="ios-seg-thumb" aria-hidden="true" />}
 			{options.map((o) => (

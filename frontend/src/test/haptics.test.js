@@ -77,6 +77,21 @@ describe("selection tick", () => {
 		expect(haptics.selectionStart).toHaveBeenCalledTimes(1);
 	});
 
+	it("gets the phone ready once, not before every tick", async () => {
+		vi.resetModules();
+		const { tapSelection: tap } = await import("../native/haptics");
+		haptics.selectionStart.mockRejectedValueOnce(new Error("busy"));
+		tap();
+		await new Promise((done) => setTimeout(done));
+		haptics.selectionStart.mockClear();
+		// The first try failed, so the next tap gets it ready again.
+		for (let i = 0; i < 3; i++) tap();
+		await vi.waitFor(() =>
+			expect(haptics.selectionChanged).toHaveBeenCalledTimes(3),
+		);
+		expect(haptics.selectionStart).toHaveBeenCalledTimes(1);
+	});
+
 	it("does nothing in a browser", async () => {
 		platform.native = false;
 		platform.name = "web";

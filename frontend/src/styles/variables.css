@@ -79,7 +79,7 @@
 	--transition-fast: 120ms ease;
 
 	/* ── Springs (utils/spring.js swaps in the exact curves where the browser
-	   has linear(); these are close fallbacks for older iPhones) ── */
+	   has linear(); the iPhone app keeps these close cubic-beziers) ── */
 	--spring-snappy: cubic-bezier(0.2, 1.08, 0.4, 1);
 	--spring-snappy-ms: 336ms;
 	--spring-standard: cubic-bezier(0.25, 1, 0.3, 1);

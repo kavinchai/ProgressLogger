@@ -198,7 +198,6 @@ WorkoutApp/
 │       │   ├── ExerciseListEditor.jsx
 │       │   ├── MealCards.jsx + .css
 │       │   ├── WeightModal.jsx
-│       │   ├── DayInfoModal.jsx
 │       │   ├── ConfirmDeleteModal.jsx
 │       │   └── DayDetail.jsx
 │       ├── pages/
@@ -236,7 +235,6 @@ WorkoutApp/
 │           ├── Community.test.jsx
 │           ├── SharedCalendar.test.jsx
 │           ├── Modal.test.jsx
-│           ├── DayInfoModal.test.jsx
 │           ├── EditExerciseModal.test.jsx
 │           ├── MealCards.test.jsx
 │           ├── WeightModal.test.jsx

@@ -46,9 +46,6 @@ vi.mock("../components/StepsModal", () => ({
 		</div>
 	),
 }));
-vi.mock("../components/DayInfoModal", () => ({
-	default: () => <div data-testid="dayinfo-modal" />,
-}));
 vi.mock("../components/MealCards", () => ({
 	default: ({ nutritionEntry, getOrCreateNutritionLogId }) => (
 		<div
@@ -368,9 +365,9 @@ describe("DayDetail — tap, swipe and ••• menus", () => {
 		);
 	});
 
-	it("deletes steps, the workout, an exercise and the nutrition log", async () => {
+	it("deletes steps, the workout and an exercise", async () => {
 		api.delete.mockResolvedValue({});
-		const { onRefetchS, onRefetchWo, onRefetchN } = renderWith();
+		const { onRefetchS, onRefetchWo } = renderWith();
 
 		await chooseFromMenu("More actions for Steps", "Delete");
 		await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/steps/98"));
@@ -388,19 +385,10 @@ describe("DayDetail — tap, swipe and ••• menus", () => {
 			expect(api.delete).toHaveBeenCalledWith("/workouts/10"),
 		);
 		expect(onRefetchWo).toHaveBeenCalled();
-
-		await chooseFromMenu("More actions for nutrition", "Delete Nutrition Log");
-		await waitFor(() =>
-			expect(api.delete).toHaveBeenCalledWith("/nutrition/7"),
-		);
-		expect(onRefetchN).toHaveBeenCalled();
 	});
 
-	it("opens Edit day and Rename from the menus", async () => {
+	it("opens Rename from the workout menu", async () => {
 		renderWith();
-		await chooseFromMenu("More actions for nutrition", "Edit Day");
-		expect(screen.getByTestId("dayinfo-modal")).toBeInTheDocument();
-
 		await chooseFromMenu("More actions for workout", "Rename");
 		expect(setRenamingSession).toHaveBeenCalledWith(true);
 		expect(setRenameValue).toHaveBeenCalledWith("Push");
