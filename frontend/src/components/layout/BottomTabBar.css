@@ -24,12 +24,6 @@
        address-bar collapse. */
 		transform: translateZ(0);
 		will-change: transform;
-		transition: transform var(--spring-standard-ms) var(--spring-standard);
-	}
-
-	/* Scrolling down with a finger tucks the bar away (BottomTabBar.jsx). */
-	.bottom-tab-bar.is-tucked {
-		transform: translate3d(0, 100%, 0);
 	}
 
 	.bottom-tab-link {
