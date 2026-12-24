@@ -1,6 +1,7 @@
 package com.kavin.fitness.e2e.tests;
 
 import com.kavin.fitness.e2e.pages.HistoryPage;
+import com.kavin.fitness.e2e.pages.TodayPage;
 import com.kavin.fitness.e2e.support.BaseTest;
 import com.kavin.fitness.e2e.support.TestApiClient;
 import org.testng.annotations.AfterClass;
@@ -14,8 +15,8 @@ import java.util.Locale;
 /**
  * The History calendar at phone width (390×844): the titles fit on one line,
  * the week chart can be swiped and tapped, tapping a day opens it in a bottom
- * sheet (dragged down to close), and the month fits on screen with no
- * scrolling.
+ * sheet (dragged down to close), the month fits on screen with no scrolling,
+ * and dates fit inside their rings.
  */
 public class HistoryMobileTest extends BaseTest {
     private HistoryPage history;
@@ -175,6 +176,27 @@ public class HistoryMobileTest extends BaseTest {
     }
 
     @Test(priority = 7)
+    public void dateFitsInsideItsRings() {
+        step("open /history/total at phone width with all three rings on");
+        history.openTotal(baseUrl);
+        history.toggleChip("Steps");
+        history.waitForRing(todayDate, "steps");
+        double inHistory = history.dayNumberClearance(todayDate);
+        history.toggleChip("Steps");
+        history.waitForNoRing(todayDate, "steps");
+
+        step("open Today's week strip");
+        navigateToToday();
+        double onToday = new TodayPage(page).weekStripDateClearance();
+
+        step("verify a two-digit date doesn't touch the inner ring on either page");
+        if (inHistory < 1 || onToday < 1) {
+            throw new AssertionError("Expected at least 1px between the date and its inner ring, got "
+                    + inHistory + "px in History and " + onToday + "px on Today");
+        }
+    }
+
+    @Test(priority = 8)
     public void weightSharesTheFirstRowOfTheDayCard() {
         step("open /history/total at phone width");
         history.openTotal(baseUrl);

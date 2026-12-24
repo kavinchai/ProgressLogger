@@ -190,6 +190,36 @@ public class HistoryPage {
                         + " }")).doubleValue();
     }
 
+    /** Room between a two-digit date and its innermost ring, see {@link #dateClearance}. */
+    public double dayNumberClearance(String isoDate) {
+        return dateClearance(day(isoDate).locator(".hcal-num"));
+    }
+
+    /**
+     * Pixels between the corners of a two-digit date and the innermost ring
+     * around it, negative when they overlap. Measures "28" in the number's own
+     * font, so the answer is the same on every day of the month.
+     */
+    static double dateClearance(Locator number) {
+        number.waitFor();
+        return ((Number) number.evaluate(
+                "async el => {"
+                        + " await document.fonts.ready;"
+                        + " const svg = el.parentElement.querySelector('svg');"
+                        + " const ring = svg.querySelector('g:last-child circle');"
+                        + " const inner = (ring.r.baseVal.value"
+                        + "   - parseFloat(getComputedStyle(ring).strokeWidth) / 2)"
+                        + "   * svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;"
+                        + " const font = getComputedStyle(el);"
+                        + " const text = document.createElement('canvas').getContext('2d');"
+                        + " text.font = `${font.fontWeight} ${font.fontSize} ${font.fontFamily}`;"
+                        + " const m = text.measureText('28');"
+                        + " return inner - Math.hypot("
+                        + "   (m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 2,"
+                        + "   (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent) / 2);"
+                        + " }")).doubleValue();
+    }
+
     /** True when the day card's tiles named here all sit on its first row. */
     public boolean areTilesOnFirstRow(String... labels) {
         page.locator(".hcal-card .hcal-tile").first().waitFor();

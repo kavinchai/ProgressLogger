@@ -74,6 +74,12 @@ public class TodayPage {
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Back to Today")).click();
     }
 
+    /** Room between a two-digit date and its innermost ring in the week strip, in pixels. */
+    public double weekStripDateClearance() {
+        return HistoryPage.dateClearance(
+                page.locator(".week-strip-day[aria-current='date'] .week-strip-num"));
+    }
+
     // ── Weight ───────────────────────────────────────────────────────────────
 
     public void clickAddWeight() {

@@ -1,7 +1,8 @@
 import { ringProgress } from "../utils/history";
 
-// Ring radii in a 44 × 44 box, outermost first (see GOAL_METRICS).
-const RADII = [20, 15.5, 11];
+// Ring radii in a 44 × 44 box, outermost first (see GOAL_METRICS). With the
+// 3-wide stroke they leave room for a two-digit date inside.
+const RADII = [20.5, 17, 13.5];
 
 /** A day's goal rings, filled toward each goal (History calendar, Today's week). */
 export default function DayRings({ metrics, row, goalFor }) {
