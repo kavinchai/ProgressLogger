@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import api from "../api";
 import { errorMessage } from "../utils/errors";
 import { tapDelete, tapSuccess } from "../native/haptics";
@@ -6,9 +6,15 @@ import Modal from "./Modal";
 import useAutoSave from "../hooks/useAutoSave";
 import useWeightUnit from "../hooks/useWeightUnit";
 import SetTable from "./SetTable";
+import SheetField from "./SheetField";
 import TypoCheck from "./TypoCheck";
-import { exercisesToForm, exercisesToPayload } from "../utils/workout";
+import {
+	canonicalExerciseName,
+	exercisesToForm,
+	exercisesToPayload,
+} from "../utils/workout";
 import { findLiftTypo, replaceWeight } from "../utils/typo";
+import { savedName, withoutExercise } from "../utils/pendingChanges";
 import "./WorkoutBuilderModal.css";
 
 /**
@@ -35,6 +41,21 @@ export default function EditExerciseModal({
 	const [exercise, setExercise] = useState(
 		() => exercisesToForm([{ exerciseName, sets: exerciseSets }], unit)[0],
 	);
+	// The name it's saved under, and what's typed after Rename Exercise (null
+	// before). The sets keep the kind and units of the name it opened with.
+	const savedAs = useRef(exerciseSets[0]?.exerciseName ?? exerciseName);
+	const [newName, setNewName] = useState(null);
+	const others = withoutExercise(workouts, sessionId, savedAs.current);
+	const typedName = newName?.trim();
+	const name =
+		typedName && typedName !== savedAs.current
+			? savedName(typedName, others)
+			: savedAs.current;
+	const taken = others
+		.find((w) => w.id === sessionId)
+		?.exerciseSets.some(
+			(s) => s.exerciseName.toLowerCase() === name.toLowerCase(),
+		);
 	const [err, setErr] = useState("");
 	const [saving, setSaving] = useState(false);
 	const [deletePhase, setDeletePhase] = useState(null); // null | 'confirm' | 'deleted' | 'undoing' | 'undone'
@@ -55,17 +76,20 @@ export default function EditExerciseModal({
 		kept,
 	});
 	const auto = useAutoSave({
-		values: exercise,
-		hold: Boolean(typo),
+		values: { exercise, name },
+		hold: Boolean(typo) || taken,
 		unsaved,
 		ready: Boolean(payload) && (!deletePhase || deletePhase === "confirm"),
 		save: async () => {
+			const from = savedAs.current;
 			await api.post(`/workouts/${sessionId}/exercises`, {
-				exerciseName,
+				exerciseName: name,
+				...(name !== from && { renamedFrom: from }),
 				sets: payload.sets,
 			});
+			savedAs.current = name;
 			tapSuccess();
-			onSaved({ setsLogged: true });
+			onSaved();
 		},
 		onClose,
 	});
@@ -74,8 +98,10 @@ export default function EditExerciseModal({
 		if (saving) return;
 		setSaving(true);
 		try {
+			// A new name may still be on its way to the server.
+			await auto.flush();
 			await api.delete(`/workouts/${sessionId}/exercises`, {
-				params: { name: exerciseName },
+				params: { name: savedAs.current },
 			});
 			tapDelete();
 			onSaved();
@@ -107,7 +133,11 @@ export default function EditExerciseModal({
 	}
 
 	return (
-		<Modal title={exerciseName} onClose={auto.close} form={{ done: true }}>
+		<Modal
+			title={canonicalExerciseName(savedAs.current)}
+			onClose={auto.close}
+			form={{ done: true }}
+		>
 			<form
 				className="modal-form"
 				onBlur={auto.flush}
@@ -120,7 +150,10 @@ export default function EditExerciseModal({
 					<div className="modal-error">{err || auto.error}</div>
 				)}
 
-				{auto.held && (
+				{auto.held && taken && (
+					<div className="modal-error">This workout already has {name}.</div>
+				)}
+				{auto.held && typo && (
 					<TypoCheck
 						typo={{ ...typo, name: null }}
 						unit={unit}
@@ -144,6 +177,37 @@ export default function EditExerciseModal({
 				</div>
 
 				<div className="sheet-group sheet-group--spaced">
+					{!deletePhase &&
+						(newName == null ? (
+							<button
+								type="button"
+								className="sheet-row-button"
+								onClick={() => setNewName(savedAs.current)}
+							>
+								Rename Exercise
+							</button>
+						) : (
+							<SheetField
+								label="Name"
+								inputLabel="Exercise name"
+								type="text"
+								autoComplete="off"
+								autoFocus
+								value={newName}
+								onChange={(e) => setNewName(e.target.value)}
+								enterKeyHint="done"
+								onKeyDown={(e) => {
+									if (e.key !== "Enter") return;
+									e.preventDefault();
+									e.currentTarget.blur(); // which saves it
+								}}
+							/>
+						))}
+					{!deletePhase && typedName && name !== typedName && (
+						<div className="sheet-row-note">
+							Saves as “{name}” to keep one name per exercise.
+						</div>
+					)}
 					{!deletePhase && (
 						<button
 							type="button"

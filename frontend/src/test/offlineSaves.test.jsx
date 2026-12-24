@@ -5,10 +5,11 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import axios from "axios";
 import api from "../api";
 import { startSync, syncChanges } from "../api/sync";
-import useFetch from "../hooks/useFetch";
+import useFetch, { refreshEndpoint } from "../hooks/useFetch";
 import useAuthStore from "../store/authStore";
 import useNetworkStore from "../store/networkStore";
 import useOutboxStore from "../store/outboxStore";
+import { errorMessage } from "../utils/errors";
 
 const DAY = "2026-04-01";
 let server; // { online, requests, reply(config) }
@@ -16,9 +17,9 @@ let stopSync;
 
 const networkError = () =>
 	Object.assign(new Error("Network Error"), { code: "ERR_NETWORK" });
-const httpError = (status) =>
+const httpError = (status, message) =>
 	Object.assign(new Error(`HTTP ${status}`), {
-		response: { status, data: {} },
+		response: { status, data: { message } },
 	});
 const writes = () => server.requests.filter((r) => r.method !== "get");
 const waiting = () => useOutboxStore.getState().changes;
@@ -33,6 +34,7 @@ beforeEach(() => {
 	};
 	vi.spyOn(axios, "getAdapter").mockReturnValue(async (config) => {
 		if (!server.online) throw networkError();
+		if (server.unavailable) throw httpError(503, "Server trouble.");
 		const body = config.data ? JSON.parse(config.data) : undefined;
 		server.requests.push({ method: config.method, url: config.url, body });
 		if (config.method === "get" && server.down) throw httpError(500);
@@ -106,6 +108,38 @@ describe("saving offline", () => {
 		await act(() => api.post("/weight", { logDate: DAY, weightLbs: 180 }));
 		expect(weight.current.data).toMatchObject([{ weightLbs: 180 }]);
 		expect(useNetworkStore.getState().offline).toBe(true);
+	});
+
+	it("treats a server that's temporarily unavailable like being offline", async () => {
+		server.data["/steps"] = [{ id: 1, logDate: "2026-03-31", steps: 4000 }];
+		const steps = await show("/steps");
+		server.unavailable = true;
+		await act(() => refreshEndpoint("/steps"));
+		expect(steps.current).toMatchObject({
+			error: null,
+			data: [{ steps: 4000 }],
+		});
+		expect(useAuthStore.getState().authenticated).toBe(true);
+
+		// The server didn't delete it, so Undo needs nothing from it.
+		await act(() => api.delete("/steps/1"));
+		expect(steps.current.data).toEqual([]);
+		await act(() => api.post("/undo"));
+		expect(steps.current.data).toHaveLength(1);
+
+		await act(() => api.post("/steps", { logDate: DAY, steps: 8500 }));
+		expect(steps.current.data).toHaveLength(2);
+		expect(useNetworkStore.getState().offline).toBe(false);
+		// What can't wait says what's wrong, not that the phone is offline.
+		const error = await api.put("/profile/goals", {}).catch((ex) => ex);
+		expect(errorMessage(error, "Failed to save.")).toBe("Server trouble.");
+
+		server.unavailable = false;
+		await act(() => syncChanges());
+		expect(waiting()).toEqual([]);
+		expect(writes()).toEqual([
+			{ method: "post", url: "/steps", body: { logDate: DAY, steps: 8500 } },
+		]);
 	});
 
 	it("still refuses what needs a connection", async () => {

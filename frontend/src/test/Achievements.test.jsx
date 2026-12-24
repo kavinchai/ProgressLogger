@@ -1,19 +1,16 @@
 /**
- * Achievements: the screen under Progress, the lifetime weight screen, the
- * badge sheet, and the celebration sheet that shows once when something new
- * is earned.
+ * Achievements: the screen under Progress, the lifetime weight screen and the
+ * badge sheet.
  */
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
-import { act, render, screen, within } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import Achievements from "../pages/Achievements";
-import AchievementCelebration from "../components/achievements/AchievementCelebration";
 import useWorkouts from "../hooks/useWorkouts";
 import useNutrition from "../hooks/useNutrition";
 import useSteps from "../hooks/useSteps";
 import useAuthStore from "../store/authStore";
-import useFinishStore from "../store/finishStore";
 import MILESTONES from "../config/volumeMilestones.json";
 
 vi.mock("../hooks/useWorkouts", () => ({ default: vi.fn() }));
@@ -44,10 +41,10 @@ const DEADLIFT_DAY = {
 	],
 };
 
-function setup({ workouts = [DEADLIFT_DAY], loading = false } = {}) {
-	useWorkouts.mockReturnValue({ data: workouts, loading });
-	useNutrition.mockReturnValue({ data: [], loading });
-	useSteps.mockReturnValue({ data: [], loading });
+function setup() {
+	useWorkouts.mockReturnValue({ data: [DEADLIFT_DAY], loading: false });
+	useNutrition.mockReturnValue({ data: [], loading: false });
+	useSteps.mockReturnValue({ data: [], loading: false });
 }
 
 function renderAt(path) {
@@ -67,7 +64,6 @@ beforeEach(() => {
 		shouldAdvanceTime: true,
 	});
 	useAuthStore.setState({ authenticated: true, username: "alice" });
-	localStorage.removeItem("achievements.seen:alice");
 });
 
 afterEach(() => {
@@ -131,132 +127,5 @@ describe("Achievements screen", () => {
 		expect(screen.getByText("Biggest Workout").parentElement).toHaveTextContent(
 			"4,725 lbs",
 		);
-	});
-});
-
-describe("AchievementCelebration", () => {
-	it("stays quiet the first time and only remembers what's already earned", () => {
-		setup();
-		render(<AchievementCelebration />);
-		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-		expect(
-			JSON.parse(localStorage.getItem("achievements.seen:alice")),
-		).toContain("deadlift-3");
-	});
-
-	it("shows today's weight and the new badges once something new is earned", () => {
-		setup({ workouts: [] });
-		const { rerender } = render(<AchievementCelebration />);
-		setup();
-		act(() => rerender(<AchievementCelebration />));
-		const sheet = screen.getByRole("dialog", { name: "Nice Work" });
-		expect(sheet).toHaveTextContent("Today you lifted a total of4,725 lbs");
-		expect(sheet).toHaveTextContent("About the weight of a car");
-		expect(within(sheet).getByText("3-plate deadlift")).toBeInTheDocument();
-		expect(within(sheet).getByText("Car lifted")).toBeInTheDocument();
-	});
-
-	it("doesn't show the same achievements twice", () => {
-		setup({ workouts: [] });
-		const { rerender, unmount } = render(<AchievementCelebration />);
-		setup();
-		act(() => rerender(<AchievementCelebration />));
-		unmount();
-		render(<AchievementCelebration />);
-		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-	});
-
-	it("waits for the data to load before comparing", () => {
-		setup({ workouts: [], loading: true });
-		render(<AchievementCelebration />);
-		expect(localStorage.getItem("achievements.seen:alice")).toBeNull();
-	});
-
-	describe("while you're still training", () => {
-		const store = () => useFinishStore.getState();
-		afterEach(() => {
-			useFinishStore.setState({ lastSetAt: null, finishing: false });
-		});
-
-		/** A new badge right after logging sets. */
-		function earnMidWorkout() {
-			setup({ workouts: [] });
-			const view = render(<AchievementCelebration />);
-			act(() => store().setsLogged());
-			setup();
-			act(() => view.rerender(<AchievementCelebration />));
-		}
-
-		it("waits for Finish Workout, then shows the total and what's new", () => {
-			earnMidWorkout();
-			expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-			act(() => store().finish());
-			const sheet = screen.getByRole("dialog", { name: "Nice Work" });
-			expect(sheet).toHaveTextContent("4,725 lbs");
-			expect(within(sheet).getByText("3-plate deadlift")).toBeInTheDocument();
-		});
-
-		it("Finish Workout shows the total with nothing new too", () => {
-			setup();
-			render(<AchievementCelebration />);
-			act(() => store().finish());
-			expect(
-				screen.getByRole("dialog", { name: "Nice Work" }),
-			).toHaveTextContent("4,725 lbs");
-			expect(screen.queryByText(/new achievement/i)).not.toBeInTheDocument();
-		});
-
-		it("without it, shows when the app is opened 30 minutes after the last set", () => {
-			earnMidWorkout();
-			const reopen = (minutes) => {
-				vi.setSystemTime(new Date(2026, 10, 18, 12, minutes));
-				act(() => document.dispatchEvent(new Event("visibilitychange")));
-			};
-			reopen(29);
-			expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-			reopen(31);
-			expect(screen.getByText("3-plate deadlift")).toBeInTheDocument();
-		});
-
-		/** Opens the app 31 minutes after the last set, with nothing new earned. */
-		function reopenWithNothingNew(workouts) {
-			setup({ workouts });
-			render(<AchievementCelebration />);
-			act(() => store().setsLogged());
-			vi.setSystemTime(new Date(Date.now() + 31 * 60 * 1000));
-			act(() => document.dispatchEvent(new Event("visibilitychange")));
-		}
-
-		it("then shows the total with nothing new too, once", async () => {
-			reopenWithNothingNew([DEADLIFT_DAY]);
-			expect(
-				screen.getByRole("dialog", { name: "Nice Work" }),
-			).toHaveTextContent("4,725 lbs");
-			expect(store().lastSetAt).toBeNull();
-		});
-
-		it("but not when today has no workout", () => {
-			reopenWithNothingNew([{ ...DEADLIFT_DAY, sessionDate: "2026-11-17" }]);
-			expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-		});
-
-		it("counts sets when nothing was lifted, like after a run", () => {
-			setup({
-				workouts: [
-					{
-						...DEADLIFT_DAY,
-						exerciseSets: [
-							{ ...set("Running", 0, 0), distanceMeters: 5000 },
-							{ ...set("Running", 0, 0), distanceMeters: 1000 },
-						],
-					},
-				],
-			});
-			render(<AchievementCelebration />);
-			act(() => store().finish());
-			expect(
-				screen.getByRole("dialog", { name: "Nice Work" }),
-			).toHaveTextContent("2 sets");
-		});
 	});
 });

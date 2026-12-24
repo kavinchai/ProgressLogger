@@ -344,3 +344,135 @@ describe("EditExerciseModal — opened with sets not logged yet", () => {
 		expect(api.post.mock.calls[0][1].sets).toHaveLength(2);
 	});
 });
+
+describe("EditExerciseModal — renaming", () => {
+	const session = (id, ...names) => ({
+		id,
+		sessionDate: "2026-12-0" + (id - 9),
+		exerciseSets: names.map((exerciseName) => ({
+			exerciseName,
+			...EXERCISE_SETS[0],
+		})),
+	});
+
+	async function renameTo(
+		name,
+		workouts = [session(SESSION_ID, "Bench Press")],
+	) {
+		api.post.mockResolvedValue({});
+		render(
+			<EditExerciseModal
+				sessionId={SESSION_ID}
+				exerciseName={EXERCISE_NAME}
+				exerciseSets={EXERCISE_SETS}
+				workouts={workouts}
+				onClose={onClose}
+				onSaved={onSaved}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: "Rename Exercise" }),
+		);
+		const field = screen.getByLabelText("Exercise name");
+		expect(field).toHaveFocus();
+		await userEvent.clear(field);
+		if (name) await userEvent.type(field, name);
+	}
+	const done = () =>
+		userEvent.click(screen.getByRole("button", { name: "Done" }));
+
+	it("saves the new name with the same sets, and later changes under it", async () => {
+		await renameTo("Incline Bench{Enter}");
+		await waitFor(() =>
+			expect(api.post).toHaveBeenCalledWith(
+				`/workouts/${SESSION_ID}/exercises`,
+				{
+					exerciseName: "Incline Bench",
+					renamedFrom: "Bench Press",
+					sets: [
+						{ setNumber: 1, reps: 8, weightLbs: 135 },
+						{ setNumber: 2, reps: 8, weightLbs: 135 },
+					],
+				},
+			),
+		);
+		await userEvent.type(screen.getByLabelText("Set 1 reps"), "0");
+		await done();
+		await waitFor(() => expect(onClose).toHaveBeenCalled());
+		expect(api.post).toHaveBeenCalledTimes(2);
+		expect(api.post.mock.calls[1][1]).toMatchObject({
+			exerciseName: "Incline Bench",
+		});
+		expect(api.post.mock.calls[1][1]).not.toHaveProperty("renamedFrom");
+	});
+
+	it("uses the name a lift is already saved under on another day, and says so", async () => {
+		await renameTo("squat", [
+			session(SESSION_ID, "Bench Press"),
+			session(11, "Squats"),
+		]);
+		expect(screen.getByText(/saves as “squats”/i)).toBeInTheDocument();
+		await done();
+		await waitFor(() => expect(onClose).toHaveBeenCalled());
+		expect(api.post.mock.calls[0][1].exerciseName).toBe("Squats");
+	});
+
+	it("won't take the name of another exercise in the workout", async () => {
+		await renameTo("Squats", [session(SESSION_ID, "Bench Press", "Squats")]);
+		await done();
+		expect(
+			await screen.findByText("This workout already has Squats."),
+		).toBeInTheDocument();
+		expect(api.post).not.toHaveBeenCalled();
+		expect(onClose).not.toHaveBeenCalled();
+	});
+
+	it("an empty name keeps the old one", async () => {
+		await renameTo("");
+		await done();
+		await waitFor(() => expect(onClose).toHaveBeenCalled());
+		for (const [, body] of api.post.mock.calls)
+			expect(body).not.toHaveProperty("renamedFrom");
+	});
+
+	it("renames a lift saved under an old spelling from that spelling", async () => {
+		api.post.mockResolvedValue({});
+		render(
+			<EditExerciseModal
+				sessionId={SESSION_ID}
+				exerciseName="Lateral Raises"
+				exerciseSets={[{ ...EXERCISE_SETS[0], exerciseName: "Lat Raises" }]}
+				onClose={onClose}
+				onSaved={onSaved}
+			/>,
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: "Rename Exercise" }),
+		);
+		const field = screen.getByLabelText("Exercise name");
+		await userEvent.clear(field);
+		await userEvent.type(field, "Cable Raises{Enter}");
+		await waitFor(() =>
+			expect(api.post.mock.calls[0]?.[1]).toMatchObject({
+				exerciseName: "Cable Raises",
+				renamedFrom: "Lat Raises",
+			}),
+		);
+	});
+
+	it("deletes it under its new name", async () => {
+		api.delete.mockResolvedValue({});
+		await renameTo("Incline Bench");
+		await userEvent.click(
+			screen.getByRole("button", { name: "Delete Exercise" }),
+		);
+		await userEvent.click(
+			screen.getByRole("button", { name: "Confirm Delete" }),
+		);
+		await screen.findByText("Exercise deleted.");
+		expect(api.delete).toHaveBeenCalledWith(
+			`/workouts/${SESSION_ID}/exercises`,
+			{ params: { name: "Incline Bench" } },
+		);
+	});
+});

@@ -452,7 +452,9 @@ describe("WorkoutBuilderModal — name matching", () => {
 			await screen.findByRole("button", { name: /keep .lat pull down./i }),
 		);
 		expect(screen.queryByText(/did you mean/i)).not.toBeInTheDocument();
-		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		await userEvent.click(
+			screen.getByRole("button", { name: "Discard Workout" }),
+		);
 		await userEvent.click(screen.getByRole("button", { name: "Discard" }));
 		unmount();
 
@@ -942,30 +944,6 @@ describe("WorkoutBuilderModal — not losing sets", () => {
 		);
 	}
 
-	it("asks before closing with ticked sets; Keep Editing stays, Discard closes", async () => {
-		await tickBench();
-		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-		const ask = screen.getByRole("alertdialog", {
-			name: "Discard this workout?",
-		});
-		expect(onClose).not.toHaveBeenCalled();
-		await userEvent.click(
-			within(ask).getByRole("button", { name: "Keep Editing" }),
-		);
-		expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
-		await userEvent.keyboard("{Escape}");
-		await userEvent.click(screen.getByRole("button", { name: "Discard" }));
-		expect(onClose).toHaveBeenCalledTimes(1);
-	});
-
-	it("asks for a weight typed without its reps too", async () => {
-		openSheet();
-		await userEvent.type(screen.getByLabelText("Set 1 weight"), "135");
-		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
-		expect(screen.getByRole("alertdialog")).toBeInTheDocument();
-		expect(onClose).not.toHaveBeenCalled();
-	});
-
 	it("brings ticked sets back if the app closed without saving, but not after Discard", async () => {
 		await tickBench();
 		cleanup(); // the app was closed
@@ -974,7 +952,9 @@ describe("WorkoutBuilderModal — not losing sets", () => {
 		expect(
 			screen.getAllByRole("button", { name: "Log set 1", pressed: true }),
 		).toHaveLength(1);
-		await userEvent.click(screen.getByRole("button", { name: "Cancel" }));
+		await userEvent.click(
+			screen.getByRole("button", { name: "Discard Workout" }),
+		);
 		await userEvent.click(screen.getByRole("button", { name: "Discard" }));
 		cleanup();
 		openSheet();
@@ -1043,5 +1023,77 @@ describe("WorkoutBuilderModal — a weight that looks like a typo", () => {
 		await userEvent.click(add());
 		await waitFor(() => expect(api.post).toHaveBeenCalled());
 		expect(api.post.mock.calls[0][1].exercises[0].sets[0].weightLbs).toBe(195);
+	});
+});
+
+describe("WorkoutBuilderModal — closing keeps your sets", () => {
+	const typeSet = () =>
+		userEvent.type(screen.getByLabelText("Set 1 weight"), "135");
+	const close = () =>
+		userEvent.click(screen.getByRole("button", { name: "Close" }));
+
+	it("Close and Escape close it without asking, and the sets are there next time", async () => {
+		openSheet();
+		await typeSet();
+		await close();
+		expect(onClose).toHaveBeenCalledTimes(1);
+		cleanup();
+		openSheet();
+		expect(screen.getByLabelText("Set 1 weight")).toHaveValue(135);
+		await userEvent.keyboard("{Escape}");
+		expect(onClose).toHaveBeenCalledTimes(2);
+		expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+	});
+
+	it("does the same for an exercise added to a workout, apart from a new one", async () => {
+		const existingSession = { id: 9, sessionDate: DAY, exerciseSets: [] };
+		openSheet({ existingSession });
+		await typeSet();
+		await close();
+		cleanup();
+		openSheet();
+		expect(screen.getByLabelText("Set 1 weight")).toHaveValue(null);
+		cleanup();
+		openSheet({ existingSession });
+		expect(screen.getByLabelText("Set 1 weight")).toHaveValue(135);
+		expect(
+			screen.getByRole("button", { name: "Discard Exercise" }),
+		).toBeInTheDocument();
+	});
+
+	it("Discard Workout asks first, then forgets the sets", async () => {
+		openSheet();
+		expect(
+			screen.queryByRole("button", { name: "Discard Workout" }),
+		).not.toBeInTheDocument();
+		await typeSet();
+		await userEvent.click(
+			screen.getByRole("button", { name: "Discard Workout" }),
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Keep Editing" }));
+		expect(onClose).not.toHaveBeenCalled();
+		expect(screen.getByLabelText("Set 1 weight")).toHaveValue(135);
+		await userEvent.click(
+			screen.getByRole("button", { name: "Discard Workout" }),
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Discard" }));
+		expect(onClose).toHaveBeenCalledTimes(1);
+		cleanup();
+		openSheet();
+		expect(screen.getByLabelText("Set 1 weight")).toHaveValue(null);
+	});
+
+	it("keeps each day's sets apart", async () => {
+		openSheet({ prefillDate: "2026-12-01" });
+		await typeSet();
+		await close();
+		cleanup();
+		openSheet({ prefillDate: "2026-12-02" });
+		expect(screen.getByLabelText("Set 1 weight")).toHaveValue(null);
+		await userEvent.type(screen.getByLabelText("Set 1 weight"), "95");
+		await close();
+		cleanup();
+		openSheet({ prefillDate: "2026-12-01" });
+		expect(screen.getByLabelText("Set 1 weight")).toHaveValue(135);
 	});
 });

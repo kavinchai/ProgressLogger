@@ -3,9 +3,12 @@ package com.kavin.fitness.controller;
 import com.kavin.fitness.dto.ErrorResponse;
 import jakarta.persistence.EntityNotFoundException;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.authentication.InternalAuthenticationServiceException;
+import org.springframework.transaction.CannotCreateTransactionException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -35,6 +38,26 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleBadCredentials(BadCredentialsException e) {
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(new ErrorResponse("Invalid username or password."));
+    }
+
+    // The database can't be reached. The app treats a 503 like being offline.
+    @ExceptionHandler({
+        DataAccessResourceFailureException.class,
+        CannotCreateTransactionException.class
+    })
+    public ResponseEntity<ErrorResponse> handleUnavailable(Exception e) {
+        log.error("Database unavailable", e);
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .body(new ErrorResponse("The server is having trouble. Try again in a minute."));
+    }
+
+    // Signing in failed for a reason of ours, not a wrong password.
+    @ExceptionHandler(InternalAuthenticationServiceException.class)
+    public ResponseEntity<ErrorResponse> handleSignInTrouble(
+            InternalAuthenticationServiceException e) {
+        return e.getCause() instanceof DataAccessResourceFailureException
+                ? handleUnavailable(e)
+                : handleGeneral(e);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)

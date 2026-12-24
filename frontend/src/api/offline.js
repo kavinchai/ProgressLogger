@@ -9,6 +9,7 @@ import useOutboxStore, {
 	removeChange,
 	withRealIds,
 } from "../store/outboxStore";
+import { isUnavailable } from "../utils/errors";
 import { dataFor } from "../utils/pendingChanges";
 
 // On a weak signal, stop waiting and save it on the phone.
@@ -125,10 +126,12 @@ export default async function offlineAdapter(config) {
 				timeout: SAVE_TIMEOUT_MS,
 			});
 		} catch (ex) {
-			if (!UNREACHABLE.includes(ex.code)) throw ex;
+			const unavailable = isUnavailable(ex);
+			if (!unavailable && !UNREACHABLE.includes(ex.code)) throw ex;
 			// No answer, but the server may have got it.
-			change.sent = connected;
-			useNetworkStore.setState({ offline: true });
+			change.sent = connected && !unavailable;
+			// The phone itself is online when the server says it's unavailable.
+			if (!unavailable) useNetworkStore.setState({ offline: true });
 		}
 	}
 

@@ -1,4 +1,4 @@
-import { CircleCheck, CirclePlus } from "lucide-react";
+import { CirclePlus } from "lucide-react";
 import { useState } from "react";
 import { useDayActions } from "../hooks/useDayActions";
 import useWeightUnit from "../hooks/useWeightUnit";
@@ -14,9 +14,8 @@ import ExerciseRow from "./ExerciseRow";
 import MoreMenu from "./MoreMenu";
 import useDeleteWithUndo from "../hooks/useDeleteWithUndo";
 import useLongPress from "../hooks/useLongPress";
-import useFinishStore from "../store/finishStore";
+import useAuthStore from "../store/authStore";
 import api from "../api";
-import { localDateStr } from "../utils/date";
 import {
 	bodyWeightOn,
 	exerciseSummary,
@@ -25,6 +24,7 @@ import {
 	prGroups,
 	setsForExercise,
 } from "../utils/workout";
+import { readDraft } from "../utils/workoutDraft";
 import "./DayDetail.css";
 
 // A row that couldn't load: shown instead of a guessed "not logged".
@@ -96,24 +96,19 @@ export default function DayDetail({
 	const badged = prs ? prGroups(exerciseGroups, prs) : new Set();
 	const meals = nutritionEntry?.meals ?? [];
 
-	const isToday = date === localDateStr(new Date());
-	const lastSetAt = useFinishStore((s) => s.lastSetAt);
-	const training =
-		isToday && lastSetAt != null && localDateStr(new Date(lastSetAt)) === date;
+	// Sets left in a closed workout sheet, not saved yet.
+	const username = useAuthStore((s) => s.username);
+	const isAdding = Boolean(workoutEntry);
+	const draft = readDraft(username, { date, isAdding, unit });
+	const draftName = draft?.exercises[0]?.exerciseName.trim();
 
 	function close() {
 		setModal(null);
 	}
 
-	// Deleting an exercise in its sheet also saves, without logging sets.
-	function setsSaved({ setsLogged } = {}) {
-		if (isToday && setsLogged) useFinishStore.getState().setsLogged();
-		onRefetchWo();
-	}
-
 	// The first workout turns a rest day into a training day.
 	async function workoutSaved() {
-		setsSaved({ setsLogged: true });
+		onRefetchWo();
 		if (workoutEntry || nutritionEntry?.dayType !== "rest") return;
 		await api
 			.post("/nutrition", { logDate: date, dayType: "training" })
@@ -275,9 +270,9 @@ export default function DayDetail({
 					</div>
 				) : !workoutEntry ? (
 					<AddRow
-						title="No workout yet"
-						label="Start workout"
-						action="Start"
+						title={draft ? "Unsaved Workout" : "No workout yet"}
+						label={draft ? "Continue workout" : "Start workout"}
+						action={draft ? "Continue" : "Start"}
 						className="day-row"
 						onClick={() => setModal("workout")}
 					/>
@@ -335,21 +330,9 @@ export default function DayDetail({
 								onClick={() => setModal("workout")}
 							>
 								<CirclePlus size={20} aria-hidden="true" />
-								Add Exercise
+								{draft ? `Continue ${draftName || "Exercise"}` : "Add Exercise"}
 							</button>
 						</div>
-						{training && exerciseGroups.length > 0 && (
-							<div className="status-rows-footer">
-								<button
-									type="button"
-									className="status-add-chip"
-									onClick={() => useFinishStore.getState().finish()}
-								>
-									<CircleCheck size={20} aria-hidden="true" />
-									Finish Workout
-								</button>
-							</div>
-						)}
 					</div>
 				)}
 			</div>
@@ -463,7 +446,7 @@ export default function DayDetail({
 					unsaved={editExercise.unsaved}
 					onWeightLogged={onRefetchW}
 					onClose={() => setEditExercise(null)}
-					onSaved={setsSaved}
+					onSaved={onRefetchWo}
 				/>
 			)}
 		</div>

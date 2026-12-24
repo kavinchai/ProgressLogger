@@ -114,8 +114,7 @@ vi.mock("../components/EditExerciseModal", () => ({
 			data-sets={exerciseSets.map((s) => s.id).join(",")}
 			data-unsaved={String(Boolean(unsaved))}
 		>
-			<button onClick={() => onSaved({ setsLogged: true })}>modal-save</button>
-			<button onClick={() => onSaved()}>modal-deleted</button>
+			<button onClick={() => onSaved()}>modal-save</button>
 			<button onClick={onClose}>modal-close</button>
 		</div>
 	),
@@ -162,7 +161,6 @@ import useWorkouts from "../hooks/useWorkouts";
 import useSteps from "../hooks/useSteps";
 import useUserProfile from "../hooks/useUserProfile";
 import usePRs from "../hooks/usePRs";
-import useFinishStore from "../store/finishStore";
 
 const saveGoals = vi.fn();
 
@@ -1537,29 +1535,5 @@ describe("Today — Set Your Goals", () => {
 		expect(
 			screen.queryByRole("button", { name: "Set Goals" }),
 		).not.toBeInTheDocument();
-	});
-});
-
-describe("Today — Finish Workout", () => {
-	const finish = () => screen.queryByRole("button", { name: "Finish Workout" });
-
-	it("shows under today's exercises after logging sets, until it's tapped", async () => {
-		useFinishStore.setState({ lastSetAt: null, finishing: false });
-		setup({ workouts: [WORKOUT_ENTRY] });
-		render(<Today />);
-		expect(finish()).not.toBeInTheDocument();
-		act(() => useFinishStore.getState().setsLogged());
-		await userEvent.click(finish());
-		expect(useFinishStore.getState().finishing).toBe(true);
-		expect(finish()).not.toBeInTheDocument();
-
-		// Only logging sets brings it back, not deleting an exercise.
-		await userEvent.click(
-			screen.getByRole("button", { name: "Edit Bench Press" }),
-		);
-		await userEvent.click(screen.getByText("modal-deleted"));
-		expect(finish()).not.toBeInTheDocument();
-		await userEvent.click(screen.getByText("modal-save"));
-		expect(finish()).toBeInTheDocument();
 	});
 });

@@ -77,8 +77,8 @@ function animateClose(overlay) {
 
 /**
  * Pass `grouped` for a sheet of iOS grouped lists (gray behind the rows).
- * Pass `form` ({ id, saving, disabled?, saveLabel?, savingLabel? }) for an iOS-style form
- * sheet: Cancel, the title and Save (or saveLabel) across the top, where Save submits the
+ * Pass `form` ({ id, saving, disabled?, saveLabel?, savingLabel?, closeLabel? }) for an
+ * iOS-style form sheet: Cancel (or closeLabel), the title and Save (or saveLabel) across the top, where Save submits the
  * form with that id. With `form.done` it's a sheet that saves as you go (useAutoSave):
  * just the title and Done, which closes it like every other way out.
  */
@@ -227,7 +227,7 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 							ref={closeButtonRef}
 							onClick={onClose}
 						>
-							Cancel
+							{form.closeLabel ?? "Cancel"}
 						</button>
 					)}
 					<span className="modal-title" id={titleId}>

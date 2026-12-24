@@ -56,7 +56,7 @@ function updateMeals(list, logId, update) {
 // ── Workouts ──
 
 /** "Run 3 miles" → Run, and "squat" → the "Squats" already logged. */
-function savedName(typed, sessions) {
+export function savedName(typed, sessions) {
 	const name = splitActivityName(typed)?.name ?? typed;
 	const key = name.toLowerCase();
 	const existing = sessions
@@ -79,6 +79,12 @@ function setsFrom({ exerciseName, sets }, change, sessions) {
 }
 
 const sameName = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+/** `list` with one exercise taken out of one workout. */
+export const withoutExercise = (list, sessionId, name) =>
+	updateById(list, sessionId, (w) => ({
+		exerciseSets: w.exerciseSets.filter((s) => !sameName(s.exerciseName, name)),
+	}));
 
 // ── Every save that works offline: [method, url, data it changes, what it does] ──
 
@@ -166,8 +172,10 @@ const CHANGES = [
 		`/workouts/${ID}/exercises`,
 		"/workouts",
 		(list, c, id) => {
+			const { exerciseName, renamedFrom } = c.body;
+			if (renamedFrom) list = withoutExercise(list, id, renamedFrom);
 			const sets = setsFrom(c.body, c, list);
-			const name = savedName(c.body.exerciseName, list);
+			const name = savedName(exerciseName, list);
 			return updateById(list, id, (w) => ({
 				exerciseSets: [
 					...w.exerciseSets.filter((s) => !sameName(s.exerciseName, name)),
@@ -180,12 +188,7 @@ const CHANGES = [
 		"delete",
 		`/workouts/${ID}/exercises`,
 		"/workouts",
-		(list, c, id) =>
-			updateById(list, id, (w) => ({
-				exerciseSets: w.exerciseSets.filter(
-					(s) => !sameName(s.exerciseName, c.params.name),
-				),
-			})),
+		(list, c, id) => withoutExercise(list, id, c.params.name),
 	],
 ].map(([method, url, data, apply]) => ({
 	method,

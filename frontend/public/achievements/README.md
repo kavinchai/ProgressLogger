@@ -47,7 +47,7 @@ Tips:
 
 - SVG works best: it stays sharp at every size. Keep a wide canvas, about
   160 × 104, with the drawing filling it.
-- They sit on white and on the dark celebration card, so pick colors that read
-  on both.
+- They sit on white cards, and on dark ones in dark mode, so pick colors that
+  read on both.
 - To add, rename or reorder milestones, or change their weights, edit
   `src/config/volumeMilestones.json`. Each entry's `art` names its file here.

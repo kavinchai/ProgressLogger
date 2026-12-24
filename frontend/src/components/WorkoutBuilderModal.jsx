@@ -11,7 +11,7 @@ import useWeightUnit from "../hooks/useWeightUnit";
 import useWorkouts from "../hooks/useWorkouts";
 import useWeightLog from "../hooks/useWeightLog";
 import useAuthStore from "../store/authStore";
-import { readJSON, remove, writeJSON } from "../utils/storage";
+import { readDraft, removeDraft, writeDraft } from "../utils/workoutDraft";
 import { findLiftTypo, replaceWeight } from "../utils/typo";
 import {
 	bodyWeightOn,
@@ -76,9 +76,10 @@ const liftKey = (name) => canonicalExerciseName(name).trim().toLowerCase();
 
 /**
  * Logs a workout: one new exercise, or, after tapping a recent name, every
- * exercise from the last time you did it. Only ticked sets are saved. They're
- * kept on the phone until then, and closing asks before dropping them. With `existingSession` it's added to that
- * workout; a lift the workout already has goes to `onExistingExercise`
+ * exercise from the last time you did it. Only ticked sets are saved. Closing
+ * keeps what's entered on the phone for next time (utils/workoutDraft), until
+ * it's saved or discarded. With `existingSession` it's added to that workout;
+ * a lift the workout already has goes to `onExistingExercise`
  * ({ name, sets }: its sets plus the new ones) so its own sheet opens instead.
  * Without one, it starts a workout, with an optional name.
  */
@@ -93,17 +94,9 @@ export default function WorkoutBuilderModal({
 	const isAdding = Boolean(existingSession?.id);
 	// The day the sheet was opened for; the sheet doesn't change it.
 	const date = existingSession?.sessionDate ?? prefillDate ?? TODAY;
-	// Ticked sets from before the app closed, for the same day and sheet.
+	// Sets from the last time this sheet was closed without saving.
 	const username = useAuthStore((s) => s.username);
-	const draftKey = `workout.draft:${username}`;
-	const [draft] = useState(() => {
-		const saved = readJSON(draftKey, null);
-		return saved?.date === date &&
-			saved.isAdding === isAdding &&
-			saved.unit === unit
-			? saved
-			: null;
-	});
+	const [draft] = useState(() => readDraft(username, { date, isAdding, unit }));
 	const [sessionName, setSessionName] = useState(
 		existingSession?.sessionName ?? draft?.sessionName ?? "",
 	);
@@ -111,7 +104,7 @@ export default function WorkoutBuilderModal({
 		() => draft?.exercises ?? [emptyExercise()],
 	);
 	const [discarding, setDiscarding] = useState(false);
-	const discardTitle = `Discard this ${isAdding ? "exercise" : "workout"}?`;
+	const discardLabel = `Discard ${isAdding ? "Exercise" : "Workout"}`;
 	// A weight that looks like a typo, found on Save; and those confirmed.
 	const [typo, setTypo] = useState(null);
 	const [kept, setKept] = useState([]);
@@ -140,26 +133,17 @@ export default function WorkoutBuilderModal({
 				(row.ticked || Object.keys(row.value).some((f) => typed(row.set[f]))),
 		);
 	const hasSets = exercises.some(isStarted);
-	// Only this sheet's own draft is removed, not another day's.
+	const forgetDraft = () => removeDraft(username, { date, isAdding });
 	const hasDraft = useRef(Boolean(draft));
 	useEffect(() => {
 		if (hasSets)
-			writeJSON(draftKey, { date, isAdding, unit, sessionName, exercises });
-		else if (hasDraft.current) remove(draftKey);
+			writeDraft(username, { date, isAdding, unit, sessionName, exercises });
+		else if (hasDraft.current) removeDraft(username, { date, isAdding });
 		hasDraft.current = hasSets;
-	}, [hasSets, draftKey, date, isAdding, unit, sessionName, exercises]);
-
-	// False keeps the sheet open (Modal springs back from a swipe down).
-	function close() {
-		if (hasSets) {
-			setDiscarding(true);
-			return false;
-		}
-		onClose();
-	}
+	}, [hasSets, username, date, isAdding, unit, sessionName, exercises]);
 
 	function discard() {
-		remove(draftKey);
+		forgetDraft();
 		onClose();
 	}
 
@@ -266,7 +250,7 @@ export default function WorkoutBuilderModal({
 				)
 				.sort((a, b) => a.setNumber - b.setNumber);
 			if (already.length > 0) {
-				remove(draftKey);
+				forgetDraft();
 				onExistingExercise({
 					name: canonicalExerciseName(already[0].exerciseName),
 					sets: [
@@ -295,7 +279,7 @@ export default function WorkoutBuilderModal({
 					exercises: toSave,
 				});
 			}
-			remove(draftKey);
+			forgetDraft();
 			clearMatchCache();
 			tapSuccess();
 			onSaved();
@@ -310,9 +294,10 @@ export default function WorkoutBuilderModal({
 	return (
 		<Modal
 			title={isAdding ? "New Exercise" : "Log Workout"}
-			onClose={close}
+			onClose={onClose}
 			form={{
 				id: "workout-form",
+				closeLabel: hasSets ? "Close" : "Cancel",
 				saving,
 				disabled: Boolean(similar),
 				saveLabel: "Add",
@@ -431,9 +416,9 @@ export default function WorkoutBuilderModal({
 						open
 						className="wbm-similar wbm-discard"
 						role="alertdialog"
-						aria-label={discardTitle}
+						aria-label={`${discardLabel}?`}
 					>
-						<h3 className="wbm-similar-title">{discardTitle}</h3>
+						<h3 className="wbm-similar-title">{discardLabel}?</h3>
 						<span>The sets you entered won&apos;t be saved.</span>
 						<div className="wbm-did-actions">
 							<button
@@ -492,6 +477,22 @@ export default function WorkoutBuilderModal({
 							</button>
 						</div>
 					</dialog>
+				)}
+
+				{/* Its space is always there, so typing the first number moves nothing. */}
+				{!discarding && (
+					<div
+						className="sheet-group sheet-group--spaced"
+						style={hasSets ? undefined : { visibility: "hidden" }}
+					>
+						<button
+							type="button"
+							className="sheet-row-button sheet-row-button--danger"
+							onClick={() => setDiscarding(true)}
+						>
+							{discardLabel}
+						</button>
+					</div>
 				)}
 			</form>
 		</Modal>

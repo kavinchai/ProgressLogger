@@ -273,29 +273,3 @@
 	font-size: 0.8125rem;
 	color: var(--muted);
 }
-
-/* ── Celebration sheet ── */
-.celebration-card {
-	background: #1f1b4d;
-	border-radius: 18px;
-	padding: 22px 18px 18px;
-	text-align: center;
-	color: #fff;
-	margin-bottom: 22px;
-}
-.celebration-kicker,
-.celebration-equal {
-	font-size: 0.9375rem;
-	color: #d9d7fb;
-}
-.celebration-total {
-	font-size: 2.5rem;
-	font-weight: var(--fw-bold);
-	letter-spacing: -0.02em;
-	margin: 4px 0;
-}
-.celebration-card .milestone-art {
-	margin: 16px auto 4px;
-	width: 190px;
-	height: auto;
-}

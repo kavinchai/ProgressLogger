@@ -44,25 +44,12 @@ export function workoutVolume(session) {
 	}, 0);
 }
 
-/** The heaviest milestone a weight reaches ("about the weight of an elephant"). */
-export function equivalentFor(lbs) {
-	let match = null;
-	for (const m of MILESTONES) if (lbs >= m.lbs) match = m;
-	return match;
-}
-
 /** "Nov 6" for an ISO date. */
 export function monthDay(iso) {
 	return new Date(`${iso}T12:00:00`).toLocaleDateString("en-US", {
 		month: "short",
 		day: "numeric",
 	});
-}
-
-/** Ids earned now that weren't before, in the order they appear. */
-export function newlyEarned(before, now) {
-	const seen = new Set(before);
-	return now.filter((id) => !seen.has(id));
 }
 
 // The Sunday that starts the week of an ISO date.

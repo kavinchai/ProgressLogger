@@ -3,6 +3,7 @@ import api from "./index";
 import useNetworkStore from "../store/networkStore";
 import useOutboxStore, { markSent, removeChange } from "../store/outboxStore";
 import { loadAfter, refreshAll, saveUploaded } from "../hooks/useFetch";
+import { isUnavailable } from "../utils/errors";
 
 const RETRY_MS = 30000;
 // Longer than a save waits, so a slow connection still gets them through.
@@ -53,7 +54,9 @@ async function upload() {
 			useOutboxStore.setState({ stalled: false });
 		} catch (ex) {
 			const status = ex.response?.status;
-			if (!status && !connected) markSent(change.id, Boolean(change.sent));
+			// It didn't leave the phone, or the server couldn't do anything with it.
+			if (isUnavailable(ex) || (!status && !connected))
+				markSent(change.id, Boolean(change.sent));
 			// Offline, server trouble or signed out: keep it for next time.
 			if (!(await turnedDown(change, status))) {
 				useOutboxStore.setState({ stalled: true });

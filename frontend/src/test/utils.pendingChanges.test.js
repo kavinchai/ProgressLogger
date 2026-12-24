@@ -165,4 +165,22 @@ describe("applyChange — workouts", () => {
 		);
 		expect(emptied.exerciseSets).toEqual([]);
 	});
+
+	it("renames an exercise, and fixes its capitals when no other day has it", () => {
+		const url = "/workouts/3/exercises";
+		const rename = (exerciseName, list = [squats]) =>
+			applyChange(
+				list,
+				change("post", url, {
+					exerciseName,
+					renamedFrom: "Squats",
+					sets: [set(1, 5, 225)],
+				}),
+			)[0].exerciseSets.map((s) => s.exerciseName);
+		expect(rename("Front Squats")).toEqual(["Front Squats"]);
+		expect(rename("SQUATS")).toEqual(["SQUATS"]);
+		expect(rename("SQUATS", [squats, { ...squats, id: 4 }])).toEqual([
+			"Squats",
+		]);
+	});
 });

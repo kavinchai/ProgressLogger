@@ -107,19 +107,51 @@ public class WorkoutService {
         workoutSessionRepository.delete(session);
     }
 
-    /** Replace all sets for the named exercise in this session. */
+    /** Replace all sets for the named exercise in this session, renaming it if asked to. */
     @Transactional
     public WorkoutSessionDTO upsertExercise(Long sessionId, Long userId, ExerciseRequest request) {
         WorkoutSession session = resolveSession(sessionId, userId);
 
         // remove old sets for this exercise name ("Run 3 miles" replaces Run's sets)
         String name = ActivityNames.savedName(request.getExerciseName());
-        session.getExerciseSets()
-                .removeIf(exerciseSet -> exerciseSet.getExerciseName().equalsIgnoreCase(name));
+        if (request.getRenamedFrom() != null) {
+            String oldName = nameIn(session, request.getRenamedFrom());
+            String newName = resolveCanonicalName(userId, name);
+            // Without the old name this is a rename sent again, so the new one is its own.
+            boolean taken =
+                    hasExercise(session, oldName)
+                            && session.getExerciseSets().stream()
+                                    .map(ExerciseSet::getExerciseName)
+                                    .filter(other -> !other.equalsIgnoreCase(oldName))
+                                    .anyMatch(
+                                            other ->
+                                                    other.equalsIgnoreCase(name)
+                                                            || other.equalsIgnoreCase(newName));
+            if (taken) {
+                throw new IllegalArgumentException("This workout already has " + newName + ".");
+            }
+            removeExercise(session, oldName);
+        }
+        removeExercise(session, name);
 
         addSetsForExercise(session, request);
         session = workoutSessionRepository.save(session);
         return toDTO(session);
+    }
+
+    private static boolean hasExercise(WorkoutSession session, String name) {
+        return session.getExerciseSets().stream()
+                .anyMatch(exerciseSet -> exerciseSet.getExerciseName().equalsIgnoreCase(name));
+    }
+
+    /** The name an exercise typed as {@code name} has here: "Running" is saved as Run. */
+    private static String nameIn(WorkoutSession session, String name) {
+        return hasExercise(session, name) ? name : ActivityNames.savedName(name);
+    }
+
+    private static void removeExercise(WorkoutSession session, String name) {
+        session.getExerciseSets()
+                .removeIf(exerciseSet -> exerciseSet.getExerciseName().equalsIgnoreCase(name));
     }
 
     /** Replace the entire workout session (name + all exercises). */
@@ -143,8 +175,9 @@ public class WorkoutService {
 
     /** Delete all sets for the named exercise in this session. */
     @Transactional
-    public void deleteExercise(Long sessionId, Long userId, String exerciseName) {
+    public void deleteExercise(Long sessionId, Long userId, String typedName) {
         WorkoutSession session = resolveSession(sessionId, userId);
+        String exerciseName = nameIn(session, typedName);
 
         List<ExerciseSet> doomed =
                 session.getExerciseSets().stream()
@@ -164,10 +197,7 @@ public class WorkoutService {
                             session.getId(), doomed.get(0).getExerciseName(), doomed));
         }
 
-        session.getExerciseSets()
-                .removeIf(
-                        exerciseSet ->
-                                exerciseSet.getExerciseName().equalsIgnoreCase(exerciseName));
+        removeExercise(session, exerciseName);
         workoutSessionRepository.save(session);
     }
 

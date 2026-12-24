@@ -37,7 +37,6 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import OfflineBanner from "./components/OfflineBanner";
 import { PageBoundary } from "./components/ErrorBoundary";
 import ScrollMemory from "./components/ScrollMemory";
-import AchievementCelebration from "./components/achievements/AchievementCelebration";
 
 const AUTO_SYNC_DAYS = 7;
 
@@ -115,7 +114,6 @@ function AppLayout({ children }) {
 				<PullToRefresh onRefresh={refreshScreen}>{children}</PullToRefresh>
 			</div>
 			<BottomTabBar communityBadge={communityBadge} />
-			<AchievementCelebration />
 			{justSignedIn && <DataLoadingScreen done={saved} />}
 		</div>
 	);

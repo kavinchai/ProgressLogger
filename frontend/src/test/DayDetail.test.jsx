@@ -11,6 +11,8 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import DayDetail from "../components/DayDetail";
 import api from "../api";
+import useAuthStore from "../store/authStore";
+import { writeDraft } from "../utils/workoutDraft";
 
 // ── Modal stubs — each records the props it received ──────────────────────────
 vi.mock("../components/WorkoutBuilderModal", () => ({
@@ -410,5 +412,49 @@ describe("DayDetail — tap, swipe and ••• menus", () => {
 		expect(
 			screen.getByRole("button", { name: /^Add exercise/i }),
 		).toBeInTheDocument();
+	});
+});
+
+describe("DayDetail — sets kept from a closed sheet", () => {
+	const keep = (isAdding, date = DATE) =>
+		writeDraft("alice", {
+			date,
+			isAdding,
+			unit: "lbs",
+			sessionName: "",
+			exercises: [
+				{ exerciseName: "Dips", sets: [{ setNumber: 1, reps: "8" }] },
+			],
+		});
+	beforeEach(() => {
+		localStorage.clear();
+		useAuthStore.setState({ username: "alice" });
+	});
+
+	it("offers to continue an unsaved workout, on its own day only", async () => {
+		keep(false, "2026-04-30");
+		const { unmount } = renderDetail(null);
+		expect(
+			screen.getByRole("button", { name: "Start workout" }),
+		).toBeInTheDocument();
+		unmount();
+		keep(false);
+		renderDetail(null);
+		await userEvent.click(
+			screen.getByRole("button", { name: "Continue workout" }),
+		);
+		expect(screen.getByTestId("workout-modal")).toBeInTheDocument();
+	});
+
+	it("offers to continue an exercise being added to a workout", async () => {
+		keep(true);
+		renderDetail(SINGLE_SESSION);
+		await userEvent.click(
+			screen.getByRole("button", { name: "Continue Dips" }),
+		);
+		expect(screen.getByTestId("workout-modal")).toHaveAttribute(
+			"data-existing-session-id",
+			"10",
+		);
 	});
 });

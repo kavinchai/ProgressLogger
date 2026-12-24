@@ -18,6 +18,7 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Component
 @RequiredArgsConstructor
@@ -29,51 +30,52 @@ public class JwtFilter extends OncePerRequestFilter {
 
     private final UserRepository userRepository;
 
+    private final HandlerExceptionResolver handlerExceptionResolver;
+
     @Override
     protected void doFilterInternal(
             HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
-        // Try API key first, then JWT
+        UserDetails user;
+        try {
+            user = findUser(request);
+        } catch (RuntimeException e) {
+            // Couldn't check who it is (say, the database is down). That's not a 401,
+            // which signs people out; GlobalExceptionHandler answers instead.
+            handlerExceptionResolver.resolveException(request, response, null, e);
+            return;
+        }
+
+        if (user != null) {
+            UsernamePasswordAuthenticationToken authentication =
+                    new UsernamePasswordAuthenticationToken(user, null, user.getAuthorities());
+            authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+        }
+
+        filterChain.doFilter(request, response);
+    }
+
+    /** Who the request is from, by API key first, then JWT; null when it doesn't say. */
+    private UserDetails findUser(HttpServletRequest request) {
         String apiKey = request.getHeader("X-API-Key");
         if (StringUtils.hasText(apiKey)) {
             Optional<User> user = userRepository.findByApiKey(apiKey);
             if (user.isPresent()) {
-                UserDetails userDetails =
-                        userDetailsService.loadUserByUsername(user.get().getUsername());
-
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(
-                                userDetails, null, userDetails.getAuthorities());
-                authentication.setDetails(
-                        new WebAuthenticationDetailsSource().buildDetails(request));
-
-                SecurityContextHolder.getContext().setAuthentication(authentication);
-                filterChain.doFilter(request, response);
-                return;
+                return userDetailsService.loadUserByUsername(user.get().getUsername());
             }
         }
 
         String token = extractToken(request);
-
-        if (StringUtils.hasText(token) && jwtUtil.validateToken(token)) {
-            String username = jwtUtil.extractUsername(token);
-            try {
-                UserDetails userDetails = userDetailsService.loadUserByUsername(username);
-
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(
-                                userDetails, null, userDetails.getAuthorities());
-                authentication.setDetails(
-                        new WebAuthenticationDetailsSource().buildDetails(request));
-
-                SecurityContextHolder.getContext().setAuthentication(authentication);
-            } catch (UsernameNotFoundException e) {
-                // Token outlived its account (deleted); stay unauthenticated so it gets a 401.
-            }
+        if (!StringUtils.hasText(token) || !jwtUtil.validateToken(token)) return null;
+        try {
+            return userDetailsService.loadUserByUsername(jwtUtil.extractUsername(token));
+        } catch (UsernameNotFoundException e) {
+            // Token outlived its account (deleted); stay unauthenticated so it gets a 401.
+            return null;
         }
-
-        filterChain.doFilter(request, response);
     }
 
     public static String extractToken(HttpServletRequest request) {

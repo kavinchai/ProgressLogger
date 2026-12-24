@@ -4,9 +4,7 @@ import { describe, expect, it } from "vitest";
 import MILESTONES from "../config/volumeMilestones.json";
 import {
 	computeAchievements,
-	equivalentFor,
 	liftFor,
-	newlyEarned,
 	workoutVolume,
 } from "../utils/achievements";
 
@@ -56,16 +54,7 @@ describe("workoutVolume", () => {
 	});
 });
 
-describe("equivalentFor", () => {
-	it("picks the heaviest milestone the weight reaches", () => {
-		expect(equivalentFor(13630).id).toBe("elephant");
-		expect(equivalentFor(4000).id).toBe("car");
-	});
-
-	it("has nothing under the lightest milestone", () => {
-		expect(equivalentFor(500)).toBeNull();
-	});
-
+describe("milestones", () => {
 	it("has a drawing for every milestone, lightest first", () => {
 		const lbs = MILESTONES.map((m) => m.lbs);
 		expect(lbs).toEqual([...lbs].sort((a, b) => a - b));
@@ -259,12 +248,5 @@ describe("computeAchievements — totals", () => {
 		);
 		expect(result.earnedCount).toBe(result.earnedIds.length);
 		expect(result.totalCount).toBeGreaterThan(result.earnedCount);
-	});
-});
-
-describe("newlyEarned", () => {
-	it("lists ids earned since the last look, in order", () => {
-		expect(newlyEarned(["a", "b"], ["a", "b", "c", "d"])).toEqual(["c", "d"]);
-		expect(newlyEarned(["a"], ["a"])).toEqual([]);
 	});
 });

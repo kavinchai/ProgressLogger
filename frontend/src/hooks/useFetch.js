@@ -3,7 +3,7 @@ import api from "../api";
 import useAuthStore from "../store/authStore";
 import useNetworkStore from "../store/networkStore";
 import useOutboxStore, { finishChange } from "../store/outboxStore";
-import { isNetworkError } from "../utils/errors";
+import { isNetworkError, isUnavailable } from "../utils/errors";
 import { clearSavedData, loadSaved, save } from "../utils/offlineCache";
 import { applyChange, dataFor, withChanges } from "../utils/pendingChanges";
 
@@ -96,8 +96,9 @@ function revalidate(endpoint, { force = false } = {}) {
 		})
 		.catch((err) => {
 			if (latestRequest.get(endpoint) !== id) return;
-			// Offline with saved data: keep showing it (the banner says so).
-			if (isNetworkError(err) && cache.has(endpoint)) {
+			// Offline with saved data: keep showing it (the banner says so). The same
+			// while the server's database is down.
+			if ((isNetworkError(err) || isUnavailable(err)) && cache.has(endpoint)) {
 				notify(endpoint, { loading: false, error: null });
 				return;
 			}

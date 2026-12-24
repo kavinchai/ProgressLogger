@@ -21,6 +21,9 @@ public class ExerciseRequest {
 
     @NotNull @Valid private List<SetRequest> sets;
 
+    /** The name these sets were saved under, when this renames the exercise; else null. */
+    private String renamedFrom;
+
     @Getter
     @Setter
     @NoArgsConstructor

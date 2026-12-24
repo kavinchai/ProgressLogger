@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.ResultActions;
 
 /**
  * A user logs a workout, adds exercises, renames the session, reads it back, and deletes it. A
@@ -284,5 +285,87 @@ class WorkoutFlowIT extends IntegrationTestBase {
                         .andExpect(status().isCreated())
                         .andReturn();
         return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asLong();
+    }
+
+    private long logDay(String date, String... names) throws Exception {
+        StringBuilder exercises = new StringBuilder();
+        for (String name : names) {
+            if (!exercises.isEmpty()) exercises.append(",");
+            exercises.append(exerciseJson(name, null));
+        }
+        MvcResult result =
+                mockMvc.perform(
+                                post("/api/workouts")
+                                        .header("Authorization", "Bearer " + token)
+                                        .contentType(MediaType.APPLICATION_JSON)
+                                        .content(
+                                                "{\"sessionDate\": \"%s\", \"exercises\": [%s]}"
+                                                        .formatted(date, exercises)))
+                        .andExpect(status().isCreated())
+                        .andReturn();
+        return objectMapper.readTree(result.getResponse().getContentAsString()).get("id").asLong();
+    }
+
+    private String exerciseJson(String name, String renamedFrom) {
+        String from = renamedFrom == null ? "" : "\"renamedFrom\": \"" + renamedFrom + "\",";
+        return "{\"exerciseName\": \"%s\", %s \"sets\": [{\"setNumber\": 1, \"reps\": 8, \"weightLbs\": 50}]}"
+                .formatted(name, from);
+    }
+
+    private ResultActions rename(long sessionId, String from, String to) throws Exception {
+        return mockMvc.perform(
+                post("/api/workouts/" + sessionId + "/exercises")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(exerciseJson(to, from)));
+    }
+
+    @Test
+    void renamingAnExercise_changesOnlyThatWorkout_andCanBeSentTwice() throws Exception {
+        long day = logDay("2026-04-01", "push down");
+        logDay("2026-04-02", "push down");
+
+        for (int i = 0; i < 2; i++) {
+            rename(day, "push down", "Tricep Pushdown")
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.exerciseSets.length()").value(1))
+                    .andExpect(jsonPath("$.exerciseSets[0].exerciseName").value("Tricep Pushdown"));
+        }
+        mockMvc.perform(get("/api/workouts").header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$[1].exerciseSets[0].exerciseName").value("push down"));
+    }
+
+    @Test
+    void renamingAnExercise_fixesItsCapitals() throws Exception {
+        long day = logDay("2026-04-01", "push down");
+        rename(day, "push down", "Push Down")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.exerciseSets.length()").value(1))
+                .andExpect(jsonPath("$.exerciseSets[0].exerciseName").value("Push Down"));
+    }
+
+    @Test
+    void aNameSavedShorter_canStillBeRenamedAndDeletedByTheOneTyped() throws Exception {
+        long day = logDay("2026-04-01", "Bench Press");
+        rename(day, "Bench Press", "Running")
+                .andExpect(jsonPath("$.exerciseSets[0].exerciseName").value("Run"));
+        rename(day, "Running", "Jogging").andExpect(jsonPath("$.exerciseSets.length()").value(1));
+        rename(day, "Jogging", "Running").andExpect(jsonPath("$.exerciseSets.length()").value(1));
+        mockMvc.perform(
+                        delete("/api/workouts/" + day + "/exercises")
+                                .header("Authorization", "Bearer " + token)
+                                .param("name", "Running"))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/workouts/" + day).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.exerciseSets.length()").value(0));
+    }
+
+    @Test
+    void renamingAnExercise_toAnotherInTheWorkout_isRefusedAndLosesNothing() throws Exception {
+        long day = logDay("2026-04-01", "Dips", "Squats");
+        rename(day, "Dips", "Squats").andExpect(status().isBadRequest());
+        rename(day, "Dips", "squat").andExpect(status().isBadRequest());
+        mockMvc.perform(get("/api/workouts/" + day).header("Authorization", "Bearer " + token))
+                .andExpect(jsonPath("$.exerciseSets.length()").value(2));
     }
 }
