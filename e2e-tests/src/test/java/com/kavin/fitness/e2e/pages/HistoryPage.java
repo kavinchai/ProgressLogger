@@ -254,7 +254,7 @@ public class HistoryPage {
     }
 
     public void closeDaySheet() {
-        page.locator(".modal-box .modal-close").click();
+        page.locator(".modal-box .modal-header-save").click();
         page.locator(".modal-box").waitFor(
                 new Locator.WaitForOptions().setState(WaitForSelectorState.DETACHED));
     }

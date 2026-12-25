@@ -308,6 +308,13 @@ describe("History — day card and sheet", () => {
 		);
 	});
 
+	it("Done closes the day, like the other sheets that save as you go", async () => {
+		renderHistory();
+		await userEvent.click(day("2026-04-10"));
+		await userEvent.click(screen.getByRole("button", { name: "Done" }));
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	});
+
 	it("a day with nothing logged can still be opened to add things", async () => {
 		renderHistory();
 		await userEvent.click(day("2026-04-14"));

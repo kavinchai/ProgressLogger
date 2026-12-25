@@ -124,6 +124,15 @@ export default function SwipeRow({
 		setOffset((current) => (current < -REVEAL / 2 ? -REVEAL : 0));
 	}
 
+	// iOS took over the touch (going home, a call): close the row, never delete.
+	function onTouchCancel() {
+		cancelLongPress();
+		touch.current = null;
+		setDragging(false);
+		setFull(false);
+		setOffset(0);
+	}
+
 	function handleClick() {
 		if (suppressClick.current) {
 			suppressClick.current = false;
@@ -198,7 +207,7 @@ export default function SwipeRow({
 					onTouchStart={onTouchStart}
 					onTouchMove={onTouchMove}
 					onTouchEnd={onTouchEnd}
-					onTouchCancel={onTouchEnd}
+					onTouchCancel={onTouchCancel}
 					onContextMenu={onOpen ? (e) => e.preventDefault() : undefined}
 				>
 					<div className="swipe-row-content">{children}</div>

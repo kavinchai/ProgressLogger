@@ -473,6 +473,7 @@ export default function History() {
 				<Modal
 					title={formatDayLabel(selected)}
 					onClose={() => setSheetOpen(false)}
+					form={{ done: true }}
 				>
 					<DayDetail
 						key={selected}

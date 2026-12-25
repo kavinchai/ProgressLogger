@@ -255,6 +255,23 @@ describe("useSwipe — mouse, keyboard and trackpad on the website", () => {
 		expect(onLeft).not.toHaveBeenCalled();
 	});
 
+	it("arrow keys and trackpad swipes leave the page still behind a real sheet", () => {
+		const onLeft = vi.fn();
+		const SheetPager = (props) => (
+			<div data-testid="pager" {...useSwipe(props)}>
+				<Modal title="Weight" onClose={() => {}}>
+					sheet
+				</Modal>
+			</div>
+		);
+		render(<SheetPager onLeft={onLeft} />);
+		key("ArrowRight");
+		for (let i = 0; i < 10; i++)
+			fireEvent.wheel(screen.getByText("sheet"), { deltaX: 20 });
+		act(() => vi.runAllTimers());
+		expect(onLeft).not.toHaveBeenCalled();
+	});
+
 	it("arrow keys in a text box move the cursor, not the page", () => {
 		const onLeft = vi.fn();
 		render(<PagerWithButton onLeft={onLeft} />);

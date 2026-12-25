@@ -246,6 +246,15 @@ describe("SwipeRow — full swipe", () => {
 		expect(document.querySelector(".swipe-row-delete--full")).toBeNull();
 	});
 
+	it("a swipe iOS interrupts keeps the row, however far it went", () => {
+		const { onDelete } = renderRow();
+		fireEvent.touchStart(main(), { touches: [{ clientX: 300, clientY: 100 }] });
+		fireEvent.touchMove(main(), { touches: [{ clientX: 80, clientY: 101 }] });
+		fireEvent.touchCancel(main(), { touches: [] });
+		expect(onDelete).not.toHaveBeenCalled();
+		expect(swipeDelete()).toHaveAttribute("aria-hidden", "true");
+	});
+
 	it("pulling back before letting go keeps the row", () => {
 		const { onDelete } = renderRow();
 		swipe(main(), 90, 200);

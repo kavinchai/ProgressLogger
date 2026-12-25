@@ -86,6 +86,16 @@ describe("Achievements screen", () => {
 		);
 	});
 
+	it("keeps a name's capitals in the next milestone", () => {
+		setup();
+		const heavy = { ...DEADLIFT_DAY, exerciseSets: [set("Sled", 7000000, 1)] };
+		useWorkouts.mockReturnValue({ data: [heavy], loading: false });
+		renderAt("/progress/achievements");
+		expect(
+			screen.getByRole("button", { name: /^Lifetime weight lifted/ }),
+		).toHaveTextContent("Next: Saturn V rocket · 500,000 lbs to go");
+	});
+
 	it("marks earned badges and shows progress on the rest", () => {
 		setup();
 		renderAt("/progress/achievements");

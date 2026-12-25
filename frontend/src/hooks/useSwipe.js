@@ -101,7 +101,7 @@ export default function useSwipe({
 				return;
 			if (
 				e.target.closest?.(TYPING) ||
-				document.querySelector("[role='dialog']")
+				document.querySelector("dialog[open], [role='dialog']")
 			)
 				return;
 			step(e.key === "ArrowRight" ? -1 : 1);
@@ -114,6 +114,7 @@ export default function useSwipe({
 	const wheel = useRef({ dx: 0, done: false, timer: null });
 	function onWheel(e) {
 		if (inApp() || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+		if (e.target.closest?.(".modal-overlay")) return;
 		const w = wheel.current;
 		clearTimeout(w.timer);
 		w.timer = setTimeout(() => {

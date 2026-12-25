@@ -128,7 +128,7 @@ function VolumeCard({ volume }) {
 								{earned.length} of {volume.milestones.length} milestones
 							</span>
 							<span>
-								Next: {volume.next.name.toLowerCase()} ·{" "}
+								Next: {volume.next.article.replace(/^(an?|the) /, "")} ·{" "}
 								{weight(volume.next.lbs - volume.total)} to go
 							</span>
 						</span>
