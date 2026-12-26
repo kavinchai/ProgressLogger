@@ -142,6 +142,19 @@ describe("saving offline", () => {
 		]);
 	});
 
+	it("keeps changes to workout templates, and uploads them later", async () => {
+		server.data["/workout-templates"] = [{ name: "Push", exercises: ["Dips"] }];
+		const list = await show("/workout-templates");
+		const templates = [{ name: "Push", exercises: ["Dips", "Flys"] }];
+		goOffline();
+		await act(() => api.put("/workout-templates", { templates }));
+		expect(list.current.data).toEqual(templates);
+		await goOnline();
+		expect(writes()).toEqual([
+			{ method: "put", url: "/workout-templates", body: { templates } },
+		]);
+	});
+
 	it("still refuses what needs a connection", async () => {
 		goOffline();
 		await expect(api.put("/profile/goals", {})).rejects.toMatchObject({

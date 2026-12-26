@@ -4,8 +4,8 @@
 	gap: 14px;
 }
 
-/* The workout's name: a big title with a pencil, and your recent names as
-   chips while it has none. */
+/* The workout's name: a big title with a pencil, and your templates and recent
+   names as chips while it has none. */
 .wbm-title-row {
 	display: flex;
 	align-items: center;
@@ -68,11 +68,36 @@
 	color: var(--muted);
 }
 
+.wbm-templates-head {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-top: 10px;
+	font-size: 14px;
+	color: var(--muted);
+}
+
+.wbm-templates-edit {
+	margin: -8px -8px -8px 0;
+	padding: 8px;
+	border: 0;
+	background: none;
+	color: var(--accent);
+	font: inherit;
+	font-size: 15px;
+	cursor: pointer;
+}
+
 .wbm-recent {
 	display: flex;
 	flex-wrap: wrap;
 	gap: 8px;
 	margin-top: 10px;
+}
+
+/* The two groups' chips share one set of rows. */
+.wbm-recent > [role="group"] {
+	display: contents;
 }
 
 .wbm-recent-chip {
@@ -85,6 +110,12 @@
 	font-size: 15px;
 	line-height: 1.2;
 	cursor: pointer;
+}
+
+.wbm-recent-chip--new {
+	border: 1px dashed var(--accent);
+	background: none;
+	color: var(--accent);
 }
 
 .wbm-exercises {

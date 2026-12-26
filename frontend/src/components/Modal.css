@@ -259,6 +259,21 @@ fieldset.sheet-group:disabled {
 	font-size: 1rem;
 }
 
+/* ✕ at the end of a line, to delete it. */
+.sheet-x {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 44px;
+	height: 44px;
+	margin: -2px -14px -2px 0;
+	border: 0;
+	background: none;
+	color: var(--muted);
+	cursor: pointer;
+}
+
 .sheet-footnote {
 	font-size: 0.8125rem;
 	color: var(--muted);

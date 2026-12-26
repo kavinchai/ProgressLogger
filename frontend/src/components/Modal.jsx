@@ -172,7 +172,9 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 			// Safari scrolls the page under the sheet to fit the keyboard in.
 			if (window.location.pathname === pathname)
 				document.documentElement.scrollTop = before.scrollY;
-			// Restore focus to the element that triggered the modal
+			// Restore focus to the element that triggered the modal, unless another
+			// sheet took this one's place and is ready to type in.
+			if (document.activeElement?.closest("dialog")) return;
 			if (before.focused && typeof before.focused.focus === "function") {
 				before.focused.focus();
 			}

@@ -13,6 +13,7 @@ import ExerciseRow from "./ExerciseRow";
 import MoreMenu from "./MoreMenu";
 import useDeleteWithUndo from "../hooks/useDeleteWithUndo";
 import useLongPress from "../hooks/useLongPress";
+import useWorkoutTemplates from "../hooks/useWorkoutTemplates";
 import useAuthStore from "../store/authStore";
 import api from "../api";
 import {
@@ -64,6 +65,8 @@ export default function DayDetail({
 	const [editExercise, setEditExercise] = useState(null);
 	const [workoutMenuOpen, setWorkoutMenuOpen] = useState(false);
 	const deleteWithUndo = useDeleteWithUndo();
+	// Loaded here so the workout sheet opens with them, offline too.
+	useWorkoutTemplates();
 	const workoutLongPress = useLongPress(() => setWorkoutMenuOpen(true));
 
 	// New exercises go into the day's first session (the merged entry's id).

@@ -190,6 +190,12 @@ const CHANGES = [
 		"/workouts",
 		(list, c, id) => withoutExercise(list, id, c.params.name),
 	],
+	[
+		"put",
+		"/workout-templates",
+		"/workout-templates",
+		(_, c) => c.body.templates,
+	],
 ].map(([method, url, data, apply]) => ({
 	method,
 	pattern: new RegExp(`^${url}$`),

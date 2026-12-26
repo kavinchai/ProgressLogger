@@ -1,5 +1,5 @@
 import { useState, useEffect, useReducer } from "react";
-import { Dumbbell, Pencil, Route, Timer } from "lucide-react";
+import { Dumbbell, Pencil, Route, Timer, X } from "lucide-react";
 import useFetch from "../hooks/useFetch";
 import {
 	fetchMatches,
@@ -51,7 +51,7 @@ function useNameMatches(exercises) {
  * The exercises being logged. `lastSetsFor(name)` gives last time's sets for an
  * exercise; `sessionsWith(name)` how many of your workouts have it; `bodyWeight`
  * is the weigh-in for `date` (or null). `before` is what to suggest in an empty
- * name field: [[heading, names]].
+ * name field: [[heading, names]]. `onDelete(index)` gives each a ✕.
  */
 export default function ExerciseListEditor({
 	exercises,
@@ -62,6 +62,7 @@ export default function ExerciseListEditor({
 	bodyWeight = null,
 	date,
 	onWeightLogged,
+	onDelete,
 }) {
 	const { data: knownNames } = useFetch("/workouts/exercise-names");
 	const [suggestionFor, setSuggestionFor] = useState(null);
@@ -161,13 +162,16 @@ export default function ExerciseListEditor({
 					{exercises.map((ex, exerciseIndex) => {
 						const kind = exerciseKind(ex, lastSetsFor(ex.exerciseName));
 						const KindIcon = KIND_ICON[kind];
+						const named = ex.exerciseName.trim();
+						// The only one, still blank, has nothing to delete.
+						const canDelete = onDelete && (named || exercises.length > 1);
 						return (
 							<div key={exerciseIndex} className="wbm-exercise-block">
 								{/* Tapping anywhere on the band (icon, pencil) edits the name. */}
 								<div
 									className="wbm-exercise-header"
 									onClick={(e) => {
-										if (!e.target.closest(".wbm-suggestions"))
+										if (!e.target.closest(".wbm-suggestions, button"))
 											e.currentTarget.querySelector("input")?.focus();
 									}}
 								>
@@ -213,11 +217,22 @@ export default function ExerciseListEditor({
 											/>
 										)}
 									</div>
-									<Pencil
-										className="wbm-name-pencil"
-										size={16}
-										aria-hidden="true"
-									/>
+									{canDelete ? (
+										<button
+											type="button"
+											className="sheet-x"
+											aria-label={`Delete ${named || "Exercise"}`}
+											onClick={() => onDelete(exerciseIndex)}
+										>
+											<X size={18} aria-hidden="true" />
+										</button>
+									) : (
+										<Pencil
+											className="wbm-name-pencil"
+											size={16}
+											aria-hidden="true"
+										/>
+									)}
 								</div>
 
 								{left[exerciseIndex] && suggestionFor !== exerciseIndex && (

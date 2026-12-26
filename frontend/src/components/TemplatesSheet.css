@@ -1,0 +1,113 @@
+/* Rows run to the group's edges, so a swiped row's Delete meets the edge. */
+.tpl-list .swipe-row-main {
+	min-height: 52px;
+	padding: 6px 14px 6px 16px;
+}
+
+.tpl-list > * + *::before {
+	content: "";
+	position: absolute;
+	top: 0;
+	right: 0;
+	left: 16px;
+	z-index: 1;
+	border-top: 0.5px solid var(--border-strong);
+	pointer-events: none;
+}
+
+.tpl-list > * {
+	position: relative;
+}
+
+/* That line instead of the group's own, which starts at the edge. */
+.tpl-list > * + .sheet-add-row {
+	border-top: 0;
+}
+
+.tpl-name,
+.tpl-detail {
+	display: block;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.tpl-name {
+	font-size: 16px;
+	color: var(--fg);
+}
+
+.tpl-detail {
+	font-size: 14px;
+	color: var(--muted);
+}
+
+.tpl-exercise {
+	display: flex;
+	align-items: center;
+	min-height: 52px;
+	padding: 0 14px 0 16px;
+	background: var(--bg-card);
+}
+
+.tpl-exercise .tpl-name {
+	flex: 1;
+}
+
+.tpl-grip {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	flex: none;
+	width: 44px;
+	height: 40px;
+	border: 0;
+	background: none;
+	color: var(--text-subtle);
+	cursor: grab;
+	/* A drag here moves the row, so it mustn't scroll the sheet. */
+	touch-action: none;
+}
+
+.tpl-exercise.is-held {
+	z-index: 2;
+	box-shadow: var(--shadow-lg);
+}
+
+.tpl-exercise.is-shifting {
+	transition: transform var(--spring-snappy-ms) var(--spring-snappy);
+}
+
+/* An input can't hold the line above it, so it draws its own. */
+.tpl-new {
+	display: block;
+	width: calc(100% - 16px);
+	min-height: 48px;
+	margin-left: 16px;
+	padding: 0 16px 0 0;
+	border: 0;
+	border-top: 0.5px solid var(--border-strong);
+	outline: none;
+	background: transparent;
+	font: inherit;
+	font-size: 16px;
+	color: var(--fg);
+}
+
+.tpl-list > .tpl-new:first-child {
+	border-top: 0;
+}
+
+.tpl-offer {
+	color: var(--fg);
+}
+
+.tpl-offer svg {
+	color: var(--accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.tpl-exercise.is-shifting {
+		transition: none;
+	}
+}

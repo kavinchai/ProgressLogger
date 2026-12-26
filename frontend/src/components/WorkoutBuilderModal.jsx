@@ -1,18 +1,23 @@
 import { useEffect, useRef, useState } from "react";
-import { Pencil } from "lucide-react";
 import api from "../api";
 import { errorMessage } from "../utils/errors";
 import { tapSuccess } from "../native/haptics";
 import { formatDayLabel } from "../utils/date";
 import Modal from "./Modal";
 import ExerciseListEditor from "./ExerciseListEditor";
+import SheetTitleField from "./SheetTitleField";
+import TemplatesSheet from "./TemplatesSheet";
 import TypoCheck from "./TypoCheck";
 import useWeightUnit from "../hooks/useWeightUnit";
+import useUndoBar from "../hooks/useUndoBar";
 import useWorkouts from "../hooks/useWorkouts";
+import useWorkoutTemplates from "../hooks/useWorkoutTemplates";
 import useWeightLog from "../hooks/useWeightLog";
 import useAuthStore from "../store/authStore";
 import { readDraft, removeDraft, writeDraft } from "../utils/workoutDraft";
+import { savedName } from "../utils/pendingChanges";
 import { findLiftTypo, replaceWeight } from "../utils/typo";
+import { templateNamed } from "../utils/workoutTemplates";
 import {
 	bodyWeightOn,
 	canonicalExerciseName,
@@ -49,9 +54,12 @@ async function closeNames(exercises) {
 	return found.filter(Boolean);
 }
 
-/** Your last `n` workout names, newest first, each once (any capitals). */
-function recentNames(workouts, n = 4) {
-	const seen = new Set();
+/**
+ * Your last `n` workout names, newest first, each once (any capitals), apart
+ * from ones there's a template for.
+ */
+function recentNames(workouts, templates, n = 4) {
+	const seen = new Set(templates.map((t) => t.name.toLowerCase()));
 	return (Array.isArray(workouts) ? workouts : [])
 		.filter((w) => w.sessionName?.trim())
 		.sort((a, b) => b.sessionDate.localeCompare(a.sessionDate))
@@ -75,13 +83,14 @@ function recentExercises(workouts) {
 const liftKey = (name) => canonicalExerciseName(name).trim().toLowerCase();
 
 /**
- * Logs a workout: one new exercise, or, after tapping a recent name, every
- * exercise from the last time you did it. Only ticked sets are saved. Closing
- * keeps what's entered on the phone for next time (utils/workoutDraft), until
- * it's saved or discarded. With `existingSession` it's added to that workout;
- * a lift the workout already has goes to `onExistingExercise`
- * ({ name, sets }: its sets plus the new ones) so its own sheet opens instead.
- * Without one, it starts a workout, with an optional name.
+ * Logs a workout: one new exercise, or, after tapping a template, its
+ * exercises (a recent name without one: those from the last time you did it).
+ * Only ticked sets are saved. Closing keeps what's entered on the phone for
+ * next time (utils/workoutDraft), until it's saved or discarded. With
+ * `existingSession` it's added to that workout; a lift the workout already has
+ * goes to `onExistingExercise` ({ name, sets }: its sets plus the new ones) so
+ * its own sheet opens instead. Without one, it starts a workout, with an
+ * optional name.
  */
 export default function WorkoutBuilderModal({
 	prefillDate,
@@ -113,7 +122,20 @@ export default function WorkoutBuilderModal({
 	// Close names found on Save, waiting for "use existing" or "save as typed".
 	const [similar, setSimilar] = useState(null);
 	const { data: workouts } = useWorkouts();
-	const recent = recentNames(workouts);
+	const {
+		templates,
+		ready: templatesReady,
+		save: saveTemplates,
+	} = useWorkoutTemplates();
+	const recent = recentNames(workouts, templates);
+	// The templates sheet in place of this one: "list", "new" or null.
+	const [managing, setManaging] = useState(null);
+	const [savingTemplate, setSavingTemplate] = useState(false);
+	const [justSaved, setJustSaved] = useState(null); // a template's name
+	const [undoBar, offerUndo] = useUndoBar();
+	// Counts exercises deleted and brought back: the list is keyed by position,
+	// so it starts afresh when positions shift.
+	const [shifts, setShifts] = useState(0);
 	const { data: weights, refetch: refetchWeights } = useWeightLog();
 	const bodyWeight = bodyWeightOn(weights, date);
 	const lastSetsFor = (name) =>
@@ -147,10 +169,15 @@ export default function WorkoutBuilderModal({
 		onClose();
 	}
 
-	/** Names the workout, and adds what you did the last time you did it. */
+	/** What a workout called that has: its template's exercises, else last time's. */
+	const exercisesOf = (name) =>
+		templateNamed(templates, name)?.exercises ??
+		lastWorkoutExercises(workouts, name, date, existingSession?.id);
+
+	/** Names the workout, and adds its exercises. */
 	function repeat(name) {
 		setSessionName(name);
-		const last = lastWorkoutExercises(workouts, name, date);
+		const last = exercisesOf(name);
 		if (last.length === 0) return;
 		setExercises((prev) => {
 			// Ones from another name tapped first go, unless they have sets.
@@ -171,22 +198,73 @@ export default function WorkoutBuilderModal({
 		});
 	}
 
-	// What an empty name field suggests: what's left of last time's workout,
-	// then your other recent exercises.
+	function deleteExercise(index) {
+		const removed = exercises[index];
+		const rest = exercises.filter((_, i) => i !== index);
+		setTypo(null);
+		setShifts((n) => n + 1);
+		setExercises(rest.length > 0 ? rest : [emptyExercise()]);
+		offerUndo(`${removed.exerciseName.trim() || "Exercise"} deleted`, () => {
+			setShifts((n) => n + 1);
+			setExercises((prev) => {
+				const [only] = prev;
+				const blank =
+					prev.length === 1 && !only.exerciseName.trim() && !isStarted(only);
+				const list = blank ? [] : prev;
+				return [...list.slice(0, index), removed, ...list.slice(index)];
+			});
+		});
+	}
+
+	const template = templateNamed(templates, sessionName);
+	const newTemplate = {
+		name: sessionName.trim(),
+		exercises: [
+			...new Set(
+				exercises
+					.map((ex) => ex.exerciseName.trim())
+					.filter(Boolean)
+					.map((n) => savedName(n, Array.isArray(workouts) ? workouts : [])),
+			),
+		],
+	};
+	const canSaveTemplate =
+		!isAdding &&
+		templatesReady &&
+		!template &&
+		newTemplate.name !== "" &&
+		newTemplate.exercises.length > 0;
+
+	async function saveAsTemplate() {
+		setErr("");
+		setSavingTemplate(true);
+		try {
+			await saveTemplates((list) => [...list, newTemplate]);
+			tapSuccess();
+			setJustSaved(newTemplate.name);
+		} catch (ex) {
+			setErr(errorMessage(ex, "Failed to save."));
+		} finally {
+			setSavingTemplate(false);
+		}
+	}
+
+	// What an empty name field suggests: what's left of the workout's template or
+	// last time, then your other recent exercises.
 	const taken = new Set(
 		[
 			...exercises.map((ex) => ex.exerciseName),
 			...(existingSession?.exerciseSets ?? []).map((s) => s.exerciseName),
 		].map(liftKey),
 	);
-	const left = lastWorkoutExercises(
-		workouts,
-		sessionName,
-		date,
-		existingSession?.id,
-	).filter((n) => !taken.has(liftKey(n)));
+	const left = exercisesOf(sessionName).filter((n) => !taken.has(liftKey(n)));
 	const before = [
-		[`Left From Last ${sessionName.trim()}`, left],
+		[
+			template
+				? `Left From ${template.name}`
+				: `Left From Last ${sessionName.trim()}`,
+			left,
+		],
 		[
 			"Recent",
 			recentExercises(workouts)
@@ -291,6 +369,34 @@ export default function WorkoutBuilderModal({
 		}
 	}
 
+	const chip = (name) => (
+		<button
+			key={name}
+			type="button"
+			className="wbm-recent-chip"
+			onClick={() => repeat(name)}
+		>
+			{name}
+		</button>
+	);
+
+	if (managing)
+		return (
+			<TemplatesSheet
+				templates={templates}
+				workouts={Array.isArray(workouts) ? workouts : []}
+				suggestions={[
+					...new Set([
+						...recentExercises(workouts),
+						...templates.flatMap((t) => t.exercises),
+					]),
+				]}
+				startNew={managing === "new"}
+				onSave={saveTemplates}
+				onClose={() => setManaging(null)}
+			/>
+		);
+
 	return (
 		<Modal
 			title={isAdding ? "New Exercise" : "Log Workout"}
@@ -315,60 +421,59 @@ export default function WorkoutBuilderModal({
 
 				{!isAdding && (
 					<div className="wbm-title">
-						{/* Tapping the title, pencil included, edits it. The hidden copy of
-						    the text sizes the box, so the pencil sits right after the name. */}
-						<div
-							className="wbm-title-row"
-							onClick={(e) => e.currentTarget.querySelector("input").focus()}
-						>
-							<span
-								className="wbm-title-field"
-								data-value={sessionName || "Name this workout"}
-							>
-								<input
-									id="workout-session-name"
-									className="wbm-title-input"
-									type="text"
-									aria-label="Session Name"
-									placeholder="Name this workout"
-									autoComplete="off"
-									value={sessionName}
-									onChange={(e) => setSessionName(e.target.value)}
-								/>
-							</span>
-							<Pencil
-								className="wbm-title-pencil"
-								size={19}
-								aria-hidden="true"
-							/>
-						</div>
+						<SheetTitleField
+							id="workout-session-name"
+							label="Session Name"
+							placeholder="Name this workout"
+							value={sessionName}
+							onChange={(e) => setSessionName(e.target.value)}
+						/>
 						{sessionName.trim() ? (
 							<p className="wbm-title-date">{formatDayLabel(date)}</p>
 						) : (
-							recent.length > 0 && (
-								<div
-									className="wbm-recent"
-									role="group"
-									aria-label="Recent workout names"
-								>
-									{recent.map((name) => (
+							<>
+								{templatesReady && (
+									<div className="wbm-templates-head">
+										<span id="wbm-templates">Templates</span>
 										<button
-											key={name}
 											type="button"
-											className="wbm-recent-chip"
-											onClick={() => repeat(name)}
+											className="wbm-templates-edit"
+											onClick={() => setManaging("list")}
 										>
-											{name}
+											Edit
 										</button>
-									))}
+									</div>
+								)}
+								<div className="wbm-recent">
+									{templates.length > 0 && (
+										<div role="group" aria-labelledby="wbm-templates">
+											{templates.map(({ name }) => chip(name))}
+										</div>
+									)}
+									{recent.length > 0 && (
+										<div role="group" aria-label="Recent workout names">
+											{recent.map(chip)}
+										</div>
+									)}
+									{templatesReady && (
+										<button
+											type="button"
+											className="wbm-recent-chip wbm-recent-chip--new"
+											onClick={() => setManaging("new")}
+										>
+											+ New
+										</button>
+									)}
 								</div>
-							)
+							</>
 						)}
 					</div>
 				)}
 
 				<ExerciseListEditor
+					key={shifts}
 					exercises={exercises}
+					onDelete={isAdding ? undefined : deleteExercise}
 					onChange={(update) => {
 						setTypo(null);
 						setExercises(update);
@@ -389,6 +494,28 @@ export default function WorkoutBuilderModal({
 					>
 						+ Exercise
 					</button>
+				)}
+
+				{canSaveTemplate ? (
+					<div className="sheet-group">
+						<button
+							type="button"
+							className="sheet-row-button"
+							disabled={savingTemplate}
+							onClick={saveAsTemplate}
+						>
+							Save as Template
+						</button>
+					</div>
+				) : (
+					template &&
+					template.name === justSaved && (
+						<div className="sheet-group">
+							<p className="sheet-row-note" role="status">
+								{justSaved} template saved
+							</p>
+						</div>
+					)
 				)}
 
 				{typo && (
@@ -478,6 +605,8 @@ export default function WorkoutBuilderModal({
 						</div>
 					</dialog>
 				)}
+
+				{undoBar}
 
 				{/* Its space is always there, so typing the first number moves nothing. */}
 				{!discarding && (

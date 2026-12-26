@@ -53,6 +53,14 @@
 	color: var(--bg);
 }
 
+/* In a sheet it stays at the bottom, over the rows (useUndoBar). */
+.sheet-undo {
+	position: sticky;
+	bottom: 0;
+	z-index: 101;
+	margin-top: 16px;
+}
+
 .toast-action {
 	flex-shrink: 0;
 	padding: 4px 6px;
