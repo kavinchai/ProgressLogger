@@ -26,3 +26,36 @@ export function planHealthWrites({
 
 	return { steps, weights };
 }
+
+/**
+ * The weigh-ins an automatic update should save. `known` is what
+ * rememberWeighIns kept: a reading already seen isn't brought in again (it may
+ * have been deleted), and only a weight the app itself saved from Health is
+ * replaced, never one typed or changed by hand.
+ */
+export function planNewWeights({ healthWeights, existingWeights, known }) {
+	return planHealthWrites({
+		healthSteps: [],
+		healthWeights,
+		existingSteps: [],
+		existingWeights,
+	}).weights.filter(({ logDate, weightLbs }) => {
+		const { read, saved } = known[logDate] ?? {};
+		if (read === weightLbs) return false;
+		const existing = existingWeights.find((w) => w.logDate === logDate);
+		return !existing || round1(Number(existing.weightLbs)) === saved;
+	});
+}
+
+/**
+ * Adds an import to `known`: for each day, the weigh-in Health gave (`read`)
+ * and the one the app saved from it (`saved`), if it did.
+ */
+export function rememberWeighIns(known, healthWeights, savedWeights) {
+	const next = { ...known };
+	for (const { date, pounds } of healthWeights)
+		next[date] = { ...next[date], read: round1(pounds) };
+	for (const { logDate, weightLbs } of savedWeights)
+		next[logDate] = { ...next[logDate], saved: weightLbs };
+	return next;
+}

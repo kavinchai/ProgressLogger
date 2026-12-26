@@ -2,6 +2,7 @@ import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import { act, render, screen, within } from "@testing-library/react";
 import App from "../App";
 import useAuthStore from "../store/authStore";
+import useWidgetTapStore from "../store/widgetTapStore";
 import useNetworkStore from "../store/networkStore";
 
 // Stub all page/layout components to keep tests fast and focused on routing
@@ -40,7 +41,9 @@ vi.mock("../native/health", () => ({
 	isHealthSupported: vi.fn(() => false),
 	isHealthConnected: vi.fn(() => false),
 	isAutoStepsOn: vi.fn(() => false),
+	isAutoWeightOn: vi.fn(() => false),
 	syncHealth: vi.fn(() => Promise.resolve({ steps: 0, weights: 0 })),
+	importNewWeights: vi.fn(() => Promise.resolve()),
 }));
 
 vi.mock("../hooks/useWidgetSync", () => ({ default: vi.fn() }));
@@ -54,6 +57,13 @@ const push = vi.hoisted(() => ({
 	}),
 }));
 vi.mock("../native/push", () => push);
+const widget = vi.hoisted(() => ({ tap: null }));
+vi.mock("../native/widget", () => ({
+	onWidgetOpened: (handler) => {
+		widget.tap = handler;
+		return () => {};
+	},
+}));
 
 const pullToRefresh = vi.hoisted(() => ({ onRefresh: null }));
 vi.mock("../components/PullToRefresh", () => ({
@@ -242,6 +252,7 @@ describe("App — Apple Health auto-sync", () => {
 		health.isHealthSupported.mockReturnValue(false);
 		health.isHealthConnected.mockReturnValue(false);
 		health.isAutoStepsOn.mockReturnValue(false);
+		health.isAutoWeightOn.mockReturnValue(false);
 		health.syncHealth.mockImplementation(() =>
 			Promise.resolve({ steps: 0, weights: 0 }),
 		);
@@ -335,6 +346,24 @@ describe("App — Apple Health auto-sync", () => {
 		act(() => useAuthStore.setState({ authenticated: false, username: null }));
 		returnToApp();
 		expect(health.syncHealth).toHaveBeenCalledTimes(1);
+	});
+
+	it("brings in new weigh-ins on launch, on return and on pull to refresh, when that's on", async () => {
+		connected({ auto: false });
+		health.isAutoWeightOn.mockReturnValue(true);
+		render(<App />);
+		expect(health.importNewWeights).toHaveBeenCalledWith(7);
+		returnToApp();
+		expect(health.importNewWeights).toHaveBeenCalledTimes(2);
+		await act(() => pullToRefresh.onRefresh());
+		expect(health.importNewWeights).toHaveBeenCalledTimes(3);
+		expect(health.syncHealth).not.toHaveBeenCalled();
+	});
+
+	it("leaves weigh-ins alone when only steps update automatically", () => {
+		connected({ auto: true });
+		render(<App />);
+		expect(health.importNewWeights).not.toHaveBeenCalled();
 	});
 
 	it("keeps the app working when the background update fails", async () => {
@@ -492,5 +521,33 @@ describe("App — notifications", () => {
 		act(() => push.opened("notifications"));
 
 		expect(screen.getByText("Community Page")).toBeInTheDocument();
+	});
+});
+
+describe("App — tapping a widget", () => {
+	beforeEach(() => {
+		useAuthStore.setState({ authenticated: true, username: "alice" });
+		useWidgetTapStore.setState({ sheet: null });
+		window.history.pushState({}, "", "/settings");
+	});
+
+	it("goes to Today and asks for the sheet", () => {
+		render(<App />);
+		act(() => widget.tap("meal"));
+		expect(screen.getByText("Today Page")).toBeInTheDocument();
+		expect(useWidgetTapStore.getState().sheet).toBe("meal");
+	});
+
+	it("leaves a sheet that's already open alone", () => {
+		render(<App />);
+		const open = document.createElement("div");
+		open.className = "modal-overlay";
+		document.body.append(open);
+
+		act(() => widget.tap("meal"));
+
+		open.remove();
+		expect(screen.getByText("Settings Page")).toBeInTheDocument();
+		expect(useWidgetTapStore.getState().sheet).toBeNull();
 	});
 });

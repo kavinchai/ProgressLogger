@@ -66,9 +66,19 @@ export default function DataGroup() {
 		workoutData.length > 0 ||
 		stepData.length > 0;
 
+	const [exportFailed, setExportFailed] = useState(false);
 	const [importResult, setImportResult] = useState(null);
 	const [importing, setImporting] = useState(false);
 	const fileInputRef = useRef(null);
+
+	async function handleExport(exportFile) {
+		setExportFailed(false);
+		try {
+			await exportFile(exportData);
+		} catch {
+			setExportFailed(true);
+		}
+	}
 
 	async function handleImportJson(e) {
 		const file = e.target.files?.[0];
@@ -105,7 +115,7 @@ export default function DataGroup() {
 					className="btn btn-sm"
 					type="button"
 					aria-label="Export as JSON"
-					onClick={() => exportJson(exportData)}
+					onClick={() => handleExport(exportJson)}
 					disabled={!hasData}
 				>
 					JSON
@@ -114,12 +124,17 @@ export default function DataGroup() {
 					className="btn btn-sm"
 					type="button"
 					aria-label="Export as XLSX"
-					onClick={() => exportXlsx(exportData)}
+					onClick={() => handleExport(exportXlsx)}
 					disabled={!hasData}
 				>
 					XLSX
 				</button>
 			</ListRow>
+			{exportFailed && (
+				<p className="settings-error settings-row-note">
+					Couldn&apos;t export your backup. Try again.
+				</p>
+			)}
 			<ListRow
 				label="Import a Backup"
 				icon={<Tile icon={Upload} />}

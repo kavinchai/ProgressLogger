@@ -3,6 +3,7 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 const bridge = vi.hoisted(() => ({
 	update: vi.fn(() => Promise.resolve()),
 	clear: vi.fn(() => Promise.resolve()),
+	addListener: vi.fn(),
 }));
 const platform = vi.hoisted(() => ({ native: true, name: "ios" }));
 
@@ -15,7 +16,8 @@ vi.mock("@capacitor/core", () => ({
 }));
 
 import useAuthStore from "../store/authStore";
-import { updateWidget } from "../native/widget";
+import useWidgetTapStore from "../store/widgetTapStore";
+import { onWidgetOpened, updateWidget } from "../native/widget";
 
 const TOTALS = {
 	date: "2026-04-10",
@@ -71,6 +73,31 @@ describe("updateWidget", () => {
 		platform.name = "android";
 		updateWidget(TOTALS);
 		expect(bridge.update).not.toHaveBeenCalled();
+	});
+});
+
+describe("tapping a widget", () => {
+	it("says which sheet to open", () => {
+		let fire;
+		bridge.addListener.mockImplementation((event, cb) => {
+			if (event === "opened") fire = cb;
+			return Promise.resolve({ remove: vi.fn() });
+		});
+		const handler = vi.fn();
+
+		onWidgetOpened(handler);
+		fire({ open: "steps" });
+
+		expect(handler).toHaveBeenCalledWith("steps");
+	});
+
+	it("forgets a waiting tap when the user is signed out", () => {
+		useAuthStore.setState({ authenticated: true, username: "alice" });
+		useWidgetTapStore.setState({ sheet: "meal" });
+
+		useAuthStore.setState({ authenticated: false, username: null });
+
+		expect(useWidgetTapStore.getState().sheet).toBeNull();
 	});
 });
 

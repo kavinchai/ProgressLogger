@@ -35,22 +35,30 @@ vi.mock("../components/WorkoutBuilderModal", () => ({
 vi.mock("../components/WeightModal", () => ({
 	default: () => <div data-testid="weight-modal" />,
 }));
-vi.mock("../components/StepsModal", () => ({
-	default: ({ prefillDate, existing, onSaved }) => (
-		<div
-			data-testid="steps-modal"
-			data-existing-id={existing?.id ?? ""}
-			data-date={prefillDate}
-		>
-			<button onClick={onSaved}>steps-save</button>
-		</div>
-	),
-}));
+// Like the real sheet, it reads `existing` only when it opens.
+vi.mock("../components/StepsModal", async () => {
+	const { useState } = await import("react");
+	return {
+		default: function StepsModal({ prefillDate, existing, onSaved }) {
+			const [entry] = useState(existing);
+			return (
+				<div
+					data-testid="steps-modal"
+					data-existing-id={entry?.id ?? ""}
+					data-date={prefillDate}
+				>
+					<button onClick={onSaved}>steps-save</button>
+				</div>
+			);
+		},
+	};
+});
 vi.mock("../components/MealCards", () => ({
-	default: ({ nutritionEntry, getOrCreateNutritionLogId }) => (
+	default: ({ nutritionEntry, getOrCreateNutritionLogId, openAdd }) => (
 		<div
 			data-testid="meal-cards"
 			data-log-id={nutritionEntry?.id ?? ""}
+			data-open-add={String(openAdd)}
 			data-can-create={String(typeof getOrCreateNutritionLogId === "function")}
 		/>
 	),
@@ -159,6 +167,42 @@ function renderDetail(workoutEntry) {
 
 beforeEach(() => {
 	vi.clearAllMocks();
+});
+
+describe("DayDetail — opened from a widget", () => {
+	const tapped = (openSheet, props) => (
+		<DayDetail
+			date={DATE}
+			stepEntry={{ id: 98, logDate: DATE, steps: 8000 }}
+			openSheet={openSheet}
+			onSheetOpened={() => {}}
+			{...props}
+		/>
+	);
+
+	it("asks the meals for Add Meal", () => {
+		render(tapped("meal"));
+		expect(screen.getByTestId("meal-cards")).toHaveAttribute(
+			"data-open-add",
+			"true",
+		);
+	});
+
+	it("starts the steps sheet over when the day changes under it", () => {
+		const { rerender } = render(tapped("steps"));
+		expect(screen.getByTestId("steps-modal")).toHaveAttribute(
+			"data-existing-id",
+			"98",
+		);
+
+		// Midnight passed: the new day has no steps yet.
+		rerender(tapped(null, { date: "2026-05-02", stepEntry: null }));
+
+		expect(screen.getByTestId("steps-modal")).toHaveAttribute(
+			"data-existing-id",
+			"",
+		);
+	});
 });
 
 describe("DayDetail — meals", () => {

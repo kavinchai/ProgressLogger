@@ -1,5 +1,5 @@
 import { CirclePlus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useDayActions } from "../hooks/useDayActions";
 import useWeightUnit from "../hooks/useWeightUnit";
 import WeightModal from "./WeightModal";
@@ -39,6 +39,7 @@ function NotLoaded({ title }) {
  * One day's weight, steps, workout and meals: tap a row to edit, swipe or
  * long-press to delete (with Undo). Used by Today and by History's day sheet.
  * `prs` (Today) adds PR badges; `loadErrors` (Today) marks what didn't load.
+ * `openSheet` (Today) is "meal" or "steps" when a tapped widget asks for one.
  */
 export default function DayDetail({
 	date,
@@ -55,6 +56,8 @@ export default function DayDetail({
 	weights = [],
 	prs = null,
 	loadErrors = {},
+	openSheet = null,
+	onSheetOpened,
 }) {
 	const { unit, toDisplay } = useWeightUnit();
 	const [modal, setModal] = useState(null);
@@ -98,6 +101,13 @@ export default function DayDetail({
 	const isAdding = Boolean(workoutEntry);
 	const draft = readDraft(username, { date, isAdding, unit });
 	const draftName = draft?.exercises[0]?.exerciseName.trim();
+
+	const stepsFailed = Boolean(loadErrors.steps);
+	useEffect(() => {
+		if (!openSheet) return;
+		if (openSheet === "steps" && !stepsFailed) setModal("steps");
+		onSheetOpened();
+	}, [openSheet, onSheetOpened, stepsFailed]);
 
 	function close() {
 		setModal(null);
@@ -357,6 +367,7 @@ export default function DayDetail({
 						nutritionData={nutritionData}
 						getOrCreateNutritionLogId={getOrCreateNutritionLogId}
 						onSaved={onRefetchN}
+						openAdd={openSheet === "meal"}
 					/>
 				)}
 			</div>
@@ -373,6 +384,7 @@ export default function DayDetail({
 			)}
 			{modal === "steps" && (
 				<StepsModal
+					key={date} // a sheet left open past midnight starts over
 					prefillDate={date}
 					existing={stepEntry ?? null}
 					onClose={close}

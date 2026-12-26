@@ -14,6 +14,7 @@ import DayDetail from "../components/DayDetail";
 import WeekStrip from "../components/WeekStrip";
 import SwipeHint from "../components/SwipeHint";
 import GoalsSetup from "../components/GoalsSetup";
+import useWidgetTapStore from "../store/widgetTapStore";
 import useSwipeHint from "../hooks/useSwipeHint";
 import { useToast } from "../components/Toast";
 import { errorMessage } from "../utils/errors";
@@ -60,6 +61,11 @@ export default function Today() {
 		window.addEventListener("tab-reselect", backToToday);
 		return () => window.removeEventListener("tab-reselect", backToToday);
 	}, []);
+	// A tapped widget is about today, whichever day is showing.
+	const widgetSheet = useWidgetTapStore((s) => s.sheet);
+	useEffect(() => {
+		if (widgetSheet) setDaysBack(0);
+	}, [widgetSheet]);
 	const {
 		data: weightData,
 		refetch: refetchWeight,
@@ -251,6 +257,8 @@ export default function Today() {
 					weights={weightData}
 					// No badges until PRs arrive, or every lift would look like one.
 					prs={loadingPRs ? null : prsData}
+					openSheet={daysBack === 0 ? widgetSheet : null}
+					onSheetOpened={() => useWidgetTapStore.setState({ sheet: null })}
 					loadErrors={{
 						weight: errorWeight,
 						steps: errorSteps,

@@ -5,14 +5,27 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import api from "../api";
 import { refreshEndpoint } from "../hooks/useFetch";
 import useAuthStore from "../store/authStore";
-import { planHealthWrites } from "../utils/health";
-import { readString, remove, writeString } from "../utils/storage";
+import useOutboxStore from "../store/outboxStore";
+import {
+	planHealthWrites,
+	planNewWeights,
+	rememberWeighIns,
+} from "../utils/health";
+import {
+	readJSON,
+	readString,
+	remove,
+	writeJSON,
+	writeString,
+} from "../utils/storage";
 
 const HealthImport = registerPlugin("HealthImport");
 
 const CONNECTED_KEY = "progresslog-health-connected";
 const SYNCED_KEY = "progresslog-health-synced";
 const AUTO_STEPS_KEY = "progresslog-health-auto-steps";
+const AUTO_WEIGHT_KEY = "progresslog-health-auto-weight";
+const WEIGH_INS_KEY = "progresslog-health-weigh-ins";
 const FIRST_IMPORT_DAYS = 30;
 
 // Storage that's unavailable (private mode) just means nothing is remembered.
@@ -24,7 +37,13 @@ const write = writeString;
 // phone owner's Health data into their account.
 useAuthStore.subscribe((state, prev) => {
 	if (!state.authenticated || state.username !== prev.username) {
-		[CONNECTED_KEY, SYNCED_KEY, AUTO_STEPS_KEY].forEach(remove);
+		[
+			CONNECTED_KEY,
+			SYNCED_KEY,
+			AUTO_STEPS_KEY,
+			AUTO_WEIGHT_KEY,
+			WEIGH_INS_KEY,
+		].forEach(remove);
 	}
 });
 
@@ -47,6 +66,22 @@ export function isAutoStepsOn() {
 
 export function setAutoSteps(on) {
 	write(AUTO_STEPS_KEY, on ? "true" : "false");
+}
+
+/** The same for new weigh-ins. */
+export function isAutoWeightOn() {
+	return read(AUTO_WEIGHT_KEY) === "true";
+}
+
+export function setAutoWeight(on) {
+	write(AUTO_WEIGHT_KEY, on ? "true" : "false");
+}
+
+function keepWeighIns(healthWeights, savedWeights) {
+	writeJSON(
+		WEIGH_INS_KEY,
+		rememberWeighIns(readJSON(WEIGH_INS_KEY, {}), healthWeights, savedWeights),
+	);
 }
 
 /**
@@ -74,9 +109,38 @@ export async function syncHealth(days, { weights = true } = {}) {
 	for (const w of plan.weights) await api.post("/weight", w);
 
 	refreshEndpoint("/steps");
-	if (weights) refreshEndpoint("/weight");
+	if (weights) {
+		refreshEndpoint("/weight");
+		keepWeighIns(weightDays.days, plan.weights);
+	}
 	write(SYNCED_KEY, new Date().toISOString());
 	return { steps: plan.steps.length, weights: plan.weights.length };
+}
+
+/**
+ * Brings in weigh-ins from the last `days` days that are new since the last
+ * import, without replacing anything entered by hand.
+ */
+export async function importNewWeights(days) {
+	// The server doesn't have a weight logged offline until it's uploaded.
+	await useOutboxStore.getState().uploading;
+	const { changes } = useOutboxStore.getState();
+	if (changes.some((c) => c.url.startsWith("/weight"))) return;
+
+	const [health, existing] = await Promise.all([
+		HealthImport.dailyWeights({ days }),
+		api.get("/weight"),
+	]);
+	const weights = planNewWeights({
+		healthWeights: health.days,
+		existingWeights: existing.data,
+		known: readJSON(WEIGH_INS_KEY, {}),
+	});
+	for (const w of weights) await api.post("/weight", w);
+
+	if (weights.length > 0) refreshEndpoint("/weight");
+	keepWeighIns(health.days, weights);
+	write(SYNCED_KEY, new Date().toISOString());
 }
 
 /** Asks for read access, imports the last 30 days and remembers the choice. */

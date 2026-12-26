@@ -7,17 +7,21 @@ import {
 } from "react-router-dom";
 import { useEffect, useState } from "react";
 import useAuthStore from "./store/authStore";
+import useWidgetTapStore from "./store/widgetTapStore";
 import useTheme from "./hooks/useTheme";
 import useWidgetSync from "./hooks/useWidgetSync";
 import useFriends, { refreshFriends } from "./hooks/useFriends";
 import { prefetchAll, refreshAll } from "./hooks/useFetch";
 import {
+	importNewWeights,
 	isAutoStepsOn,
+	isAutoWeightOn,
 	isHealthConnected,
 	isHealthSupported,
 	syncHealth,
 } from "./native/health";
 import { onPushOpened, refreshPush } from "./native/push";
+import { onWidgetOpened } from "./native/widget";
 import { startSync } from "./api/sync";
 import Sidebar from "./components/layout/Sidebar";
 import BottomTabBar from "./components/layout/BottomTabBar";
@@ -40,18 +44,21 @@ import ScrollMemory from "./components/ScrollMemory";
 
 const AUTO_SYNC_DAYS = 7;
 
-// iOS app: if the user turned on automatic step updates, pull the last week
-// of steps from Apple Health.
-function syncSteps() {
-	if (!(isHealthSupported() && isHealthConnected() && isAutoStepsOn())) {
-		return Promise.resolve();
-	}
-	return syncHealth(AUTO_SYNC_DAYS, { weights: false }).catch(() => {});
+// iOS app: pull the last week from Apple Health, for whichever of steps and
+// weight the user turned on automatic updates.
+function syncFromHealth() {
+	if (!(isHealthSupported() && isHealthConnected())) return Promise.resolve();
+	return Promise.all([
+		isAutoStepsOn() &&
+			syncHealth(AUTO_SYNC_DAYS, { weights: false }).catch(() => {}),
+		isAutoWeightOn() && importNewWeights(AUTO_SYNC_DAYS).catch(() => {}),
+	]);
 }
 
-// Pull to refresh: reload what's on screen and pick up new steps.
+// Pull to refresh: reload what's on screen and pick up new steps
+// and weigh-ins.
 function refreshScreen() {
-	return Promise.all([refreshAll(), syncSteps()]);
+	return Promise.all([refreshAll(), syncFromHealth()]);
 }
 
 function AppLayout({ children }) {
@@ -94,15 +101,26 @@ function AppLayout({ children }) {
 		[navigate],
 	);
 
-	// Update steps when the app opens, and steps and the bell count each time
-	// it comes back to the foreground.
+	// A tapped widget opens its sheet on Today, unless one is already open.
+	useEffect(
+		() =>
+			onWidgetOpened((sheet) => {
+				if (document.querySelector(".modal-overlay")) return;
+				useWidgetTapStore.setState({ sheet });
+				navigate("/today");
+			}),
+		[navigate],
+	);
+
+	// Update from Apple Health when the app opens, and that and the bell count
+	// each time it comes back to the foreground.
 	useEffect(() => {
 		function onVisible() {
 			if (document.visibilityState !== "visible") return;
-			syncSteps();
+			syncFromHealth();
 			refreshFriends();
 		}
-		syncSteps();
+		syncFromHealth();
 		document.addEventListener("visibilitychange", onVisible);
 		return () => document.removeEventListener("visibilitychange", onVisible);
 	}, []);

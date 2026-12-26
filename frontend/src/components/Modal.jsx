@@ -1,6 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { MOBILE_QUERY } from "../hooks/useMediaQuery";
 import { holdPage } from "../native/sheetKeyboard";
+import { isIOSApp } from "../native/platform";
 import "./Modal.css";
 
 const DRAG_CLOSE_PX = 80; // drag the sheet down this far to close it
@@ -114,7 +115,11 @@ export default function Modal({ title, onClose, children, form, grouped }) {
 		const { activeElement } = document;
 		if (modalRef.current.contains(activeElement))
 			autoFocused.current = activeElement;
-		(autoFocused.current ?? closeButtonRef.current)?.focus();
+		// In the iPhone app without the keyboard's focus outline, which would
+		// show when a widget opens a sheet before anything's been touched.
+		(autoFocused.current ?? closeButtonRef.current)?.focus({
+			focusVisible: isIOSApp() ? false : undefined,
+		});
 	}, []);
 
 	useEffect(() => holdPage(before.scrollY), [before]);

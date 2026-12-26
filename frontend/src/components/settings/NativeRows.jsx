@@ -9,10 +9,12 @@ import { formatDateShort as formatDate, localDateStr } from "../../utils/date";
 import {
 	connectHealth,
 	isAutoStepsOn,
+	isAutoWeightOn,
 	isHealthConnected,
 	isHealthSupported,
 	lastHealthSync,
 	setAutoSteps,
+	setAutoWeight,
 	syncHealth,
 } from "../../native/health";
 import {
@@ -151,6 +153,7 @@ function plural(n, one, many) {
 export function AppleHealthRow() {
 	const [connected, setConnected] = useState(isHealthConnected);
 	const [autoSteps, setAutoStepsState] = useState(isAutoStepsOn);
+	const [autoWeight, setAutoWeightState] = useState(isAutoWeightOn);
 	const [busy, setBusy] = useState(false);
 	const [message, setMessage] = useState(null);
 	const [error, setError] = useState(null);
@@ -180,6 +183,12 @@ export function AppleHealthRow() {
 		setAutoStepsState(next);
 	}
 
+	function toggleAutoWeight() {
+		const next = !autoWeight;
+		setAutoWeight(next);
+		setAutoWeightState(next);
+	}
+
 	const synced = lastHealthSync();
 	const hint = connected
 		? synced
@@ -207,16 +216,28 @@ export function AppleHealthRow() {
 				</button>
 			</ListRow>
 			{connected && (
-				<ListRow
-					label="Update Steps Automatically"
-					detail="From Apple Health, each time you open the app"
-				>
-					<SavingSwitch
-						ariaLabel="Update Steps Automatically"
-						on={autoSteps}
-						onToggle={toggleAutoSteps}
-					/>
-				</ListRow>
+				<>
+					<ListRow
+						label="Update Steps Automatically"
+						detail="From Apple Health, each time you open the app"
+					>
+						<SavingSwitch
+							ariaLabel="Update Steps Automatically"
+							on={autoSteps}
+							onToggle={toggleAutoSteps}
+						/>
+					</ListRow>
+					<ListRow
+						label="Update Weight Automatically"
+						detail="Adds new weigh-ins and keeps weights you typed"
+					>
+						<SavingSwitch
+							ariaLabel="Update Weight Automatically"
+							on={autoWeight}
+							onToggle={toggleAutoWeight}
+						/>
+					</ListRow>
+				</>
 			)}
 			{message && <p className="settings-row-note">{message}</p>}
 			{error && <p className="settings-error settings-row-note">{error}</p>}

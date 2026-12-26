@@ -23,7 +23,7 @@ struct Totals {
 
 struct TodayEntry: TimelineEntry {
     let date: Date
-    /// nil until the app has saved today's numbers.
+    /// nil until the app has saved any numbers.
     let totals: Totals?
 }
 
@@ -36,17 +36,17 @@ private let dayFormatter: DateFormatter = {
     return formatter
 }()
 
-/// Today's totals, or nil if what's stored belongs to another day.
+/// The day's totals: zeros against the last known goals when what's stored
+/// belongs to another day, nil when nothing is.
 func loadTotals(on day: Date) -> Totals? {
-    guard
-        let stored = UserDefaults(suiteName: appGroup)?.dictionary(forKey: todayKey),
-        stored["date"] as? String == dayFormatter.string(from: day)
-    else { return nil }
+    guard let stored = UserDefaults(suiteName: appGroup)?.dictionary(forKey: todayKey) else { return nil }
+    let isNewDay = stored["date"] as? String != dayFormatter.string(from: day)
     func number(_ key: String) -> Double { (stored[key] as? NSNumber)?.doubleValue ?? 0 }
+    func logged(_ key: String) -> Double { isNewDay ? 0 : number(key) }
     return Totals(
-        calories: number("calories"), calorieGoal: number("calorieGoal"),
-        protein: number("protein"), proteinGoal: number("proteinGoal"),
-        steps: number("steps"), stepsGoal: number("stepsGoal"))
+        calories: logged("calories"), calorieGoal: number("calorieGoal"),
+        protein: logged("protein"), proteinGoal: number("proteinGoal"),
+        steps: logged("steps"), stepsGoal: number("stepsGoal"))
 }
 
 struct Provider: TimelineProvider {
@@ -59,7 +59,7 @@ struct Provider: TimelineProvider {
         completion(TodayEntry(date: now, totals: context.isPreview ? .sample : loadTotals(on: now)))
     }
 
-    /// Shows today's numbers now and switches to the empty state at midnight,
+    /// Shows today's numbers now and starts the new day at zero at midnight,
     /// so yesterday's totals never linger. The app reloads the widget whenever
     /// it saves new numbers.
     func getTimeline(in context: Context, completion: @escaping (Timeline<TodayEntry>) -> Void) {
@@ -67,12 +67,12 @@ struct Provider: TimelineProvider {
     }
 }
 
-/// Today's numbers now, then the empty state from midnight.
+/// Today's numbers now, then the new day's from midnight.
 private func todayTimeline<Entry: TimelineEntry>(_ makeEntry: (Date, Totals?) -> Entry) -> Timeline<Entry> {
     let now = Date()
     let calendar = Calendar.current
     let midnight = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
-    let entries = [makeEntry(now, loadTotals(on: now)), makeEntry(midnight, nil)]
+    let entries = [makeEntry(now, loadTotals(on: now)), makeEntry(midnight, loadTotals(on: midnight))]
     return Timeline(entries: entries, policy: .after(midnight))
 }
 
@@ -91,120 +91,119 @@ private func fraction(_ value: Double, of goal: Double) -> Double {
     goal > 0 ? min(value / goal, 1) : 0
 }
 
-private struct Header: View {
-    let title: String
+/// The metric's icon, or a check mark once its goal is reached.
+private struct MetricIcon: View {
+    let metric: Metric
+    let totals: Totals
 
     var body: some View {
-        HStack(spacing: 6) {
-            RoundedRectangle(cornerRadius: 4)
-                .fill(Color(red: 0x0C / 255, green: 0x0A / 255, blue: 0x09 / 255))
-                .frame(width: 14, height: 14)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 1)
-                        .fill(Color(red: 0xFB / 255, green: 0x92 / 255, blue: 0x3C / 255))
-                        .frame(width: 8, height: 5))
-            Text(title)
-                .font(.caption2)
-                .foregroundColor(.secondary)
-                .lineLimit(1)
-        }
+        Image(systemName: metric.progress(totals) >= 1 ? "checkmark" : metric.icon)
+            .foregroundColor(metric.color)
     }
 }
 
 private struct BarRow: View {
-    let label: String
-    let value: String
-    let fraction: Double
-    let color: Color
+    let metric: Metric
+    let totals: Totals
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
-            HStack {
-                Text(label).font(.caption2).foregroundColor(.secondary)
-                Spacer()
-                Text(value).font(.caption.weight(.semibold))
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 4) {
+                MetricIcon(metric: metric, totals: totals)
+                    .font(.system(size: 11, weight: .semibold))
+                    .frame(width: 16)
+                Text(metric.name).font(.caption2).foregroundColor(.secondary)
+                Spacer(minLength: 2)
+                Text(metric.text(totals)).font(.subheadline.weight(.semibold))
+                    .layoutPriority(1) // the name shortens first
             }
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
             GeometryReader { proxy in
                 ZStack(alignment: .leading) {
                     Capsule().fill(Color.secondary.opacity(0.2))
-                    Capsule().fill(color).frame(width: proxy.size.width * fraction)
+                    Capsule().fill(metric.color).frame(width: proxy.size.width * metric.progress(totals))
                 }
             }
-            .frame(height: 5)
+            .frame(height: 7)
         }
+        .metricAccessibility(metric, totals)
     }
 }
 
 private struct Ring: View {
-    let value: String
-    let caption: String
-    let fraction: Double
-    let color: Color
+    let metric: Metric
+    let totals: Totals
 
     var body: some View {
-        VStack(spacing: 4) {
+        VStack(spacing: 3) {
             ZStack {
-                Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 6)
+                Circle().stroke(Color.secondary.opacity(0.2), lineWidth: 7)
                 Circle()
-                    .trim(from: 0, to: fraction)
-                    .stroke(color, style: StrokeStyle(lineWidth: 6, lineCap: .round))
+                    .trim(from: 0, to: metric.progress(totals))
+                    .stroke(metric.color, style: StrokeStyle(lineWidth: 7, lineCap: .round))
                     .rotationEffect(.degrees(-90))
+                MetricIcon(metric: metric, totals: totals)
+                    .font(.system(size: 20, weight: .semibold))
             }
-            .frame(width: 50, height: 50)
-            Text(value).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-            Text(caption).font(.caption2).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+            .padding(3.5) // half the line, which is drawn on the circle's edge
+            .aspectRatio(1, contentMode: .fit)
+            .frame(maxHeight: 66)
+            Text(metric.text(totals)).font(.subheadline.weight(.semibold))
+                .foregroundColor(.primary) // not a link's blue
+                .lineLimit(1).minimumScaleFactor(0.7)
+            Text("of \(metric.goalText(totals))")
+                .font(.caption2).foregroundColor(.secondary).lineLimit(1).minimumScaleFactor(0.7)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .metricAccessibility(metric, totals)
     }
 }
 
-private struct StaleNote: View {
+/// Shown until the app has saved any numbers.
+private struct OpenAppNote: View {
     var body: some View {
         Text("Open Progress Logger to update")
             .font(.caption2)
             .foregroundColor(.secondary)
             .lineLimit(1)
-            .minimumScaleFactor(0.7)
+            .minimumScaleFactor(0.6)
     }
 }
 
+/// iOS gives this size one tap for the whole widget.
 struct SmallView: View {
-    let totals: Totals
-    let stale: Bool
+    let totals: Totals?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Header(title: "Today")
-            BarRow(label: "Calories", value: formatted(totals.calories),
-                   fraction: fraction(totals.calories, of: totals.calorieGoal), color: caloriesColor)
-            BarRow(label: "Protein", value: "\(formatted(totals.protein)) g",
-                   fraction: fraction(totals.protein, of: totals.proteinGoal), color: proteinColor)
-            BarRow(label: "Steps", value: formatted(totals.steps),
-                   fraction: fraction(totals.steps, of: totals.stepsGoal), color: stepsColor)
-            if stale { StaleNote() }
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Metric.allCases, id: \.self) { metric in
+                BarRow(metric: metric, totals: totals ?? .zero)
+                if metric != .steps { Spacer(minLength: 4) }
+            }
+            if totals == nil { OpenAppNote().padding(.top, 6) }
         }
+        .widgetURL(totals == nil ? nil : Metric.calories.link)
     }
 }
 
+/// Each ring opens the sheet that logs it.
 struct MediumView: View {
-    let totals: Totals
-    let stale: Bool
+    let totals: Totals?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Header(title: "Progress Logger · Today")
-            HStack {
-                Ring(value: formatted(totals.calories),
-                     caption: "of \(formatted(totals.calorieGoal)) kcal",
-                     fraction: fraction(totals.calories, of: totals.calorieGoal), color: caloriesColor)
-                Ring(value: "\(formatted(totals.protein)) g",
-                     caption: "of \(formatted(totals.proteinGoal)) g",
-                     fraction: fraction(totals.protein, of: totals.proteinGoal), color: proteinColor)
-                Ring(value: formatted(totals.steps),
-                     caption: "of \(formatted(totals.stepsGoal))",
-                     fraction: fraction(totals.steps, of: totals.stepsGoal), color: stepsColor)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 0) {
+                ForEach(Metric.allCases, id: \.self) { metric in
+                    if let totals, let link = metric.link {
+                        Link(destination: link) { Ring(metric: metric, totals: totals) }
+                    } else {
+                        Ring(metric: metric, totals: .zero)
+                    }
+                }
             }
-            if stale { StaleNote() }
+            if totals == nil { OpenAppNote() }
         }
     }
 }
@@ -232,18 +231,26 @@ struct InlineView: View {
     }
 }
 
+/// All three numbers, or the two picked for `rows`.
 @available(iOSApplicationExtension 16.0, *)
 struct RectangularView: View {
     let totals: Totals?
-    var first: Metric = .calories
-    var second: Metric = .protein
+    var rows: [Metric] = Metric.allCases
 
     var body: some View {
         if let totals {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Today").font(.caption2).foregroundColor(.secondary)
-                RectangularRow(metric: first, totals: totals)
-                RectangularRow(metric: second, totals: totals)
+            Grid(alignment: .leading, horizontalSpacing: 6, verticalSpacing: 4) {
+                // By position, since both rows can be set to the same number.
+                ForEach(rows.indices, id: \.self) { index in
+                    let metric = rows[index]
+                    GridRow {
+                        Text(metric.name).font(.caption2).foregroundColor(.secondary)
+                        Bar(fraction: metric.progress(totals))
+                        Text(metric.text(totals)).font(.caption2.weight(.semibold))
+                            .gridColumnAlignment(.trailing)
+                    }
+                    .lineLimit(1)
+                }
             }
         } else {
             VStack(alignment: .leading, spacing: 2) {
@@ -254,33 +261,21 @@ struct RectangularView: View {
     }
 }
 
-@available(iOSApplicationExtension 16.0, *)
-private struct RectangularRow: View {
-    let metric: Metric
-    let totals: Totals
+private struct Bar: View {
+    let fraction: Double
 
     var body: some View {
-        let value = metric.value(totals)
-        let progress = fraction(value, of: metric.goal(totals))
-        VStack(spacing: 1) {
-            HStack {
-                Text(metric.name).font(.caption2).foregroundColor(.secondary)
-                Spacer()
-                Text(metric == .protein ? "\(formatted(value)) g" : formatted(value))
-                    .font(.caption2.weight(.semibold))
+        GeometryReader { proxy in
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.primary.opacity(0.25))
+                Capsule().fill(Color.primary).frame(width: proxy.size.width * fraction)
             }
-            GeometryReader { proxy in
-                ZStack(alignment: .leading) {
-                    Capsule().fill(Color.primary.opacity(0.25))
-                    Capsule().fill(Color.primary).frame(width: proxy.size.width * progress)
-                }
-            }
-            .frame(height: 4)
         }
+        .frame(height: 5)
     }
 }
 
-enum Metric {
+enum Metric: CaseIterable {
     case calories, protein, steps
 
     var name: String {
@@ -307,29 +302,74 @@ enum Metric {
         }
     }
 
-    var unit: String {
+    func progress(_ totals: Totals) -> Double {
+        fraction(value(totals), of: goal(totals))
+    }
+
+    func text(_ totals: Totals) -> String {
+        self == .protein ? "\(formatted(value(totals))) g" : formatted(value(totals))
+    }
+
+    func goalText(_ totals: Totals) -> String {
         switch self {
-        case .calories: return "kcal"
-        case .protein: return "g"
-        case .steps: return "steps"
+        case .calories: return "\(formatted(goal(totals))) kcal"
+        case .protein: return "\(formatted(goal(totals))) g"
+        case .steps: return formatted(goal(totals))
         }
+    }
+
+    var icon: String {
+        switch self {
+        case .calories: return "flame.fill"
+        case .protein:
+            if #available(iOS 16.0, *) { return "fish.fill" }
+            return "fork.knife"
+        case .steps:
+            if #available(iOS 16.0, *) { return "shoeprints.fill" }
+            return "figure.walk"
+        }
+    }
+
+    /// For the Home Screen; the Lock Screen has no colors.
+    var color: Color {
+        switch self {
+        case .calories: return caloriesColor
+        case .protein: return proteinColor
+        case .steps: return stepsColor
+        }
+    }
+
+    /// The sheet a tap opens in the app (App/WidgetBridgePlugin.swift).
+    var link: URL? {
+        URL(string: self == .steps ? "progresslogger://steps" : "progresslogger://meal")
     }
 }
 
+/// A ring with the exact number, and a check mark once the goal is reached.
 @available(iOSApplicationExtension 16.0, *)
 struct GaugeView: View {
     let metric: Metric
     let totals: Totals?
 
     var body: some View {
-        let value = totals.map(metric.value) ?? 0
-        let goal = totals.map(metric.goal) ?? 1
-        Gauge(value: fraction(value, of: goal)) {
-            Text(metric.unit)
+        let progress = totals.map(metric.progress) ?? 0
+        Gauge(value: progress) {
+            Text(metric.name)
         } currentValueLabel: {
-            Text(totals == nil ? "–" : compact(value)).minimumScaleFactor(0.6)
+            VStack(spacing: 0) {
+                Image(systemName: progress >= 1 ? "checkmark" : metric.icon)
+                    .font(.system(size: 12, weight: .semibold))
+                Text(totals.map(metric.text) ?? "–")
+                    .font(.system(size: 15, weight: .semibold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
         }
-        .gaugeStyle(.accessoryCircular)
+        .gaugeStyle(.accessoryCircularCapacity)
+        .accessibilityElement()
+        .accessibilityLabel(metric.name)
+        .accessibilityValue(totals.map { "\(metric.text($0)) of \(formatted(metric.goal($0)))" } ?? "Open Progress Logger")
+        .widgetURL(totals == nil ? nil : metric.link)
     }
 }
 
@@ -338,13 +378,12 @@ struct ProgressWidgetView: View {
     let entry: TodayEntry
 
     var body: some View {
-        let totals = entry.totals ?? .zero
-        let stale = entry.totals == nil
         switch family {
+        // Text grows with the phone's setting only as far as the numbers fit.
         case .systemSmall:
-            SmallView(totals: totals, stale: stale).widgetBackground()
+            SmallView(totals: entry.totals).dynamicTypeSize(...DynamicTypeSize.xLarge).widgetBackground()
         case .systemMedium:
-            MediumView(totals: totals, stale: stale).widgetBackground()
+            MediumView(totals: entry.totals).dynamicTypeSize(...DynamicTypeSize.xxxLarge).widgetBackground()
         default:
             if #available(iOSApplicationExtension 16.0, *) {
                 Group {
@@ -354,6 +393,7 @@ struct ProgressWidgetView: View {
                         RectangularView(totals: entry.totals)
                     }
                 }
+                .widgetURL(entry.totals == nil ? nil : Metric.calories.link)
                 .lockScreenBackground()
             }
         }
@@ -361,6 +401,13 @@ struct ProgressWidgetView: View {
 }
 
 private extension View {
+    /// Read aloud as one item, since the icon alone doesn't name the number.
+    func metricAccessibility(_ metric: Metric, _ totals: Totals) -> some View {
+        accessibilityElement(children: .ignore)
+            .accessibilityLabel(metric.name)
+            .accessibilityValue("\(metric.text(totals)) of \(metric.goalText(totals))")
+    }
+
     /// iOS 17+ draws widget backgrounds through containerBackground; older
     /// versions need explicit padding and a background.
     @ViewBuilder
@@ -468,37 +515,57 @@ enum RowChoice: String, AppEnum {
 @available(iOS 17.0, *)
 struct TodayRowsIntent: WidgetConfigurationIntent {
     static let title: LocalizedStringResource = "Today"
-    static let description = IntentDescription("Choose which two of today's numbers to show.")
+    static let description = IntentDescription("Show all three of today's numbers, or two you choose.")
+
+    @Parameter(title: "Show All Three", default: true)
+    var showsAll: Bool
 
     @Parameter(title: "First row", default: .calories)
     var first: RowChoice
 
     @Parameter(title: "Second row", default: .protein)
     var second: RowChoice
+
+    static var parameterSummary: some ParameterSummary {
+        When(\TodayRowsIntent.$showsAll, .equalTo, false) {
+            Summary {
+                \.$showsAll
+                \.$first
+                \.$second
+            }
+        } otherwise: {
+            Summary {
+                \.$showsAll
+            }
+        }
+    }
+
+    var rows: [Metric] {
+        showsAll ? Metric.allCases : [first.metric, second.metric]
+    }
 }
 
 struct RowsEntry: TimelineEntry {
     let date: Date
     let totals: Totals?
-    let first: Metric
-    let second: Metric
+    let rows: [Metric]
 }
 
 @available(iOS 17.0, *)
 struct RowsProvider: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> RowsEntry {
-        RowsEntry(date: Date(), totals: .sample, first: .calories, second: .protein)
+        RowsEntry(date: Date(), totals: .sample, rows: Metric.allCases)
     }
 
     func snapshot(for configuration: TodayRowsIntent, in context: Context) async -> RowsEntry {
         let now = Date()
         return RowsEntry(date: now, totals: context.isPreview ? .sample : loadTotals(on: now),
-                         first: configuration.first.metric, second: configuration.second.metric)
+                         rows: configuration.rows)
     }
 
     func timeline(for configuration: TodayRowsIntent, in context: Context) async -> Timeline<RowsEntry> {
         todayTimeline {
-            RowsEntry(date: $0, totals: $1, first: configuration.first.metric, second: configuration.second.metric)
+            RowsEntry(date: $0, totals: $1, rows: configuration.rows)
         }
     }
 }
@@ -507,11 +574,12 @@ struct RowsProvider: AppIntentTimelineProvider {
 struct TodayRowsWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: "TodayRows", intent: TodayRowsIntent.self, provider: RowsProvider()) { entry in
-            RectangularView(totals: entry.totals, first: entry.first, second: entry.second)
+            RectangularView(totals: entry.totals, rows: entry.rows)
+                .widgetURL(entry.totals == nil ? nil : entry.rows.first?.link)
                 .lockScreenBackground()
         }
         .configurationDisplayName("Today")
-        .description("Choose which two of today's numbers to show.")
+        .description("Today's calories, protein and steps.")
         .supportedFamilies([.accessoryRectangular])
     }
 }

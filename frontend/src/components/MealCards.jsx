@@ -1,5 +1,5 @@
 import { CirclePlus } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import api from "../api";
 import useDeleteWithUndo from "../hooks/useDeleteWithUndo";
 import SwipeRow from "./SwipeRow";
@@ -49,10 +49,16 @@ export default function MealCards({
 	nutritionData,
 	getOrCreateNutritionLogId,
 	onSaved,
+	openAdd = false,
 }) {
 	const meals = nutritionEntry?.meals ?? [];
 	const [editing, setEditing] = useState(null); // { slot, meal }
 	const deleteWithUndo = useDeleteWithUndo();
+
+	// A tapped widget asks for Add Meal.
+	useEffect(() => {
+		if (openAdd) setEditing({ slot: null, meal: null });
+	}, [openAdd]);
 
 	// First meal labelled after each slot fills it; everything else is extra.
 	const used = new Set();

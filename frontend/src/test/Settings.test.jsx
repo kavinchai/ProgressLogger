@@ -70,7 +70,12 @@ vi.mock("xlsx", () => ({
 		book_append_sheet: vi.fn(),
 	},
 	writeFile: vi.fn(),
+	write: vi.fn(() => new ArrayBuffer(8)),
 }));
+
+// The iPhone app shares exports instead of downloading them.
+const platform = vi.hoisted(() => ({ ios: false }));
+vi.mock("../native/platform", () => ({ isIOSApp: () => platform.ios }));
 
 // Apple Health import (iOS app only) — off unless a test turns it on
 vi.mock("../native/health", () => ({
@@ -79,6 +84,8 @@ vi.mock("../native/health", () => ({
 	lastHealthSync: vi.fn(() => null),
 	isAutoStepsOn: vi.fn(() => false),
 	setAutoSteps: vi.fn(),
+	isAutoWeightOn: vi.fn(() => false),
+	setAutoWeight: vi.fn(),
 	connectHealth: vi.fn(),
 	syncHealth: vi.fn(),
 }));
@@ -434,6 +441,24 @@ describe("Settings — Apple Health", () => {
 
 		expect(health.setAutoSteps).toHaveBeenCalledWith(true);
 		expect(toggle).toHaveAttribute("aria-checked", "true");
+	});
+
+	it("turns automatic weight updates on without touching steps", async () => {
+		health.isHealthSupported.mockReturnValue(true);
+		health.isHealthConnected.mockReturnValue(true);
+		setupProfile();
+		renderSettings();
+
+		const toggle = screen.getByRole("switch", {
+			name: "Update Weight Automatically",
+		});
+		expect(toggle).toHaveAttribute("aria-checked", "false");
+
+		await userEvent.click(toggle);
+
+		expect(health.setAutoWeight).toHaveBeenCalledWith(true);
+		expect(toggle).toHaveAttribute("aria-checked", "true");
+		expect(health.setAutoSteps).not.toHaveBeenCalled();
 	});
 
 	it("syncs on demand once connected", async () => {
@@ -974,6 +999,51 @@ describe("Settings — data export & import", () => {
 		await waitFor(() =>
 			expect(screen.getByText(/import failed/i)).toBeInTheDocument(),
 		);
+	});
+});
+
+describe("Settings — export in the iPhone app", () => {
+	beforeEach(() => {
+		platform.ios = true;
+		navigator.share = vi.fn(() => Promise.resolve());
+		setupProfile();
+		useWeightLog.mockReturnValue({
+			data: [{ logDate: "2026-04-01", weightLbs: 180 }],
+			refetch: vi.fn(),
+		});
+		renderSettings();
+	});
+
+	afterEach(() => {
+		platform.ios = false;
+		delete navigator.share;
+	});
+
+	const tapExport = (type) =>
+		userEvent.click(screen.getByRole("button", { name: `Export as ${type}` }));
+
+	it.each([
+		["JSON", "total-stats.json"],
+		["XLSX", "total-stats.xlsx"],
+	])("opens the share sheet with the %s file", async (type, fileName) => {
+		await tapExport(type);
+		await waitFor(() => expect(navigator.share).toHaveBeenCalledTimes(1));
+		const [file] = navigator.share.mock.calls[0][0].files;
+		expect(file.name).toBe(fileName);
+		expect(file.size).toBeGreaterThan(0);
+	});
+
+	it("says nothing when the share sheet is closed, and says so when it fails", async () => {
+		navigator.share.mockRejectedValueOnce(
+			new DOMException("Cancelled", "AbortError"),
+		);
+		await tapExport("JSON");
+		expect(navigator.share).toHaveBeenCalledTimes(1);
+		expect(screen.queryByText(/couldn't export/i)).not.toBeInTheDocument();
+
+		navigator.share.mockRejectedValueOnce(new Error("No room"));
+		await tapExport("JSON");
+		expect(await screen.findByText(/couldn't export/i)).toBeInTheDocument();
 	});
 });
 

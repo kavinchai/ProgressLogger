@@ -1,7 +1,8 @@
-// Builds and downloads the Settings "Export a Backup" files.
+// Builds the Settings "Export a Backup" files and hands them to the user.
 import { buildDayRows } from "./stats";
 import { groupByExercise } from "./workout";
 import { formatDateShort as formatDate } from "./date";
+import { isIOSApp } from "../native/platform";
 
 function buildExportData({ weightData, nutritionData, workoutData, stepData }) {
 	const allDates = [
@@ -89,6 +90,17 @@ function buildExportData({ weightData, nutritionData, workoutData, stepData }) {
 	return { statsData, normalizedWorkoutRows, nutritionRows };
 }
 
+// The iPhone app can't download files, so it opens the share sheet instead
+// (Save to Files, AirDrop, Mail…).
+async function shareFile(content, name, type) {
+	try {
+		await navigator.share({ files: [new File([content], name, { type })] });
+	} catch (ex) {
+		// Closed without sharing, or tapped again while it's open.
+		if (!["AbortError", "InvalidStateError"].includes(ex.name)) throw ex;
+	}
+}
+
 // xlsx is large, so it's only downloaded when someone actually exports.
 export async function exportXlsx(data) {
 	const XLSX = await import("xlsx");
@@ -119,10 +131,17 @@ export async function exportXlsx(data) {
 	XLSX.utils.book_append_sheet(wb, ws1, "Total Stats");
 	XLSX.utils.book_append_sheet(wb, ws2, "Workouts");
 	XLSX.utils.book_append_sheet(wb, ws3, "Nutrition");
+	if (isIOSApp()) {
+		return shareFile(
+			XLSX.write(wb, { type: "array", bookType: "xlsx" }),
+			"total-stats.xlsx",
+			"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+		);
+	}
 	XLSX.writeFile(wb, "total-stats.xlsx");
 }
 
-export function exportJson(data) {
+export async function exportJson(data) {
 	const { statsData, normalizedWorkoutRows, nutritionRows } =
 		buildExportData(data);
 	const json = JSON.stringify(
@@ -134,6 +153,8 @@ export function exportJson(data) {
 		null,
 		2,
 	);
+	if (isIOSApp())
+		return shareFile(json, "total-stats.json", "application/json");
 	const blob = new Blob([json], { type: "application/json" });
 	const url = URL.createObjectURL(blob);
 	const a = document.createElement("a");

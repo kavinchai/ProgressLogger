@@ -17,6 +17,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import Today from "../pages/Today";
+import useWidgetTapStore from "../store/widgetTapStore";
 
 // ── Static mocks ─────────────────────────────────────────────────────────────
 
@@ -1206,6 +1207,45 @@ describe("Today — earlier days", () => {
 		// The swipe slides the old day out before showing the new one.
 		await new Promise((r) => setTimeout(r, 250));
 	}
+
+	it("tapping the steps widget opens today's steps, even from an earlier day", async () => {
+		setup({
+			steps: [
+				{ id: 3, logDate: "2026-04-10", steps: 6500 },
+				{ id: 2, logDate: YESTERDAY, steps: 9000 },
+			],
+		});
+		render(<Today />);
+		await swipeDay("right");
+		await screen.findByRole("heading", { name: "Thu, Apr 9" });
+
+		act(() => useWidgetTapStore.setState({ sheet: "steps" }));
+
+		const sheet = await screen.findByTestId("steps-modal");
+		expect(sheet).toHaveAttribute("data-existing-id", "3");
+		expect(sheet).toHaveAttribute("data-date", "2026-04-10");
+
+		// Closed, it stays closed until the next tap.
+		await userEvent.click(
+			within(sheet).getByRole("button", { name: "modal-close" }),
+		);
+		expect(screen.queryByTestId("steps-modal")).not.toBeInTheDocument();
+		act(() => useWidgetTapStore.setState({ sheet: "steps" }));
+		expect(screen.getByTestId("steps-modal")).toBeInTheDocument();
+	});
+
+	it("a widget tapped while Today is still loading opens its sheet once loaded", () => {
+		setup();
+		useWorkouts.mockReturnValue({ data: [], loading: true, refetch: vi.fn() });
+		const { rerender } = render(<Today />);
+		act(() => useWidgetTapStore.setState({ sheet: "steps" }));
+		expect(screen.queryByTestId("steps-modal")).not.toBeInTheDocument();
+
+		setup();
+		rerender(<Today />);
+
+		expect(screen.getByTestId("steps-modal")).toBeInTheDocument();
+	});
 
 	it("starts on today, with no link back to today", () => {
 		setup();

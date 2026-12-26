@@ -515,3 +515,19 @@ describe("MealCards — a meal with no calories yet", () => {
 		);
 	});
 });
+
+describe("MealCards — asked to open Add Meal", () => {
+	it("opens an empty meal sheet", () => {
+		render(
+			<MealCards
+				nutritionEntry={logWith([BREAKFAST])}
+				getOrCreateNutritionLogId={getOrCreateNutritionLogId}
+				onSaved={onSaved}
+				openAdd
+			/>,
+		);
+		expect(
+			screen.getByRole("dialog", { name: "Add Meal" }),
+		).toBeInTheDocument();
+	});
+});

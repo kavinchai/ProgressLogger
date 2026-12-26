@@ -23,14 +23,18 @@ vi.mock("../hooks/useFetch", () => ({
 
 import api from "../api";
 import useAuthStore from "../store/authStore";
+import useOutboxStore from "../store/outboxStore";
 import { refreshEndpoint } from "../hooks/useFetch";
 import {
 	connectHealth,
+	importNewWeights,
 	isHealthConnected,
 	isAutoStepsOn,
+	isAutoWeightOn,
 	isHealthSupported,
 	lastHealthSync,
 	setAutoSteps,
+	setAutoWeight,
 	syncHealth,
 } from "../native/health";
 
@@ -182,5 +186,150 @@ describe("automatic step updates", () => {
 		setAutoSteps(true);
 		useAuthStore.setState({ authenticated: false, username: null });
 		expect(isAutoStepsOn()).toBe(false);
+	});
+});
+
+describe("automatic weight updates", () => {
+	const day = "2026-11-12";
+	const health = (pounds) =>
+		plugin.dailyWeights.mockResolvedValue({ days: [{ date: day, pounds }] });
+	const logged = (weightLbs) =>
+		api.get.mockResolvedValue({
+			data: weightLbs ? [{ id: 1, logDate: day, weightLbs }] : [],
+		});
+
+	beforeEach(() => {
+		useOutboxStore.setState({ changes: [], uploading: null });
+		logged(null);
+	});
+
+	it("are off until turned on, and off again after logging out", () => {
+		expect(isAutoWeightOn()).toBe(false);
+		useAuthStore.setState({ authenticated: true, username: "alice" });
+		setAutoWeight(true);
+		expect(isAutoWeightOn()).toBe(true);
+		useAuthStore.setState({ authenticated: false, username: null });
+		expect(isAutoWeightOn()).toBe(false);
+	});
+
+	it("start fresh for the next account on the phone", async () => {
+		useAuthStore.setState({ authenticated: true, username: "alice" });
+		await importNewWeights(7);
+		useAuthStore.setState({ authenticated: true, username: "bob" });
+		api.post.mockClear();
+
+		await importNewWeights(7);
+
+		expect(api.post).toHaveBeenCalledTimes(1);
+	});
+
+	it("saves a new weigh-in and leaves steps alone", async () => {
+		await importNewWeights(7);
+
+		expect(plugin.dailyWeights).toHaveBeenCalledWith({ days: 7 });
+		expect(plugin.dailySteps).not.toHaveBeenCalled();
+		expect(api.post).toHaveBeenCalledTimes(1);
+		expect(api.post).toHaveBeenCalledWith("/weight", {
+			logDate: day,
+			weightLbs: 181.2,
+		});
+		expect(refreshEndpoint).toHaveBeenCalledWith("/weight");
+	});
+
+	it("never replaces a weight typed by hand", async () => {
+		logged(180);
+		await importNewWeights(7);
+		expect(api.post).not.toHaveBeenCalled();
+	});
+
+	it("never replaces a typed weight that matched the scale", async () => {
+		logged(181.2);
+		await importNewWeights(7);
+		health(183);
+
+		await importNewWeights(7);
+
+		expect(api.post).not.toHaveBeenCalled();
+	});
+
+	it("still remembers a deleted weigh-in after Health gives nothing back", async () => {
+		await importNewWeights(7);
+		api.post.mockClear();
+		plugin.dailyWeights.mockResolvedValueOnce({ days: [] });
+		await importNewWeights(7);
+
+		await importNewWeights(7);
+
+		expect(api.post).not.toHaveBeenCalled();
+	});
+
+	it("doesn't bring back a weigh-in that was deleted", async () => {
+		await importNewWeights(7);
+		api.post.mockClear();
+
+		await importNewWeights(7);
+
+		expect(api.post).not.toHaveBeenCalled();
+	});
+
+	it("doesn't bring back a deleted weigh-in that came from Sync Now", async () => {
+		await syncHealth(7);
+		api.post.mockClear();
+
+		await importNewWeights(7);
+
+		expect(api.post).not.toHaveBeenCalled();
+	});
+
+	it("updates an imported day after weighing in again", async () => {
+		await importNewWeights(7);
+		logged(181.2);
+		health(180.4);
+
+		await importNewWeights(7);
+
+		expect(api.post).toHaveBeenLastCalledWith("/weight", {
+			logDate: day,
+			weightLbs: 180.4,
+		});
+	});
+
+	it("tries again next time when saving fails", async () => {
+		api.post.mockRejectedValueOnce(new Error("Network Error"));
+		await expect(importNewWeights(7)).rejects.toThrow("Network Error");
+
+		await importNewWeights(7);
+
+		expect(api.post).toHaveBeenCalledTimes(2);
+	});
+
+	it("waits while a weight logged offline hasn't uploaded", async () => {
+		useOutboxStore.setState({
+			changes: [
+				{
+					id: "a",
+					method: "post",
+					url: "/weight",
+					body: { logDate: day, weightLbs: 180 },
+				},
+			],
+		});
+		await importNewWeights(7);
+		expect(api.post).not.toHaveBeenCalled();
+	});
+
+	it("waits for an upload in progress before looking at what's logged", async () => {
+		let finish;
+		useOutboxStore.setState({
+			uploading: new Promise((resolve) => (finish = resolve)),
+		});
+		const update = importNewWeights(7);
+		await Promise.resolve();
+		expect(api.get).not.toHaveBeenCalled();
+
+		logged(180);
+		finish();
+		await update;
+		expect(api.post).not.toHaveBeenCalled();
 	});
 });
