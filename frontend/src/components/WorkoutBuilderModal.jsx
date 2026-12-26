@@ -22,10 +22,10 @@ import {
 	bodyWeightOn,
 	canonicalExerciseName,
 	emptyExercise,
-	exerciseNames,
 	exercisesToPayload,
 	lastTimeSets,
 	lastWorkoutExercises,
+	recentExercises,
 	setRows,
 	typed,
 } from "../utils/workout";
@@ -71,16 +71,14 @@ function recentNames(workouts, templates, n = 4) {
 		.slice(0, n);
 }
 
-/** Every exercise you've logged, the latest day's first. */
-function recentExercises(workouts) {
-	return exerciseNames(
-		(Array.isArray(workouts) ? [...workouts] : [])
-			.sort((a, b) => b.sessionDate.localeCompare(a.sessionDate))
-			.flatMap((w) => w.exerciseSets ?? []),
-	);
-}
-
 const liftKey = (name) => canonicalExerciseName(name).trim().toLowerCase();
+
+/** An exercise filled in by a template or a recent name, to log sets for. */
+const repeated = (exerciseName) => ({
+	...emptyExercise(),
+	exerciseName,
+	repeated: true,
+});
 
 /**
  * Logs a workout: one new exercise, or, after tapping a template, its
@@ -90,11 +88,12 @@ const liftKey = (name) => canonicalExerciseName(name).trim().toLowerCase();
  * `existingSession` it's added to that workout; a lift the workout already has
  * goes to `onExistingExercise` ({ name, sets }: its sets plus the new ones) so
  * its own sheet opens instead. Without one, it starts a workout, with an
- * optional name.
+ * optional name; `startWith` is a template to start it from.
  */
 export default function WorkoutBuilderModal({
 	prefillDate,
 	existingSession,
+	startWith,
 	onExistingExercise,
 	onClose,
 	onSaved,
@@ -107,10 +106,14 @@ export default function WorkoutBuilderModal({
 	const username = useAuthStore((s) => s.username);
 	const [draft] = useState(() => readDraft(username, { date, isAdding, unit }));
 	const [sessionName, setSessionName] = useState(
-		existingSession?.sessionName ?? draft?.sessionName ?? "",
+		existingSession?.sessionName ?? draft?.sessionName ?? startWith?.name ?? "",
 	);
 	const [exercises, setExercises] = useState(
-		() => draft?.exercises ?? [emptyExercise()],
+		() =>
+			draft?.exercises ??
+			(startWith?.exercises.length
+				? startWith.exercises.map(repeated)
+				: [emptyExercise()]),
 	);
 	const [discarding, setDiscarding] = useState(false);
 	const discardLabel = `Discard ${isAdding ? "Exercise" : "Workout"}`;
@@ -187,13 +190,7 @@ export default function WorkoutBuilderModal({
 			const have = new Set(named.map((ex) => liftKey(ex.exerciseName)));
 			return [
 				...named,
-				...last
-					.filter((n) => !have.has(liftKey(n)))
-					.map((exerciseName) => ({
-						...emptyExercise(),
-						exerciseName,
-						repeated: true,
-					})),
+				...last.filter((n) => !have.has(liftKey(n))).map(repeated),
 			];
 		});
 	}
@@ -383,16 +380,7 @@ export default function WorkoutBuilderModal({
 	if (managing)
 		return (
 			<TemplatesSheet
-				templates={templates}
-				workouts={Array.isArray(workouts) ? workouts : []}
-				suggestions={[
-					...new Set([
-						...recentExercises(workouts),
-						...templates.flatMap((t) => t.exercises),
-					]),
-				]}
 				startNew={managing === "new"}
-				onSave={saveTemplates}
 				onClose={() => setManaging(null)}
 			/>
 		);

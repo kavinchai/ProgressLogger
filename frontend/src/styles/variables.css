@@ -94,6 +94,7 @@
    The class is set in main.jsx; the website keeps Inter. */
 :root.ios-app {
 	--font: -apple-system, system-ui, sans-serif;
+	--font-rounded: ui-rounded, var(--font);
 }
 
 /* ── Mobile adjustments ── */

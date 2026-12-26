@@ -6,6 +6,7 @@ import WeightModal from "./WeightModal";
 import StepsModal from "./StepsModal";
 import MealCards from "./MealCards";
 import WorkoutBuilderModal from "./WorkoutBuilderModal";
+import TemplatesSheet from "./TemplatesSheet";
 import EditExerciseModal from "./EditExerciseModal";
 import SwipeRow from "./SwipeRow";
 import StatusRow, { AddRow } from "./StatusRow";
@@ -66,7 +67,9 @@ export default function DayDetail({
 	const [workoutMenuOpen, setWorkoutMenuOpen] = useState(false);
 	const deleteWithUndo = useDeleteWithUndo();
 	// Loaded here so the workout sheet opens with them, offline too.
-	useWorkoutTemplates();
+	const { templates, ready: templatesReady } = useWorkoutTemplates();
+	// The template whose button opened the workout sheet, or null.
+	const [startWith, setStartWith] = useState(null);
 	const workoutLongPress = useLongPress(() => setWorkoutMenuOpen(true));
 
 	// New exercises go into the day's first session (the merged entry's id).
@@ -114,6 +117,7 @@ export default function DayDetail({
 
 	function close() {
 		setModal(null);
+		setStartWith(null);
 	}
 
 	// The first workout turns a rest day into a training day.
@@ -260,6 +264,11 @@ export default function DayDetail({
 											},
 										},
 										{
+											label: "Templates",
+											hidden: !templatesReady,
+											onSelect: () => setModal("templates"),
+										},
+										{
 											label: "Delete Workout",
 											destructive: true,
 											onSelect: remove(
@@ -271,7 +280,17 @@ export default function DayDetail({
 									]}
 								/>
 							</>
-						) : null}
+						) : (
+							templatesReady && (
+								<button
+									type="button"
+									className="section-header-link"
+									onClick={() => setModal("templates")}
+								>
+									Templates
+								</button>
+							)
+						)}
 					</div>
 				</div>
 				{loadErrors.workouts ? (
@@ -279,13 +298,33 @@ export default function DayDetail({
 						<span className="muted">Not loaded.</span>
 					</div>
 				) : !workoutEntry ? (
-					<AddRow
-						title={draft ? "Unsaved Workout" : "No workout yet"}
-						label={draft ? "Continue workout" : "Start workout"}
-						action={draft ? "Continue" : "Start"}
-						className="day-row"
-						onClick={() => setModal("workout")}
-					/>
+					<div>
+						<AddRow
+							title={draft ? "Unsaved Workout" : "No workout yet"}
+							label={draft ? "Continue workout" : "Start workout"}
+							action={draft ? "Continue" : "Start"}
+							className="day-row"
+							onClick={() => setModal("workout")}
+						/>
+						{!draft && templates.length > 0 && (
+							<div className="day-templates">
+								{templates.map((template) => (
+									<button
+										key={template.name}
+										type="button"
+										className="day-template"
+										aria-label={`Start ${template.name}`}
+										onClick={() => {
+											setStartWith(template);
+											setModal("workout");
+										}}
+									>
+										{template.name}
+									</button>
+								))}
+							</div>
+						)}
+					</div>
 				) : (
 					<div className="status-rows">
 						{exerciseGroups.length === 0 && (
@@ -398,6 +437,7 @@ export default function DayDetail({
 				<WorkoutBuilderModal
 					prefillDate={date}
 					existingSession={firstSession}
+					startWith={startWith}
 					onExistingExercise={({ name, sets }) => {
 						close();
 						setEditExercise({
@@ -411,6 +451,7 @@ export default function DayDetail({
 					onSaved={workoutSaved}
 				/>
 			)}
+			{modal === "templates" && <TemplatesSheet onClose={close} />}
 			{editExercise && (
 				<EditExerciseModal
 					sessionId={editExercise.sessionId}

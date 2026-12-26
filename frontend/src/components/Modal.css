@@ -64,7 +64,7 @@
 }
 
 .modal-title {
-	font-size: var(--fs-lg);
+	font-size: 17px;
 	font-weight: var(--fw-semibold);
 	color: var(--fg);
 	letter-spacing: -0.01em;
@@ -166,7 +166,7 @@
 	background: transparent;
 	color: var(--accent);
 	font-family: var(--font);
-	font-size: var(--fs);
+	font-size: 17px;
 	cursor: pointer;
 }
 

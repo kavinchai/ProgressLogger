@@ -42,3 +42,41 @@
 .day-detail .section-header-meta {
 	white-space: nowrap;
 }
+
+/* "Templates" beside the Workout heading; padded for the finger. */
+.section-header-link {
+	margin: -10px 0;
+	padding: 10px 12px;
+	border: 0;
+	background: none;
+	color: var(--accent);
+	font: inherit;
+	font-size: 1rem;
+	cursor: pointer;
+}
+
+/* A button per template, three to a row; a long name takes the room it needs. */
+.day-templates {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+	padding: 0 16px 14px;
+}
+
+.day-template {
+	min-width: calc((100% - 16px) / 3);
+	max-width: 100%;
+	min-height: 40px;
+	padding: 8px 14px;
+	border: 0;
+	border-radius: 999px;
+	background: var(--accent-soft);
+	color: var(--accent);
+	font: inherit;
+	font-size: 1rem;
+	font-weight: var(--fw-semibold);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	cursor: pointer;
+}

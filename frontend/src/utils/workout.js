@@ -397,6 +397,15 @@ export function exerciseNames(sets) {
 	];
 }
 
+/** Every exercise you've logged, the latest day's first. */
+export function recentExercises(workouts) {
+	return exerciseNames(
+		(Array.isArray(workouts) ? [...workouts] : [])
+			.sort((a, b) => b.sessionDate.localeCompare(a.sessionDate))
+			.flatMap((w) => w.exerciseSets ?? []),
+	);
+}
+
 /** The weigh-in on `date`, or the latest one before it: { weightLbs, logDate }. */
 export function bodyWeightOn(weights, date) {
 	let best = null;

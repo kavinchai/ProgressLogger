@@ -4,8 +4,11 @@ import Modal from "./Modal";
 import SheetTitleField from "./SheetTitleField";
 import SwipeRow from "./SwipeRow";
 import useUndoBar from "../hooks/useUndoBar";
+import useWorkouts from "../hooks/useWorkouts";
+import useWorkoutTemplates from "../hooks/useWorkoutTemplates";
 import { errorMessage } from "../utils/errors";
 import { savedName } from "../utils/pendingChanges";
+import { recentExercises } from "../utils/workout";
 import { sameName } from "../utils/workoutTemplates";
 import "./TemplatesSheet.css";
 
@@ -26,17 +29,12 @@ function summary({ exercises }) {
 
 /**
  * Your workout templates: a list to tap (edit), swipe (delete) or add to. With
- * `startNew` it opens on a new one and closes when that's saved. `onSave(change)`
- * saves them (useWorkoutTemplates); `suggestions` are exercise names to pick from.
+ * `startNew` it opens on a new one and closes when that's saved.
  */
-export default function TemplatesSheet({
-	templates,
-	workouts,
-	suggestions,
-	startNew,
-	onSave,
-	onClose,
-}) {
+export default function TemplatesSheet({ startNew = false, onClose }) {
+	const { templates, save: saveTemplates } = useWorkoutTemplates();
+	const { data } = useWorkouts();
+	const workouts = Array.isArray(data) ? data : [];
 	// The one being edited: its place in the list, "new", or null for the list.
 	const [editing, setEditing] = useState(startNew ? "new" : null);
 	const [err, setErr] = useState("");
@@ -45,7 +43,7 @@ export default function TemplatesSheet({
 	const save = async (change) => {
 		setErr("");
 		try {
-			await onSave(change);
+			await saveTemplates(change);
 			return true;
 		} catch (ex) {
 			setErr(errorMessage(ex, "Failed to save."));
@@ -75,7 +73,12 @@ export default function TemplatesSheet({
 				template={isNew ? null : templates[editing]}
 				others={isNew ? templates : without(templates, editing)}
 				workouts={workouts}
-				suggestions={suggestions}
+				suggestions={[
+					...new Set([
+						...recentExercises(workouts),
+						...templates.flatMap((t) => t.exercises),
+					]),
+				]}
 				err={err}
 				onSave={async (template) => {
 					const saved = await save((list) =>

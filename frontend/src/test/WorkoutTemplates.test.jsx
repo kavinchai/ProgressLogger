@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+	act,
 	fireEvent,
 	render,
 	screen,
@@ -7,6 +8,8 @@ import {
 	within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import DayDetail from "../components/DayDetail";
+import { ToastProvider } from "../components/Toast";
 import WorkoutBuilderModal from "../components/WorkoutBuilderModal";
 import { clearFetchCache } from "../hooks/useFetch";
 import { clearMatchCache } from "../utils/exerciseMatches";
@@ -336,5 +339,91 @@ describe("Workout templates — creating and changing them", () => {
 		expect(await screen.findByText("Failed to save.")).toBeInTheDocument();
 		expect(screen.getByLabelText("Template Name")).toHaveValue("Pull Day");
 		expect(screen.getByText("Barbell Rows")).toBeInTheDocument();
+	});
+});
+
+describe("Workout templates — from the day, without opening a workout", () => {
+	const openDay = (props) =>
+		render(
+			<ToastProvider>
+				<DayDetail
+					date={DAY}
+					onRefetchW={vi.fn()}
+					onRefetchN={vi.fn()}
+					onRefetchWo={vi.fn()}
+					onRefetchS={vi.fn()}
+					{...props}
+				/>
+			</ToastProvider>,
+		);
+
+	it("a template's button starts that workout", async () => {
+		openDay();
+		await tap("Start Push");
+		expect(names()).toEqual(["Bench Press", "Lateral Raises"]);
+		await userEvent.type(screen.getAllByLabelText("Set 1 reps")[0], "8");
+		await userEvent.type(screen.getAllByLabelText("Set 1 weight")[0], "100");
+		await userEvent.click(button("Add"));
+		await waitFor(() =>
+			expect(api.post).toHaveBeenCalledWith(
+				"/workouts",
+				expect.objectContaining({ sessionDate: DAY, sessionName: "Push" }),
+			),
+		);
+	});
+
+	it("Templates changes one, and its button follows", async () => {
+		openDay();
+		await tap("Templates");
+		await tap("Edit Pull");
+		await userEvent.type(screen.getByLabelText("Template Name"), " Day");
+		await userEvent.click(button("Save"));
+		await tap("Done");
+		await tap("Start Pull Day");
+		expect(names()).toEqual(["Barbell Rows"]);
+	});
+
+	it("sets left in a closed sheet aren't replaced by a template", async () => {
+		openDay();
+		await tap("Start Push");
+		await userEvent.type(screen.getAllByLabelText("Set 1 reps")[0], "8");
+		await tap("Close");
+		expect(
+			screen.queryByRole("button", { name: "Start Pull" }),
+		).not.toBeInTheDocument();
+		await tap("Continue workout");
+		expect(screen.getAllByLabelText("Set 1 reps")[0]).toHaveValue(8);
+	});
+
+	it("a slow load that finishes after a change doesn't undo it", async () => {
+		openDay();
+		await screen.findByRole("button", { name: "Templates" });
+		const load = api.get.getMockImplementation();
+		let answer;
+		api.get.mockImplementation((url) =>
+			url === "/workout-templates"
+				? new Promise((resolve) => (answer = resolve))
+				: load(url),
+		);
+		await tap("Templates");
+		await tap("Edit Push");
+		await tap("Delete Template");
+		await screen.findByText("Push template deleted");
+		await act(async () => answer({ data: [PUSH, PULL] }));
+		expect(
+			screen.queryByRole("button", { name: "Edit Push" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("once there's a workout, they're in its ••• menu", async () => {
+		openDay({ workoutEntry: workout(9, DAY, "Push", "Bench Press") });
+		await tap("More actions for workout");
+		await userEvent.click(
+			await screen.findByRole("menuitem", { name: "Templates" }),
+		);
+		expect(button("Edit Push")).toBeInTheDocument();
+		expect(
+			screen.queryByRole("button", { name: "Start Push" }),
+		).not.toBeInTheDocument();
 	});
 });

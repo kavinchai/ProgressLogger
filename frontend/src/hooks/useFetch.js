@@ -119,8 +119,12 @@ export function refreshEndpoint(endpoint) {
 	return revalidate(endpoint, { force: true });
 }
 
-/** Replaces an endpoint's data with what a save returned, on every screen. */
+/**
+ * Replaces an endpoint's data with what a save returned, on every screen. A
+ * load already on its way is older, so it's ignored.
+ */
 export function setCached(endpoint, data) {
+	latestRequest.set(endpoint, ++requestId);
 	cache.set(endpoint, data);
 	save(currentUser(), endpoint, data);
 	notify(endpoint, { data, loading: false, error: null });

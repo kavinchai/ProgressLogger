@@ -18,9 +18,11 @@
 	display: inline-grid;
 	min-width: 0;
 	max-width: calc(100% - 27px);
-	font-size: 24px;
+	font-family: var(--font-rounded, inherit);
+	font-size: 29px;
 	font-weight: var(--fw-bold);
 	line-height: 1.25;
+	letter-spacing: -0.02em;
 }
 
 .wbm-title-field::after {
@@ -63,8 +65,8 @@
 }
 
 .wbm-title-date {
-	margin: 2px 0 0;
-	font-size: 14px;
+	margin: 3px 0 0;
+	font-size: 15px;
 	color: var(--muted);
 }
 
@@ -73,7 +75,7 @@
 	align-items: center;
 	justify-content: space-between;
 	margin-top: 10px;
-	font-size: 14px;
+	font-size: 15px;
 	color: var(--muted);
 }
 
@@ -101,54 +103,58 @@
 }
 
 .wbm-recent-chip {
-	padding: 6px 14px;
-	border: 0.5px solid var(--border-strong);
+	padding: 9px 17px;
+	border: 1.5px solid transparent;
 	border-radius: 999px;
-	background: var(--bg-card);
-	color: var(--fg);
+	background: var(--accent-soft);
+	color: var(--accent);
 	font: inherit;
-	font-size: 15px;
+	font-size: 16px;
+	font-weight: var(--fw-semibold);
 	line-height: 1.2;
 	cursor: pointer;
 }
 
 .wbm-recent-chip--new {
-	border: 1px dashed var(--accent);
+	border: 1.5px dashed var(--accent);
 	background: none;
-	color: var(--accent);
 }
 
 .wbm-exercises {
 	display: flex;
 	flex-direction: column;
-	gap: 12px;
+	gap: 16px;
 	margin-top: 4px;
 }
 
 /* Each exercise is an iOS inset card: its name, then its sets as rows. */
 .wbm-exercise-block {
 	--st-inset: 14px;
-	border-radius: var(--radius-group);
+	border-radius: 18px;
 	padding: 4px 14px 0;
 	background: var(--bg-card);
 }
 
-/* A tinted band across the top of the card: what it logs, the name, a pencil. */
+/* A solid band across the top of the card: what it logs, the name, a ✕. */
 .wbm-exercise-header {
 	display: flex;
 	gap: 10px;
 	align-items: center;
-	margin: -4px -14px 8px;
-	padding: 2px 14px;
-	background: var(--accent-soft);
-	border-radius: var(--radius-group) var(--radius-group) 0 0;
+	margin: -4px -14px 10px;
+	padding: 4px 14px;
+	background: var(--accent);
+	color: var(--accent-fg);
+	border-radius: 18px 18px 0 0;
 	cursor: text;
 }
 
 .wbm-kind-icon,
 .wbm-name-pencil {
 	flex: none;
-	color: var(--accent);
+}
+
+.wbm-exercise-header .sheet-x {
+	color: inherit;
 }
 
 /* While you type, the pencil has done its job. */
@@ -162,7 +168,16 @@
 	box-shadow: none;
 	background: transparent;
 	padding: 10px 0;
-	font-size: 17px;
+	color: inherit;
+	caret-color: currentColor;
+	/* Over the 16px phones force on inputs, like the title. */
+	font-size: 18px !important;
+	letter-spacing: -0.01em;
+}
+
+.wbm-exercise-name::placeholder {
+	color: inherit;
+	opacity: 0.75;
 }
 
 .wbm-exercise-name {
