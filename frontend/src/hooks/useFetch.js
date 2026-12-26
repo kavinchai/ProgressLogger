@@ -79,6 +79,8 @@ function notify(endpoint, patch) {
 	listeners.get(endpoint)?.forEach((fn) => fn(patch));
 }
 
+// Loads an endpoint. Resolves to whether its data is now the latest (false:
+// couldn't be loaded), and never rejects.
 function revalidate(endpoint, { force = false } = {}) {
 	if (!force && inflight.has(endpoint)) return inflight.get(endpoint);
 	const id = ++requestId;
@@ -87,25 +89,33 @@ function revalidate(endpoint, { force = false } = {}) {
 	const request = uploading
 		? uploading.then(() => load(endpoint))
 		: load(endpoint);
+	// Replaced by a newer load: finished when that one is. Replaced by what a
+	// save returned: finished already.
+	const replaced = () => {
+		const newer = inflight.get(endpoint);
+		return newer && newer !== promise ? newer : true;
+	};
 	const promise = request
 		.then((res) => {
-			if (latestRequest.get(endpoint) !== id) return;
+			if (latestRequest.get(endpoint) !== id) return replaced();
 			cache.set(endpoint, res.data);
 			save(currentUser(), endpoint, res.data);
 			notify(endpoint, { data: shown(endpoint), loading: false, error: null });
+			return true;
 		})
 		.catch((err) => {
-			if (latestRequest.get(endpoint) !== id) return;
+			if (latestRequest.get(endpoint) !== id) return replaced();
 			// Offline with saved data: keep showing it (the banner says so). The same
 			// while the server's database is down.
 			if ((isNetworkError(err) || isUnavailable(err)) && cache.has(endpoint)) {
 				notify(endpoint, { loading: false, error: null });
-				return;
+				return false;
 			}
 			notify(endpoint, {
 				loading: false,
 				error: err.message ?? "Failed to load data",
 			});
+			return false;
 		})
 		.finally(() => {
 			if (inflight.get(endpoint) === promise) inflight.delete(endpoint);

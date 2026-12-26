@@ -1,5 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 import {
+	act,
 	render,
 	screen,
 	waitFor,
@@ -1044,6 +1045,137 @@ describe("Settings — export in the iPhone app", () => {
 		navigator.share.mockRejectedValueOnce(new Error("No room"));
 		await tapExport("JSON");
 		expect(await screen.findByText(/couldn't export/i)).toBeInTheDocument();
+	});
+});
+
+describe("Settings — export progress", () => {
+	const WEIGHT = [{ logDate: "2026-04-01", weightLbs: 180 }];
+	const WORKOUT = [
+		{
+			sessionDate: "2026-04-01",
+			exerciseSets: [
+				{ exerciseName: "Squat", setNumber: 1, reps: 5, weightLbs: 225 },
+			],
+		},
+	];
+	let finishWorkouts;
+
+	beforeEach(() => {
+		platform.ios = true;
+		navigator.share = vi.fn(() => Promise.resolve());
+		setupProfile();
+		useWeightLog.mockReturnValue({ data: WEIGHT, refetch: vi.fn() });
+		// Workouts are still on their way when Export is tapped.
+		useWorkouts.mockReturnValue({
+			data: [],
+			loading: true,
+			refetch: () => new Promise((done) => (finishWorkouts = done)),
+		});
+	});
+
+	afterEach(() => {
+		platform.ios = false;
+		delete navigator.share;
+	});
+
+	const exportButton = (type) =>
+		screen.getByRole("button", { name: `Export as ${type}` });
+
+	it("shows each step, and waits for everything before making the file", async () => {
+		renderSettings();
+		await userEvent.click(exportButton("JSON"));
+
+		expect(await screen.findByText("Getting Workouts…")).toBeInTheDocument();
+		expect(screen.getByText("4 of 5")).toBeInTheDocument();
+		expect(
+			screen.getByRole("progressbar", { name: /export/i }),
+		).toHaveAttribute("aria-valuenow", "4");
+		expect(exportButton("JSON")).toBeDisabled();
+		expect(exportButton("XLSX")).toBeDisabled();
+		expect(navigator.share).not.toHaveBeenCalled();
+
+		useWorkouts.mockReturnValue({ data: WORKOUT, refetch: vi.fn() });
+		finishWorkouts();
+		await waitFor(() => expect(navigator.share).toHaveBeenCalledTimes(1));
+		const [file] = navigator.share.mock.calls[0][0].files;
+		const text = await new Promise((done) => {
+			const reader = new FileReader();
+			reader.onload = () => done(reader.result);
+			reader.readAsText(file);
+		});
+		expect(JSON.parse(text).workouts[0]).toMatchObject({ Exercise: "Squat" });
+		await waitFor(() =>
+			expect(screen.queryByRole("progressbar")).not.toBeInTheDocument(),
+		);
+		expect(exportButton("JSON")).toBeEnabled();
+	});
+
+	it("names what couldn't be loaded instead of making an incomplete backup", async () => {
+		renderSettings();
+		await userEvent.click(exportButton("JSON"));
+		useWorkouts.mockReturnValue({
+			data: [],
+			error: "Network Error",
+			refetch: vi.fn(),
+		});
+		finishWorkouts();
+
+		expect(
+			await screen.findByText(/couldn't get your workouts/i),
+		).toBeInTheDocument();
+		expect(navigator.share).not.toHaveBeenCalled();
+		expect(exportButton("JSON")).toBeEnabled();
+	});
+
+	it("offers Save File when iOS won't open the share sheet so long after the tap", async () => {
+		useWorkouts.mockReturnValue({ data: WORKOUT, refetch: vi.fn() });
+		navigator.share.mockRejectedValueOnce(
+			new DOMException("Too late", "NotAllowedError"),
+		);
+		renderSettings();
+		await userEvent.click(exportButton("XLSX"));
+
+		const save = await screen.findByRole("button", { name: "Save File" });
+		expect(screen.queryByText(/couldn't export/i)).not.toBeInTheDocument();
+		await userEvent.click(save);
+		await waitFor(() => expect(navigator.share).toHaveBeenCalledTimes(2));
+		await waitFor(() =>
+			expect(
+				screen.queryByRole("button", { name: "Save File" }),
+			).not.toBeInTheDocument(),
+		);
+	});
+
+	it("says so when only the data saved on the device could be used", async () => {
+		useWorkouts.mockReturnValue({
+			data: WORKOUT,
+			refetch: () => Promise.resolve(false),
+		});
+		renderSettings();
+		await userEvent.click(exportButton("JSON"));
+		expect(
+			await screen.findByText(/saved on this device/i),
+		).toBeInTheDocument();
+		expect(navigator.share).toHaveBeenCalledTimes(1);
+	});
+
+	it("uses the saved data when the server takes too long to answer", async () => {
+		useWorkouts.mockReturnValue({
+			data: WORKOUT,
+			refetch: () => new Promise(() => {}),
+		});
+		renderSettings();
+		vi.useFakeTimers();
+		try {
+			fireEvent.click(exportButton("JSON"));
+			await act(() => vi.advanceTimersByTimeAsync(9000));
+			expect(navigator.share).not.toHaveBeenCalled();
+			await act(() => vi.advanceTimersByTimeAsync(2000));
+			expect(navigator.share).toHaveBeenCalledTimes(1);
+			expect(screen.getByText(/saved on this device/i)).toBeInTheDocument();
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 });
 

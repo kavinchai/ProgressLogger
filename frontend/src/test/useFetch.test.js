@@ -191,6 +191,42 @@ describe("useFetch — shared cache", () => {
 	});
 });
 
+describe("useFetch — what refetch waits for", () => {
+	const loaded = async () => {
+		api.get.mockResolvedValue({ data: ["old"] });
+		const { result } = renderHook(() => useFetch("/test"));
+		await waitFor(() => expect(result.current.data).toEqual(["old"]));
+		return result;
+	};
+
+	it("finishes only once a newer load that replaced it has", async () => {
+		const result = await loaded();
+		const answers = [];
+		api.get.mockImplementation(
+			() => new Promise((resolve) => answers.push(resolve)),
+		);
+		let finished = false;
+		await act(async () => {
+			result.current.refetch().then(() => (finished = true));
+			refreshAll(); // the connection came back
+			answers[0]({ data: ["replaced"] });
+		});
+		expect(finished).toBe(false);
+
+		await act(async () => answers[1]({ data: ["new"] }));
+		expect(finished).toBe(true);
+		expect(result.current.data).toEqual(["new"]);
+	});
+
+	it("says whether the data is the latest or only what was saved", async () => {
+		const result = await loaded();
+		await act(async () => expect(await result.current.refetch()).toBe(true));
+
+		api.get.mockRejectedValue({ response: { status: 503 } });
+		await act(async () => expect(await result.current.refetch()).toBe(false));
+	});
+});
+
 describe("useFetch — refreshAll", () => {
 	it("reloads every endpoint on screen and updates it", async () => {
 		api.get.mockImplementation((url) => Promise.resolve({ data: [url, 1] }));

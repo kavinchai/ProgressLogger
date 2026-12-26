@@ -198,6 +198,36 @@
 	min-width: 52px;
 }
 
+/* ── Export progress ── */
+/* Between two rows: the row above already has a line under it. */
+.settings-export .settings-row-note {
+	border-top: 0;
+	border-bottom: 1px solid var(--border-dim);
+}
+
+.settings-export-step {
+	display: flex;
+	justify-content: space-between;
+	margin: 6px 0 0;
+	font-size: var(--fs-xs);
+	font-variant-numeric: tabular-nums;
+	color: var(--muted);
+}
+
+.settings-export-note {
+	font-size: var(--fs-xs);
+	color: var(--muted);
+}
+
+.settings-export-ready {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	font-size: var(--fs);
+	font-weight: var(--fw-medium);
+}
+
 /* ── Import result ── */
 .settings-import-ok {
 	font-size: var(--fs-sm);

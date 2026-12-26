@@ -1,13 +1,13 @@
 // Data: export a backup, or import one.
 import { useRef, useState } from "react";
-import { Download, Upload } from "lucide-react";
+import { Upload } from "lucide-react";
 import { ListGroup, ListRow } from "../ios/Ios";
 import useWeightLog from "../../hooks/useWeightLog";
 import useNutrition from "../../hooks/useNutrition";
 import useWorkouts from "../../hooks/useWorkouts";
 import useSteps from "../../hooks/useSteps";
 import api from "../../api";
-import { exportJson, exportXlsx } from "../../utils/exportData";
+import ExportRow from "./ExportRow";
 import { Tile } from "./SettingsParts";
 
 const IMPORT_TYPES = [
@@ -55,30 +55,14 @@ function ImportResult({ result }) {
 }
 
 export default function DataGroup() {
-	const { data: weightData, refetch: refetchWeight } = useWeightLog();
-	const { data: nutritionData, refetch: refetchNutrition } = useNutrition();
-	const { data: workoutData, refetch: refetchWorkouts } = useWorkouts();
-	const { data: stepData, refetch: refetchSteps } = useSteps();
-	const exportData = { weightData, nutritionData, workoutData, stepData };
-	const hasData =
-		weightData.length > 0 ||
-		nutritionData.length > 0 ||
-		workoutData.length > 0 ||
-		stepData.length > 0;
+	const { refetch: refetchWeight } = useWeightLog();
+	const { refetch: refetchNutrition } = useNutrition();
+	const { refetch: refetchWorkouts } = useWorkouts();
+	const { refetch: refetchSteps } = useSteps();
 
-	const [exportFailed, setExportFailed] = useState(false);
 	const [importResult, setImportResult] = useState(null);
 	const [importing, setImporting] = useState(false);
 	const fileInputRef = useRef(null);
-
-	async function handleExport(exportFile) {
-		setExportFailed(false);
-		try {
-			await exportFile(exportData);
-		} catch {
-			setExportFailed(true);
-		}
-	}
 
 	async function handleImportJson(e) {
 		const file = e.target.files?.[0];
@@ -105,36 +89,7 @@ export default function DataGroup() {
 
 	return (
 		<ListGroup header="Data" label="Data">
-			<ListRow
-				label="Export a Backup"
-				icon={<Tile icon={Download} />}
-				iconColor="#7b7f8c"
-				detail={hasData ? null : "Log some data to enable export."}
-			>
-				<button
-					className="btn btn-sm"
-					type="button"
-					aria-label="Export as JSON"
-					onClick={() => handleExport(exportJson)}
-					disabled={!hasData}
-				>
-					JSON
-				</button>
-				<button
-					className="btn btn-sm"
-					type="button"
-					aria-label="Export as XLSX"
-					onClick={() => handleExport(exportXlsx)}
-					disabled={!hasData}
-				>
-					XLSX
-				</button>
-			</ListRow>
-			{exportFailed && (
-				<p className="settings-error settings-row-note">
-					Couldn&apos;t export your backup. Try again.
-				</p>
-			)}
+			<ExportRow />
 			<ListRow
 				label="Import a Backup"
 				icon={<Tile icon={Upload} />}
