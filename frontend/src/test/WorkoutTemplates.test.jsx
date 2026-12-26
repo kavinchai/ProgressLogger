@@ -90,22 +90,6 @@ describe("Workout templates — starting a workout", () => {
 		expect(screen.getByLabelText("Session Name")).toHaveValue("Push");
 	});
 
-	it("offers a name you've used as a template or a recent name, not both", async () => {
-		workouts = [
-			workout(1, "2026-12-08", "push", "Bench Press"),
-			workout(2, "2026-12-09", "Arm Day", "Dips"),
-		];
-		openSheet();
-		const recent = await screen.findByRole("group", {
-			name: "Recent workout names",
-		});
-		expect(
-			within(recent)
-				.getAllByRole("button")
-				.map((b) => b.textContent),
-		).toEqual(["Arm Day"]);
-	});
-
 	it("adding to a workout suggests what's left from its template", async () => {
 		openSheet({
 			existingSession: workout(9, DAY, "Push", "Bench Press"),
@@ -122,22 +106,20 @@ describe("Workout templates — starting a workout", () => {
 		api.get.mockImplementation((url) =>
 			url === "/workout-templates"
 				? Promise.reject(new Error("Network Error"))
-				: Promise.resolve({
-						data:
-							url === "/workouts"
-								? [workout(1, "2026-12-08", "Arms", "Dips")]
-								: [],
-					}),
+				: Promise.resolve({ data: [] }),
 		);
 		openSheet();
-		await screen.findByRole("button", { name: "Arms" });
+		await waitFor(() =>
+			expect(api.get).toHaveBeenCalledWith("/workout-templates"),
+		);
+		await userEvent.type(screen.getByLabelText("Exercise name"), "Dips");
 		expect(
 			screen.queryByRole("button", { name: "Edit" }),
 		).not.toBeInTheDocument();
 		expect(
 			screen.queryByRole("button", { name: "+ New" }),
 		).not.toBeInTheDocument();
-		await tap("Arms");
+		await userEvent.type(screen.getByLabelText("Session Name"), "Arms");
 		expect(
 			screen.queryByRole("button", { name: "Save as Template" }),
 		).not.toBeInTheDocument();
@@ -372,9 +354,9 @@ describe("Workout templates — from the day, without opening a workout", () => 
 		);
 	});
 
-	it("Templates changes one, and its button follows", async () => {
+	it("Edit changes one, and its button follows", async () => {
 		openDay();
-		await tap("Templates");
+		await tap("Edit Templates");
 		await tap("Edit Pull");
 		await userEvent.type(screen.getByLabelText("Template Name"), " Day");
 		await userEvent.click(button("Save"));
@@ -397,7 +379,7 @@ describe("Workout templates — from the day, without opening a workout", () => 
 
 	it("a slow load that finishes after a change doesn't undo it", async () => {
 		openDay();
-		await screen.findByRole("button", { name: "Templates" });
+		await screen.findByRole("button", { name: "Edit Templates" });
 		const load = api.get.getMockImplementation();
 		let answer;
 		api.get.mockImplementation((url) =>
@@ -405,7 +387,7 @@ describe("Workout templates — from the day, without opening a workout", () => 
 				? new Promise((resolve) => (answer = resolve))
 				: load(url),
 		);
-		await tap("Templates");
+		await tap("Edit Templates");
 		await tap("Edit Push");
 		await tap("Delete Template");
 		await screen.findByText("Push template deleted");

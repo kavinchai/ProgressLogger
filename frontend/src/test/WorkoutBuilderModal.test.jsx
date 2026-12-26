@@ -589,55 +589,6 @@ describe("WorkoutBuilderModal — name matching", () => {
 	});
 });
 
-describe("WorkoutBuilderModal — naming the workout", () => {
-	const named = (id, sessionDate, sessionName) => ({
-		id,
-		sessionDate,
-		sessionName,
-		exerciseSets: [],
-	});
-
-	it("offers your recent workout names, newest first; tapping one names it", async () => {
-		api.get.mockImplementation((url) =>
-			Promise.resolve({
-				data:
-					url === "/workouts"
-						? [
-								named(1, "2026-01-01", "Legs"),
-								named(2, "2026-01-04", "pull"),
-								named(3, "2026-01-03", "Push"),
-								named(4, "2026-01-02", "Pull"),
-								named(5, "2026-01-05", null),
-							]
-						: [],
-			}),
-		);
-		api.post.mockResolvedValue({});
-		render(
-			<WorkoutBuilderModal
-				prefillDate="2026-01-06"
-				onClose={onClose}
-				onSaved={onSaved}
-			/>,
-		);
-
-		const recent = await screen.findByRole("group", {
-			name: "Recent workout names",
-		});
-		expect(
-			within(recent)
-				.getAllByRole("button")
-				.map((b) => b.textContent),
-		).toEqual(["pull", "Push", "Legs"]);
-
-		await userEvent.click(within(recent).getByRole("button", { name: "Push" }));
-		expect(screen.getByLabelText("Session Name")).toHaveValue("Push");
-		expect(
-			screen.queryByRole("group", { name: "Recent workout names" }),
-		).not.toBeInTheDocument();
-	});
-});
-
 describe("WorkoutBuilderModal — labels", () => {
 	it("labels the session name, exercise name and set inputs", async () => {
 		render(<WorkoutBuilderModal onClose={onClose} onSaved={onSaved} />);
@@ -867,10 +818,19 @@ const PUSH_DAYS = [
 		],
 	},
 ];
+const PUSH = { name: "Push", exercises: ["Bench Press", "Lateral Raises"] };
+const PULL = { name: "Pull", exercises: ["Rows"] };
 const DAY = "2026-12-15";
-const withPushDays = () =>
+const withPushDays = (templates = []) =>
 	api.get.mockImplementation((url) =>
-		Promise.resolve({ data: url === "/workouts" ? PUSH_DAYS : [] }),
+		Promise.resolve({
+			data:
+				url === "/workouts"
+					? PUSH_DAYS
+					: url === "/workout-templates"
+						? templates
+						: [],
+		}),
 	);
 const openSheet = (props) =>
 	render(
@@ -886,11 +846,11 @@ const names = () =>
 	screen.getAllByLabelText("Exercise name").map((input) => input.value);
 
 describe("WorkoutBuilderModal — repeating a workout", () => {
-	it("tapping a recent name loads the exercises from the last time, and saves only what's ticked", async () => {
-		withPushDays();
+	it("tapping a template fills in the sets from the last time, and saves only what's ticked", async () => {
+		withPushDays([PUSH]);
 		api.post.mockResolvedValue({ data: {} });
 		openSheet();
-		await userEvent.click(await screen.findByRole("button", { name: "push" }));
+		await userEvent.click(await screen.findByRole("button", { name: "Push" }));
 		expect(names()).toEqual(["Bench Press", "Lateral Raises"]);
 		await userEvent.click(
 			screen.getAllByRole("button", { name: "Log set 1" })[1],
@@ -899,7 +859,7 @@ describe("WorkoutBuilderModal — repeating a workout", () => {
 		await waitFor(() => expect(api.post).toHaveBeenCalled());
 		expect(api.post.mock.calls[0][1]).toEqual({
 			sessionDate: DAY,
-			sessionName: "push",
+			sessionName: "Push",
 			exercises: [
 				{
 					exerciseName: "Lateral Raises",
@@ -910,18 +870,18 @@ describe("WorkoutBuilderModal — repeating a workout", () => {
 	});
 
 	it("Add with nothing ticked asks for a set instead of saving an empty workout", async () => {
-		withPushDays();
+		withPushDays([PUSH]);
 		openSheet();
-		await userEvent.click(await screen.findByRole("button", { name: "push" }));
+		await userEvent.click(await screen.findByRole("button", { name: "Push" }));
 		await userEvent.click(add());
 		expect(await screen.findByText("Tick at least one set.")).toBeVisible();
 		expect(api.post).not.toHaveBeenCalled();
 	});
 
-	it("+ Exercise adds one that wasn't there last time", async () => {
-		withPushDays();
+	it("+ Exercise adds one that isn't in the template", async () => {
+		withPushDays([PUSH]);
 		openSheet();
-		await userEvent.click(await screen.findByRole("button", { name: "push" }));
+		await userEvent.click(await screen.findByRole("button", { name: "Push" }));
 		await userEvent.click(screen.getByRole("button", { name: "+ Exercise" }));
 		expect(names()).toEqual(["Bench Press", "Lateral Raises", ""]);
 	});
@@ -958,9 +918,9 @@ describe("WorkoutBuilderModal — repeating a workout", () => {
 
 describe("WorkoutBuilderModal — not losing sets", () => {
 	async function tickBench() {
-		withPushDays();
+		withPushDays([PUSH]);
 		openSheet();
-		await userEvent.click(await screen.findByRole("button", { name: "push" }));
+		await userEvent.click(await screen.findByRole("button", { name: "Push" }));
 		await userEvent.click(
 			screen.getAllByRole("button", { name: "Log set 1" })[0],
 		);
@@ -996,32 +956,10 @@ describe("WorkoutBuilderModal — changing your mind", () => {
 		expect(screen.getByLabelText("Set 1 weight")).toHaveValue(null);
 	});
 
-	it("picking another recent name swaps the exercises you haven't ticked", async () => {
-		api.get.mockImplementation((url) =>
-			Promise.resolve({
-				data:
-					url === "/workouts"
-						? [
-								...PUSH_DAYS,
-								{
-									id: 3,
-									sessionDate: "2026-12-10",
-									sessionName: "Pull",
-									exerciseSets: [
-										{
-											exerciseName: "Rows",
-											setNumber: 1,
-											reps: 8,
-											weightLbs: 95,
-										},
-									],
-								},
-							]
-						: [],
-			}),
-		);
+	it("picking another template swaps the exercises you haven't ticked", async () => {
+		withPushDays([PUSH, PULL]);
 		openSheet();
-		await userEvent.click(await screen.findByRole("button", { name: "push" }));
+		await userEvent.click(await screen.findByRole("button", { name: "Push" }));
 		await userEvent.click(
 			screen.getAllByRole("button", { name: "Log set 1" })[0],
 		);

@@ -272,6 +272,25 @@ describe("useSwipe — mouse, keyboard and trackpad on the website", () => {
 		expect(onLeft).not.toHaveBeenCalled();
 	});
 
+	it("a row that scrolls sideways keeps its own swipes", () => {
+		const onLeft = vi.fn();
+		const RowPager = (props) => (
+			<div data-testid="pager" {...useSwipe(props)}>
+				<div data-no-page-swipe>row</div>
+			</div>
+		);
+		render(<RowPager onLeft={onLeft} />);
+		const row = screen.getByText("row");
+		fireEvent.touchStart(row, { touches: [{ clientX: 200, clientY: 300 }] });
+		fireEvent.touchMove(row, { touches: [{ clientX: 80, clientY: 300 }] });
+		fireEvent.touchEnd(row, {
+			changedTouches: [{ clientX: 80, clientY: 300 }],
+		});
+		for (let i = 0; i < 10; i++) fireEvent.wheel(row, { deltaX: 20 });
+		act(() => vi.runAllTimers());
+		expect(onLeft).not.toHaveBeenCalled();
+	});
+
 	it("arrow keys in a text box move the cursor, not the page", () => {
 		const onLeft = vi.fn();
 		render(<PagerWithButton onLeft={onLeft} />);

@@ -19,8 +19,8 @@ const inApp = () => document.documentElement.classList.contains("ios-app");
 // A sideways trackpad swipe pages after this much travel, once per gesture.
 const WHEEL_DISTANCE = 60;
 const WHEEL_GAP_MS = 200;
-// Rows that swipe to delete keep their own gesture, and a sheet over the page
-// doesn't move it.
+// Rows that swipe to delete or scroll sideways keep their own gesture, and a
+// sheet over the page doesn't move it.
 const OWN_GESTURE = ".swipe-row-main, .modal-overlay, [data-no-page-swipe]";
 const TYPING = "input, textarea, select, [contenteditable='true']";
 
@@ -114,7 +114,7 @@ export default function useSwipe({
 	const wheel = useRef({ dx: 0, done: false, timer: null });
 	function onWheel(e) {
 		if (inApp() || Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
-		if (e.target.closest?.(".modal-overlay")) return;
+		if (e.target.closest?.(".modal-overlay, [data-no-page-swipe]")) return;
 		const w = wheel.current;
 		clearTimeout(w.timer);
 		w.timer = setTimeout(() => {

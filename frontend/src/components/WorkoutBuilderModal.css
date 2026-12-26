@@ -4,8 +4,8 @@
 	gap: 14px;
 }
 
-/* The workout's name: a big title with a pencil, and your templates and recent
-   names as chips while it has none. */
+/* The workout's name: a big title with a pencil, and your templates
+   as chips while it has none. */
 .wbm-title-row {
 	display: flex;
 	align-items: center;
@@ -90,19 +90,32 @@
 	cursor: pointer;
 }
 
+/* One row, swiped sideways for more; it runs to the sheet's edges. */
 .wbm-recent {
 	display: flex;
-	flex-wrap: wrap;
 	gap: 8px;
-	margin-top: 10px;
+	margin: 8px -20px 0;
+	padding: 2px 20px;
+	overflow-x: auto;
+	overscroll-behavior-x: contain;
+	scrollbar-width: none;
 }
 
-/* The two groups' chips share one set of rows. */
+.wbm-recent::-webkit-scrollbar {
+	display: none;
+}
+
+/* The templates and "+ New" share the row. */
 .wbm-recent > [role="group"] {
 	display: contents;
 }
 
 .wbm-recent-chip {
+	flex: none;
+	max-width: 75%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 	padding: 9px 17px;
 	border: 1.5px solid transparent;
 	border-radius: 999px;

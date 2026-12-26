@@ -280,17 +280,7 @@ export default function DayDetail({
 									]}
 								/>
 							</>
-						) : (
-							templatesReady && (
-								<button
-									type="button"
-									className="section-header-link"
-									onClick={() => setModal("templates")}
-								>
-									Templates
-								</button>
-							)
-						)}
+						) : null}
 					</div>
 				</div>
 				{loadErrors.workouts ? (
@@ -306,8 +296,21 @@ export default function DayDetail({
 							className="day-row"
 							onClick={() => setModal("workout")}
 						/>
+						{templatesReady && (
+							<div className="day-templates-head">
+								Templates
+								<button
+									type="button"
+									className="day-templates-edit"
+									aria-label="Edit Templates"
+									onClick={() => setModal("templates")}
+								>
+									Edit
+								</button>
+							</div>
+						)}
 						{!draft && templates.length > 0 && (
-							<div className="day-templates">
+							<div className="day-templates" data-no-page-swipe>
 								{templates.map((template) => (
 									<button
 										key={template.name}

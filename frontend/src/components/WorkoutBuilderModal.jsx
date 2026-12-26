@@ -54,26 +54,9 @@ async function closeNames(exercises) {
 	return found.filter(Boolean);
 }
 
-/**
- * Your last `n` workout names, newest first, each once (any capitals), apart
- * from ones there's a template for.
- */
-function recentNames(workouts, templates, n = 4) {
-	const seen = new Set(templates.map((t) => t.name.toLowerCase()));
-	return (Array.isArray(workouts) ? workouts : [])
-		.filter((w) => w.sessionName?.trim())
-		.sort((a, b) => b.sessionDate.localeCompare(a.sessionDate))
-		.map((w) => w.sessionName.trim())
-		.filter((name) => {
-			const key = name.toLowerCase();
-			return !seen.has(key) && seen.add(key);
-		})
-		.slice(0, n);
-}
-
 const liftKey = (name) => canonicalExerciseName(name).trim().toLowerCase();
 
-/** An exercise filled in by a template or a recent name, to log sets for. */
+/** An exercise filled in by a template, to log sets for. */
 const repeated = (exerciseName) => ({
 	...emptyExercise(),
 	exerciseName,
@@ -82,7 +65,7 @@ const repeated = (exerciseName) => ({
 
 /**
  * Logs a workout: one new exercise, or, after tapping a template, its
- * exercises (a recent name without one: those from the last time you did it).
+ * exercises.
  * Only ticked sets are saved. Closing keeps what's entered on the phone for
  * next time (utils/workoutDraft), until it's saved or discarded. With
  * `existingSession` it's added to that workout; a lift the workout already has
@@ -130,7 +113,6 @@ export default function WorkoutBuilderModal({
 		ready: templatesReady,
 		save: saveTemplates,
 	} = useWorkoutTemplates();
-	const recent = recentNames(workouts, templates);
 	// The templates sheet in place of this one: "list", "new" or null.
 	const [managing, setManaging] = useState(null);
 	const [savingTemplate, setSavingTemplate] = useState(false);
@@ -177,20 +159,21 @@ export default function WorkoutBuilderModal({
 		templateNamed(templates, name)?.exercises ??
 		lastWorkoutExercises(workouts, name, date, existingSession?.id);
 
-	/** Names the workout, and adds its exercises. */
-	function repeat(name) {
-		setSessionName(name);
-		const last = exercisesOf(name);
-		if (last.length === 0) return;
+	/** Names the workout after a template, and adds its exercises. */
+	function startFrom(template) {
+		setSessionName(template.name);
+		if (template.exercises.length === 0) return;
 		setExercises((prev) => {
-			// Ones from another name tapped first go, unless they have sets.
+			// Ones from another template tapped first go, unless they have sets.
 			const named = prev.filter(
 				(ex) => ex.exerciseName.trim() && (!ex.repeated || isStarted(ex)),
 			);
 			const have = new Set(named.map((ex) => liftKey(ex.exerciseName)));
 			return [
 				...named,
-				...last.filter((n) => !have.has(liftKey(n))).map(repeated),
+				...template.exercises
+					.filter((n) => !have.has(liftKey(n)))
+					.map(repeated),
 			];
 		});
 	}
@@ -366,17 +349,6 @@ export default function WorkoutBuilderModal({
 		}
 	}
 
-	const chip = (name) => (
-		<button
-			key={name}
-			type="button"
-			className="wbm-recent-chip"
-			onClick={() => repeat(name)}
-		>
-			{name}
-		</button>
-	);
-
 	if (managing)
 		return (
 			<TemplatesSheet
@@ -435,12 +407,16 @@ export default function WorkoutBuilderModal({
 								<div className="wbm-recent">
 									{templates.length > 0 && (
 										<div role="group" aria-labelledby="wbm-templates">
-											{templates.map(({ name }) => chip(name))}
-										</div>
-									)}
-									{recent.length > 0 && (
-										<div role="group" aria-label="Recent workout names">
-											{recent.map(chip)}
+											{templates.map((t) => (
+												<button
+													key={t.name}
+													type="button"
+													className="wbm-recent-chip"
+													onClick={() => startFrom(t)}
+												>
+													{t.name}
+												</button>
+											))}
 										</div>
 									)}
 									{templatesReady && (
